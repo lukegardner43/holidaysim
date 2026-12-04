@@ -5,7 +5,7 @@
 const {launch,url,PHONE,DESK,watch}=require('./_pw');
 const [,,file,prefix,json,...flags]=process.argv;const tests=JSON.parse(json);
 (async()=>{const b=await launch({sound:flags.includes('--sound')});const p=await b.newPage(flags.includes('--phone')?PHONE:DESK);p.setDefaultTimeout(120000);const errs=watch(p);
-  await p.goto(url(file));await p.waitForTimeout(2500);
+  await p.goto(await url(file));await p.waitForTimeout(2500);
   if(flags.includes('--sound')){await p.mouse.click(8,(flags.includes('--phone')?770:590));await p.waitForTimeout(500);}   // bottom-left: away from the 🔊 button
   await p.evaluate(()=>{VillaDebug.start();document.getElementById('title').style.display='none';});
   for(const t of tests){

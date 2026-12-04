@@ -88,6 +88,9 @@ promenade lamps plus entrance lights. Prefer emissive meshes and additive glow s
   Click bottom-left.
 - **Main-thread audio.** Headless audio recordings are unreliable because the music scheduler and
   `ScriptProcessor` run on the starved main thread. Measure levels with the analyser tap instead.
+- **Models need HTTP.** Browsers block glTF loads from `file://`, so `_pw.js`'s `url()` serves the game
+  folder from a local server (it's async: `await url(file)`). A `file://` page silently keeps the hand-built
+  meshes, which is the intended fallback.
 - **Everything else is real.** GPU-specific bugs (the iPhone items above) won't show headless, so reason
   about them from the code and keep the known fixes in place.
 

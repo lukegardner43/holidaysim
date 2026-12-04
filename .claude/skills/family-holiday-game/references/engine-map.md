@@ -17,6 +17,7 @@ changes. Section banners look like `// ===================== NAME ==============
 10. HUD, title card and countdown (`head.html`)
 11. Rendering helpers (`linearizeScene`, `mergeStatic`, `warmUp`)
 12. Debug API (`?debug`, `VillaDebug`)
+13. Model assets (Forma → glTF) and quality tiers
 
 ## 1. Boot and scenes
 
@@ -227,4 +228,34 @@ Open `index.html?debug` to get `window.VillaDebug`:
 - **Inspecting:** `state()` returns scene, time, vibes, the little one's minder and NPC states. `stats()`
   counts meshes per group. `info()` gives renderer stats. `fam` holds the family entries.
 - **Other:** `enterBedroom()`, `exitBedroom()`, `startPhoto()`, `playIntro()`, `handT()`, `doHand()`.
+- **Models:** `models()` returns `{load:{n,done}, loaded:[paths], lampGlass}`. Wait on `load.done>=load.n` before screenshots.
 - **Sound:** `SND` is the sound module, with `tap()`, `dbg.music`/`dbg.amb` multipliers and `state()`.
+
+## 13. Model assets (Forma → glTF) and quality tiers
+
+Hand-built meshes stay as the fallback; detailed models are modelled in Forma and swapped in after load.
+
+- **Sources:** `art/<scene>/<Asset>.forma` (metres, Z-up, pivot where the object stands). An optional
+  `# package: --lods 0.5,0.25 --collision none` line sets the packager options.
+- **Build:** `art/build.sh [files]` runs Forma, then `art/tools/forma_to_blend.py` (Blender's Python module:
+  joined mesh, `X_LOD0..n`, naming), then glTF-Transform meshopt compression, and writes
+  `assets/<scene>/<Asset>.glb`. Previews and `.blend` files go to `art/.build/` (git-ignored). Needs
+  `~/bpy/bin/python` (`python3.13 -m venv ~/bpy && ~/bpy/bin/pip install bpy`, about 1 GB).
+- **Loader:** `vendor/three-addons.html` (r128 `GLTFLoader` + `MeshoptDecoder`) is added by `scripts/build.sh`
+  when present. `loadModel(path)` returns a cached promise of a prepared model; `withModel(path, fn)` calls
+  `fn(model)` and logs (never throws) when it can't load. Models load over http(s) only, so a page opened
+  from `file://` keeps the hand-built versions.
+- **`prepModel()`:** drops `*_Collision_*` meshes, turns `X_LOD0..n` into a `THREE.LOD` (switching at
+  28 and 70 units × the tier's `lod` factor), sets shadows, tags emissive materials `userData.glow`, and
+  wraps the result in a group scaled by `UNIT` (1.31). Clone it per placement (`m.clone()` shares geometry
+  and materials, so one material change updates every copy).
+- **Placing:** `loadVillaModels()` at the end of `init()`. Pattern: hide the hand-built children of the
+  placement group, add the clone, rotate (Forma +x becomes game +x; `rotation.y=-π/2` turns it to +z).
+  Placement groups must be in the `mergeStatic` skip set. Anything that animates (lamp glass at night)
+  goes in `world.userData` for the update loop.
+- **Pill:** `#assetPill` shows "Loading 3D details d/n" while models stream in; hidden on the title and intro.
+- **Quality tiers:** `QUALITY` is `high`/`medium`/`low` (override with `localStorage.villaQuality`). Desktop
+  and phones of 2,500+ device pixels (iPhone 12 and later) get High. `Q` holds `dpr`, `shadow` map size
+  and the `lod` distance factor.
+- **A new game in its own folder** needs its own `assets/` beside its `index.html` (or set `ASSET_BASE`
+  to `'../assets/'` to share Villa Escape's models).

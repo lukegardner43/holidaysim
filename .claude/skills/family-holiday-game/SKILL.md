@@ -28,6 +28,9 @@ reference implementation. Every new game is a copy of its engine in its own fold
 - **Villa Escape:** the root game. Its sources are `src/head.html` (page, CSS, HUD, title card), `src/game.js`
   (the whole game) and `src/tail.html`. They build into the root `index.html`.
 - **`vendor/three.html`:** Three.js r128 inside a `<script>` tag, shared by every game.
+  `vendor/three-addons.html` adds the glTF loader and mesh decoder for detailed models.
+- **Models:** `art/<scene>/*.forma` sources build with `art/build.sh` into `assets/<scene>/*.glb`, which
+  swap in for the hand-built versions after load (see `engine-map.md` §13).
 - **New games** go in their own folder with their own copy of the sources: `christmas/src/…` builds to
   `christmas/index.html` and is served at `…/holidaysim/christmas/`. Copying rather than sharing code means
   a change to one game can never break another.
@@ -176,5 +179,6 @@ These were learned while building Villa Escape; honour them by default.
 - `references/geography.md`: OpenStreetMap and photo pipeline, distance compression, data formats.
 - `references/pitfalls.md`: phone and browser gotchas, and how the fixes work.
 - `scripts/build.sh`: build a game folder.
-- `scripts/test/`: headless load, activity, title and sound checks.
+- `scripts/test/`: headless load, activity, title and sound checks. They serve the game folder over
+  HTTP so models load.
 - `scripts/osm/`: Overpass fetch helper plus the scripts that built Villa Escape's data, as examples.

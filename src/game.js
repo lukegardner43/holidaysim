@@ -61,7 +61,7 @@ function init(){
 
   cam=new T.PerspectiveCamera(55,innerWidth/innerHeight,0.1,16000);
   renderer=new T.WebGLRenderer({canvas:$('c'),antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,Q.dpr));
   renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.outputEncoding=T.sRGBEncoding;
@@ -114,7 +114,7 @@ function init(){
   hemi=new T.HemisphereLight(0xcfeaff,0xd8b483,0.4);scene.add(hemi);
   sun=new T.DirectionalLight(0xfff1d6,1.25);
   sun.position.set(40,60,20);sun.castShadow=true;
-  sun.shadow.mapSize.set(2048,2048);
+  sun.shadow.mapSize.set(Q.shadow,Q.shadow);
   const s=58;sun.shadow.camera.left=-s;sun.shadow.camera.right=s;sun.shadow.camera.top=s;sun.shadow.camera.bottom=-s;
   sun.shadow.camera.near=1;sun.shadow.camera.far=320;sun.shadow.bias=-0.0003;sun.shadow.normalBias=0.03;
   scene.add(sun);scene.add(sun.target);
@@ -138,6 +138,7 @@ function init(){
   linearizeScene();
   applyTime();refreshEnv(true);
   warmUp();
+  loadVillaModels();
 }
 // compile every scene's shaders and push the large canvas textures to the GPU up front, so the intro
 // shots and the Seville/airport scenes don't stall (and jump) the first time they appear
@@ -484,6 +485,42 @@ function buildGeoVilla(){
      [[-270,0],[270,0]].forEach(o=>{const p=new T.Mesh(new T.BoxGeometry(14*s,185*s,14*s),pm);p.position.set(x+o[0]*s*0.5,92*s,z+o[0]*s*0.85);world.add(p);});
      const deck=new T.Mesh(new T.BoxGeometry(30*s,6*s,1400*s),pm);deck.position.set(x,69*s,z);deck.rotation.y=Math.atan2(0.5,0.85);world.add(deck);}}
 }
+
+// ===================== MODEL ASSETS: Forma-made glTF models in assets/ =====================
+// Sources live in art/ (one .forma script per asset); art/build.sh models, packages (LODs) and compresses them.
+// Each model replaces a hand-built stand-in once loaded. If loading fails (offline, a file:// page, an old
+// browser) the hand-built version simply stays, so the game never breaks. Models are metres; the world is 1.31 u/m.
+const ASSET_BASE='assets/',UNIT=1.31;
+// quality tier: iPhone 12 and newer (2532 px tall screens and up) and desktops get High; older phones step down
+const QUALITY=(()=>{try{const q=localStorage.getItem('villaQuality');if(q==='high'||q==='medium'||q==='low')return q;}catch(e){}
+  const ua=navigator.userAgent,mobile=/iPhone|iPad|iPod|Android/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua));
+  if(!mobile)return 'high';const px=Math.max(screen.width,screen.height)*(devicePixelRatio||1);
+  return px>=2500?'high':px>=1700?'medium':'low';})();
+const Q={high:{dpr:2,shadow:2048,lod:1},medium:{dpr:1.6,shadow:2048,lod:0.75},low:{dpr:1.25,shadow:1024,lod:0.5}}[QUALITY];
+let _gltf=null;const _models={},_modelLoad={n:0,done:0};
+function modelHud(){const el=$('assetPill');if(!el)return;const busy=_modelLoad.done<_modelLoad.n;el.hidden=!busy;if(busy)el.textContent='Loading 3D details '+_modelLoad.done+'/'+_modelLoad.n;}
+function prepModel(root){
+  const drop=[];root.traverse(o=>{if(o.isMesh&&/_Collision_/i.test(o.name))drop.push(o);});drop.forEach(o=>o.parent.remove(o));
+  // packager LOD chains (X_LOD0, X_LOD1, …) become THREE.LOD, switching sooner on lighter quality tiers
+  const lodSets={};root.traverse(o=>{const m=/^(.*)_LOD(\d+)$/.exec(o.name);if(m&&o.parent)(lodSets[m[1]]=lodSets[m[1]]||[]).push({o,i:+m[2]});});
+  Object.values(lodSets).forEach(set=>{if(set.length<2)return;set.sort((a,b)=>a.i-b.i);const par=set[0].o.parent,lod=new T.LOD();
+    set.forEach(({o,i})=>{par.remove(o);lod.addLevel(o,i===0?0:(i===1?28:70)*Q.lod);});par.add(lod);});   // switch distances in world units
+  root.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;
+    if(m&&m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>0.01)m.userData.glow=true;});
+  const g=new T.Group();root.scale.setScalar(1);g.add(root);g.scale.setScalar(UNIT);g.userData.model=true;return g;}
+function loadModel(path){if(_models[path])return _models[path];
+  const L=_gltf||(T.GLTFLoader?(_gltf=new T.GLTFLoader()):null);if(L&&window.MeshoptDecoder&&!L.meshoptDecoder)L.setMeshoptDecoder(window.MeshoptDecoder);
+  _models[path]=(!L||location.protocol==='file:')?Promise.reject(new Error('models load over http(s) only')):new Promise((res,rej)=>{_modelLoad.n++;modelHud();
+    L.load(ASSET_BASE+path,gl=>{_modelLoad.done++;modelHud();try{res(prepModel(gl.scene));}catch(e){rej(e);}},undefined,e=>{_modelLoad.done++;modelHud();rej(e);});});
+  return _models[path];}
+// run fn(model) when the model is ready; on failure keep the hand-built version and just note it
+function withModel(path,fn){loadModel(path).then(m=>{try{fn(m);}catch(e){console.warn('model swap failed:',path,e);}},e=>console.info('model kept hand-built:',path,'('+(e&&e.message||e)+')'));}
+function loadVillaModels(){
+  // promenade lamps: the Forma lamp's arm points +x (metres, Z-up); turn it to reach +z over the walk
+  withModel('villa/PromenadeLamp.glb',m=>{const glass=new Set();
+    world.userData.lampPosts.forEach(lg=>{lg.children.forEach(c=>c.visible=false);const inst=m.clone();inst.rotation.y=-Math.PI/2;lg.add(inst);
+      inst.traverse(o=>{if(o.isMesh&&o.material&&o.material.userData.glow)glass.add(o.material);});});
+    world.userData.lampGlass=[...glass];});}
 
 // ===================== ACTIVITY PROPS (realism pass) =====================
 // map a texture in world units (box projection) so bricks, slats and boards keep their real size on any shape
@@ -2788,6 +2825,7 @@ function applyTime(){
   if(world){
     (world.userData.lampLights||[]).forEach(function(e){e.pl.intensity=nb*1.8;e.halo.material.opacity=nb*0.75;});
     if(world.userData.lampLens)world.userData.lampLens.color.setRGB(0.66+nb*1.3,0.64+nb*1.1,0.58+nb*0.62);
+    if(world.userData.lampGlass)world.userData.lampGlass.forEach(m=>{m.emissiveIntensity=0.12+nb*2.6;});
     (world.userData.entrLights||[]).forEach(function(e){e.pl.intensity=nb*1.4+(1-nb)*0.3;e.halo.material.opacity=nb*0.55+(1-nb)*0.18;});
     if(world.userData.dring){const pt=performance.now()*0.001;world.userData.dring.material.opacity=0.38+0.22*Math.sin(pt*1.6);}
     if(world.userData.doorArrow){const da=world.userData.doorArrow;const showBed=!todsAsleep&&td>=19;const showWake=todsAsleep&&td>=6&&td<21;da.visible=scn==='villa'&&started&&(showBed||showWake);if(da.visible){const pt=performance.now()*0.001;da.position.y=11+Math.sin(pt*2.2)*0.6;const col=showBed?0xff5020:0x44dd44;da.children.forEach(function(c){c.material.color.setHex(col).convertSRGBToLinear();});}}
@@ -3397,6 +3435,6 @@ try{init();requestAnimationFrame(animate);}catch(err){document.getElementById('l
 if(/[?&]debug\b/.test(location.search))window.VillaDebug={SND,get fam(){return fam;},setScene,setPlayerChar,playIntro,enterBedroom,exitBedroom,startPhoto,doAction,
   setTime:t=>{timeOfDay=t;applyTime();refreshEnv(true);},start:()=>{started=true;world.userData.lampPosts.forEach(l=>l.visible=true);$('title').classList.add('hidden');document.body.classList.remove('ontitle');setScene('villa');},
   tp:(x,z,yaw)=>{placePerson(playerP,x,z,yaw==null?Math.PI:yaw);playerYaw=player.rotation.y;cam.position.set(x-Math.sin(camYaw)*15,9,z-Math.cos(camYaw)*15);},
-  view:(yaw,pitch)=>{camYaw=yaw;if(pitch!=null)camPitch=pitch;},sim:(secs)=>{const px=player.position.x,pz=player.position.z;for(let i=0;i<secs*20;i++){update(0.05);}return VillaDebug.state();},cam:(a)=>{debugCam=a;},info:()=>renderer.info.render,stats:()=>{const r={};const walk=(o,tag)=>{if(!o.visible)return;if(o.isMesh){const k=tag+':'+(o.isInstancedMesh?'inst':(Array.isArray(o.material)?'arr':(o.material.transparent?'transp':(o.geometry.attributes.color?'vcol':'mesh'))));r[k]=(r[k]||0)+1;}o.children.forEach(c=>walk(c,tag));};scene.children.forEach(c=>walk(c,c===world?'world':c===skyGroup?'sky':(c.userData.person?'person':'other')));return r;},handT:()=>{const h=handTarget();return h?(h.give?'give:':'take:')+h.n.id:null;},doHand,state:()=>({scn,timeOfDay,vibes,kid:kid.minder,npcs:npcs.map(n=>n.id+':'+n.state+':'+(n.hauntId||''))})};
+  view:(yaw,pitch)=>{camYaw=yaw;if(pitch!=null)camPitch=pitch;},sim:(secs)=>{const px=player.position.x,pz=player.position.z;for(let i=0;i<secs*20;i++){update(0.05);}return VillaDebug.state();},cam:(a)=>{debugCam=a;},models:()=>({load:{..._modelLoad},loaded:Object.keys(_models),lampGlass:(world.userData.lampGlass||[]).length}),info:()=>renderer.info.render,stats:()=>{const r={};const walk=(o,tag)=>{if(!o.visible)return;if(o.isMesh){const k=tag+':'+(o.isInstancedMesh?'inst':(Array.isArray(o.material)?'arr':(o.material.transparent?'transp':(o.geometry.attributes.color?'vcol':'mesh'))));r[k]=(r[k]||0)+1;}o.children.forEach(c=>walk(c,tag));};scene.children.forEach(c=>walk(c,c===world?'world':c===skyGroup?'sky':(c.userData.person?'person':'other')));return r;},handT:()=>{const h=handTarget();return h?(h.give?'give:':'take:')+h.n.id:null;},doHand,state:()=>({scn,timeOfDay,vibes,kid:kid.minder,npcs:npcs.map(n=>n.id+':'+n.state+':'+(n.hauntId||''))})};
 })();
 </script>
