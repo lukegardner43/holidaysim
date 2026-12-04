@@ -214,6 +214,16 @@ Replace or delete these with the features they belong to.
   a skipped ancestor are left alone. It's used for the world, plaza, terminal, cabin, individual lamps and
   sandcastle parts. Build each part in its own `Group` and merge that group if it needs to animate as a unit.
 - **`warmUp()`:** compiles shaders and uploads textures up front so the first scene switch doesn't stall.
+- **Post-processing (`initPost`, `drawFrame`):** on High and Medium with WebGL2 the scene renders into a 4× multisampled
+  HDR target (half float, 24-bit depth texture), then a 5-level bloom chain, then one final pass: the same ACES curve as
+  before (exposure from `renderer.toneMappingExposure`), saturation, warm highlights, vignette and dither. Materials don't
+  tone-map in this mode (`renderer.toneMapping=NoToneMapping`). The sky dome writes alpha 0 so the final pass leaves
+  it untonemapped. Fallback: direct rendering with canvas MSAA (Low, no WebGL2, `?nopost`, or an incomplete framebuffer).
+  `adaptRes()` lowers the resolution in 10% steps when frames run slower than ~27 fps (off under `?debug`/webdriver).
+- **Linear-light side effects of HDR post:** blending now happens in linear light. Thin dark alpha detail washes out
+  (palm fronds use sharpened alpha-to-coverage instead), glass reads milkier (`postGlassFix()` thins static glass), and
+  additive halos are much stronger (lamp halos ×0.2). New transparent materials should be checked with and without
+  `?nopost`.
 - **Shadows and draw calls:** one directional sun shadow, 2048² at ±58 units, following the player. Draw calls
   matter on phones, so prefer merged meshes and instancing for repeats.
 
@@ -228,6 +238,7 @@ Open `index.html?debug` to get `window.VillaDebug`:
 - **Inspecting:** `state()` returns scene, time, vibes, the little one's minder and NPC states. `stats()`
   counts meshes per group. `info()` gives renderer stats. `fam` holds the family entries.
 - **Other:** `enterBedroom()`, `exitBedroom()`, `startPhoto()`, `playIntro()`, `handT()`, `doHand()`.
+- **Post:** `post()` returns `{on,hdr,samples,w,h,scale}`; `postSet({bloom,uSat,uWarm,uVig})` overrides grade values. Add `&nopost` to the URL for before/after shots.
 - **Models:** `models()` returns `{load:{n,done}, loaded:[paths], lampGlass}`. Wait on `load.done>=load.n` before screenshots.
 - **Sound:** `SND` is the sound module, with `tap()`, `dbg.music`/`dbg.amb` multipliers and `state()`.
 

@@ -53,6 +53,10 @@ brick buildings mostly have terracotta or brick mouldings and warm sandstone. Ch
 `near=2`), avoid coplanar layers (lift overlays a few cm and use `polygonOffset`), and don't animate the camera
 from one wall clock while simulating from another.
 
+**Z-fighting in render targets.** Three r128 gives render targets a 16-bit depth buffer unless a `DepthTexture` with
+`UnsignedIntType` is attached (or a stencil buffer is requested). Hair caps on heads z-fought in rings until the post
+target got a 24-bit depth texture.
+
 **Three r128 differences.**
 - There's no `CapsuleGeometry`. It exists as a throwing stub, so even a feature check crashes. Use a
   scaled sphere.
