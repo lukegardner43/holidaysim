@@ -119,8 +119,12 @@ function init(){
   const s=58;sun.shadow.camera.left=-s;sun.shadow.camera.right=s;sun.shadow.camera.top=s;sun.shadow.camera.bottom=-s;
   sun.shadow.camera.near=1;sun.shadow.camera.far=320;sun.shadow.bias=-0.0003;sun.shadow.normalBias=0.03;
   scene.add(sun);scene.add(sun.target);
+  if(Q.cascade&&!/[?&]nocascade\b/.test(location.search)&&installCascades()){sun.shadow.normalBias=0.02;
+    sunFar=new T.DirectionalLight(0xffffff,0);sunFar.castShadow=true;sunFar.shadow.mapSize.set(Q.shadow,Q.shadow);
+    sunFar.shadow.camera.near=1;sunFar.shadow.camera.far=320;sunFar.shadow.bias=-0.0006;sunFar.shadow.normalBias=0.09;
+    scene.add(sunFar);scene.add(sunFar.target);}
 
-  buildVillaWorld();
+  buildVillaWorld();upgradeWater();
   buildPlaza();
   buildTerminal();
   buildCabin();
@@ -498,7 +502,7 @@ const QUALITY=(()=>{try{const q=localStorage.getItem('villaQuality');if(q==='hig
   const ua=navigator.userAgent,mobile=/iPhone|iPad|iPod|Android/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua));
   if(!mobile)return 'high';const px=Math.max(screen.width,screen.height)*(devicePixelRatio||1);
   return px>=2500?'high':px>=1700?'medium':'low';})();
-const Q={high:{dpr:2,shadow:2048,lod:1,post:1,msaa:4,ao:1},medium:{dpr:1.6,shadow:2048,lod:0.75,post:1,msaa:4,ao:0},low:{dpr:1.25,shadow:1024,lod:0.5,post:0,msaa:0,ao:0}}[QUALITY];
+const Q={high:{dpr:2,shadow:2048,lod:1,post:1,msaa:4,ao:1,cascade:1},medium:{dpr:1.6,shadow:2048,lod:0.75,post:1,msaa:4,ao:0},low:{dpr:1.25,shadow:1024,lod:0.5,post:0,msaa:0,ao:0}}[QUALITY];
 let _gltf=null;const _models={},_modelLoad={n:0,done:0};
 function modelHud(){const el=$('assetPill');if(!el)return;const busy=_modelLoad.done<_modelLoad.n;el.hidden=!busy;if(busy)el.textContent='Loading 3D details '+_modelLoad.done+'/'+_modelLoad.n;}
 function prepModel(root){
@@ -648,7 +652,7 @@ function postResize(){if(!PP)return;const v=renderer.getDrawingBufferSize(new T.
 const _ppV=new T.Vector3(),_ppP=new T.Vector3();
 function ppPass(mat,target){PP.quad.material=mat;renderer.setRenderTarget(target);renderer.render(PP.qs,PP.oc);}
 function drawFrame(){
-  renderer.info.reset();
+  renderer.info.reset();updateShadowFit();
   if(!PP){renderer.render(scene,cam);return;}
   const exp=renderer.toneMappingExposure,M=PP.mips,n=M.length;
   renderer.setRenderTarget(PP.rt);renderer.render(scene,cam);
@@ -686,6 +690,108 @@ function adaptRes(raw){if(!ADAPT||raw>0.25||document.hidden)return;_adT+=raw;_ad
   const prev=renderScale;if(avg>0.037&&renderScale>0.6)renderScale=Math.max(0.6,renderScale-0.1);else if(avg<0.022&&renderScale<1)renderScale=Math.min(1,renderScale+0.1);
   if(renderScale!==prev){renderer.setPixelRatio(Math.min(devicePixelRatio,Q.dpr)*renderScale);renderer.setSize(innerWidth,innerHeight);postResize();}}
 
+// ===================== SUN SHADOW CASCADES (High) =====================
+// Two shadow maps for the one sun: a sharp one around the player (±16 units) and a wide one (±72) further out.
+// The second light has zero intensity and only supplies its shadow map; one shared shader chunk picks the near
+// map inside its square and blends to the far map at the edge, so no material needs patching. Both maps are
+// texel-snapped so shadow edges don't crawl as you walk, and the sun direction updates in small steps.
+let sunFar=null;const SH_NEAR=16,SH_FAR=72;
+function installCascades(){
+  const dirLine='directLight.color *= all( bvec2( directLight.visible, receiveShadow ) ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
+  const casc='float sCasc = csShadow();';
+  const fn='\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1\nfloat csShadow(){vec4 cN=vDirectionalShadowCoord[ 0 ];vec2 eN=abs(cN.xy/cN.w-0.5);float tN=smoothstep(0.4,0.48,max(eN.x,eN.y));\n'+
+    'float sN=1.0,sF=1.0;if(tN<1.0)sN=getShadow(directionalShadowMap[ 0 ],directionalLightShadows[ 0 ].shadowMapSize,directionalLightShadows[ 0 ].shadowBias,directionalLightShadows[ 0 ].shadowRadius,cN);\n'+
+    'if(tN>0.0)sF=getShadow(directionalShadowMap[ 1 ],directionalLightShadows[ 1 ].shadowMapSize,directionalLightShadows[ 1 ].shadowBias,directionalLightShadows[ 1 ].shadowRadius,vDirectionalShadowCoord[ 1 ]);\n'+
+    'return mix(sN,sF,tN);}\n#endif\n';
+  const C=T.ShaderChunk;
+  if(C.lights_fragment_begin.indexOf(dirLine)<0||C.shadowmap_pars_fragment.indexOf('#endif')<0)return false;
+  C.lights_fragment_begin=C.lights_fragment_begin.replace(dirLine,
+    '\n#if ( UNROLLED_LOOP_INDEX == 0 ) && ( NUM_DIR_LIGHT_SHADOWS > 1 )\ndirectLight.color *= all( bvec2( directLight.visible, receiveShadow ) ) ? csShadow() : 1.0;\n'+
+    '#elif ( UNROLLED_LOOP_INDEX == 1 ) && ( NUM_DIR_LIGHT_SHADOWS > 1 )\ndirectLight.color = vec3( 0.0 );\n#else\n'+dirLine+'\n#endif\n');
+  const maskLine='shadow *= receiveShadow ? getShadow( directionalShadowMap[ i ], directionalLight.shadowMapSize, directionalLight.shadowBias, directionalLight.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
+  if(C.shadowmask_pars_fragment.indexOf(maskLine)>=0)C.shadowmask_pars_fragment=C.shadowmask_pars_fragment.replace(maskLine,
+    '\n#if ( UNROLLED_LOOP_INDEX == 0 ) && ( NUM_DIR_LIGHT_SHADOWS > 1 )\nshadow *= receiveShadow ? csShadow() : 1.0;\n#elif ( UNROLLED_LOOP_INDEX == 1 ) && ( NUM_DIR_LIGHT_SHADOWS > 1 )\n#else\n'+maskLine+'\n#endif\n');
+  // csShadow() lives after getShadow() (end of the shadow-map helpers)
+  const sp=C.shadowmap_pars_fragment,k=sp.lastIndexOf('#endif');C.shadowmap_pars_fragment=sp.slice(0,k)+fn+sp.slice(k);
+  return true;}
+const _shR=new T.Vector3(),_shU=new T.Vector3(),_shC=new T.Vector3(),_shDir=new T.Vector3(0,1,0),_shUp=new T.Vector3(0,1,0),_shF=new T.Vector3();
+function fitShadow(light,center,half){const d=_shDir;
+  _shR.crossVectors(_shUp,d);if(_shR.lengthSq()<1e-6)_shR.set(1,0,0);_shR.normalize();_shU.crossVectors(d,_shR).normalize();
+  const tx=2*half/light.shadow.mapSize.x,u=center.dot(_shR),v=center.dot(_shU);
+  _shC.copy(center).addScaledVector(_shR,Math.round(u/tx)*tx-u).addScaledVector(_shU,Math.round(v/tx)*tx-v);
+  light.target.position.copy(_shC);light.position.copy(_shC).addScaledVector(d,140);light.target.updateMatrixWorld();
+  const c=light.shadow.camera;if(c.right!==half){c.left=-half;c.right=half;c.top=half;c.bottom=-half;c.updateProjectionMatrix();}}
+function updateShadowFit(){if(!sunFar)return;
+  if(_shDir.angleTo(_lightV)>0.003)_shDir.copy(_lightV);
+  cam.getWorldDirection(_shF);_shF.y=0;if(_shF.lengthSq()<1e-6)_shF.set(0,0,-1);_shF.normalize();
+  const close=camBlend>0.5&&lastScriptCam;
+  if(close)_ppP.copy(lastScriptCam.l);else _ppP.copy(player.position).addScaledVector(_shF,5);_ppP.y=0;fitShadow(sun,_ppP,SH_NEAR);
+  _ppP.copy(player.position).addScaledVector(_shF,30);_ppP.y=0;fitShadow(sunFar,_ppP,SH_FAR);
+  sunFar.color.copy(sun.color);sunFar.intensity=0;}
+// ===================== WATER (shader touches on the existing materials) =====================
+// Sea: reflections stay above the horizon (no beige "ground" blotches), three normal-map scales so the
+// tiling disappears, turquoise shallows fading to deep blue. Shore: lacy animated foam instead of white strips.
+// Pool: Fresnel transparency, two crossing ripple layers, dancing caustics, tiles that wobble under the surface.
+const waterT={value:0};
+const foamT=(()=>{const n=128,g=16,L=[];for(let i=0;i<g*g;i++)L.push(Math.random());
+  const v=(x,y,o)=>{const G=g>>o,sx=x*G/n,sy=y*G/n,x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0,
+    a=(i,j)=>L[((((y0+j)%G)*(g)+((x0+i)%G))*(o+3))%L.length],u=fx*fx*(3-2*fx),w=fy*fy*(3-2*fy);
+    return (a(0,0)*(1-u)+a(1,0)*u)*(1-w)+(a(0,1)*(1-u)+a(1,1)*u)*w;};
+  const d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const f=v(x,y,0)*0.55+v(x,y,1)*0.3+v(x,y,2)*0.15,k=(y*n+x)*4;
+    d[k]=d[k+1]=d[k+2]=Math.round(f*255);d[k+3]=255;}
+  const t=new T.DataTexture(d,n,n,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;})();
+// edit inside a shader chunk: expand the #include, then replace a line in it (warns if three changed the line)
+function inChunk(src,name,from,to){const c=T.ShaderChunk[name];if(c.indexOf(from)<0){console.warn('water: chunk line missing',name);return src;}return src.replace('#include <'+name+'>',c.replace(from,to));}
+function shPatch(m,key,fn){m.onBeforeCompile=sh=>{sh.uniforms.uT=waterT;fn(sh);};m.customProgramCacheKey=()=>'water-'+key;m.needsUpdate=true;}
+const SH_ENV_SKY=()=>T.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );',
+  'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );reflectVec.y = abs( reflectVec.y );');
+const SH_RAW_V=sh=>{sh.vertexShader='varying vec2 vRaw;\n'+sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvRaw = uv;');
+  sh.fragmentShader='varying vec2 vRaw;\nuniform float uT;\n'+sh.fragmentShader;};
+function upgradeWater(){const U=world.userData;
+  // ---- sea ----
+  if(U.sea){const m=U.sea.material;m.metalness=0.45;m.roughness=0.07;if(m.normalScale)m.normalScale.set(0.16,0.16);
+    shPatch(m,'sea',sh=>{
+      sh.vertexShader='varying float vSeaD;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSeaD = max( 0.0, -47.0 - ( modelMatrix * vec4( transformed, 1.0 ) ).z );');
+      sh.fragmentShader='varying float vSeaD;\nuniform float uT;\n'+sh.fragmentShader
+        .replace('#include <envmap_physical_pars_fragment>',SH_ENV_SKY())
+        .replace('vec4 diffuseColor = vec4( diffuse, opacity );','vec4 diffuseColor = vec4( diffuse, opacity );\n'+
+          '{float sl=1.0-smoothstep(1.5,30.0,vSeaD),dp=smoothstep(160.0,1600.0,vSeaD);float lm=clamp(dot(diffuse,vec3(0.3,0.6,0.1))*3.0,0.0,1.0);\n'+
+          'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.55,0.72,0.95),dp);\n'+
+          'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.7,1.45,1.0)+vec3(0.09,0.08,0.03)*lm,sl);}')
+        ;sh.fragmentShader=inChunk(sh.fragmentShader,'normal_fragment_maps','vec3 mapN = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;',
+          'vec3 nA = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;\n'+
+          'vec3 nB = texture2D( normalMap, mat2(0.8,-0.6,0.6,0.8)*vUv*0.43+vec2(uT*0.013,-uT*0.008) ).xyz * 2.0 - 1.0;\n'+
+          'vec3 nC = texture2D( normalMap, mat2(0.28,0.96,-0.96,0.28)*vUv*0.11+vec2(-uT*0.004,uT*0.006) ).xyz * 2.0 - 1.0;\n'+
+          'vec3 mapN = vec3( nA.xy + nB.xy + nC.xy * 0.9, nA.z * nB.z * nC.z );');});}
+  // ---- shore foam: the waterline band and the rolling crests ----
+  const foamMat=(m,key,prof,spd)=>{m.alphaMap=foamT;foamT.repeat&&0;m.transparent=true;m.depthWrite=false;
+    shPatch(m,key,sh=>{SH_RAW_V(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <alphamap_fragment>',
+      '{vec2 fu=vec2(vRaw.x*560.0,vRaw.y*1.1);float f1=texture2D(alphaMap,fu*0.37+vec2(uT*'+spd+',0.0)).g,f2=texture2D(alphaMap,fu*0.93+vec2(-uT*'+spd+'*0.7,0.31)).g;\n'+
+      'float fn=f1*0.6+f2*0.4,pr='+prof+';diffuseColor.a*=smoothstep(0.62-pr*0.42,0.74-pr*0.42,fn)*smoothstep(0.0,0.25,pr);}');});};
+  world.traverse(o=>{if(!o.isMesh||!o.material||!o.material.isMeshStandardMaterial)return;const m=o.material;
+    if(o.geometry.type==='PlaneGeometry'&&o.geometry.parameters.width===1400&&m.color.r>0.99&&m.color.b>0.99&&!m.map&&!m.userData.foam){
+      m.userData.foam=1;const h=o.geometry.parameters.height;
+      if(h<3)foamMat(m,'shoreband','smoothstep(0.0,0.35,vRaw.y)*(1.0-smoothstep(0.55,1.0,vRaw.y))','0.006');
+      else foamMat(m,'crest','smoothstep(0.0,0.12,vRaw.y)*(1.0-smoothstep(0.12,0.95,vRaw.y))','0.01');}});
+  // ---- pool ----
+  if(U.water){const m=U.water.material;if(m.normalScale)m.normalScale.set(0.28,0.28);
+    shPatch(m,'pool',sh=>{sh.fragmentShader='uniform float uT;\n'+sh.fragmentShader
+      .replace('#include <envmap_physical_pars_fragment>',SH_ENV_SKY())
+      .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
+        'float frP = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 3.0 );\ngl_FragColor = vec4( outgoingLight, mix( diffuseColor.a * 0.7, 0.96, frP ) );');
+      sh.fragmentShader=inChunk(sh.fragmentShader,'normal_fragment_maps','vec3 mapN = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;',
+        'vec3 nA = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;vec3 nB = texture2D( normalMap, mat2(0.6,0.8,-0.8,0.6)*vUv*1.7+vec2(-uT*0.05,uT*0.035) ).xyz * 2.0 - 1.0;\n'+
+        'vec3 mapN = vec3( nA.xy + nB.xy * 0.7, nA.z * nB.z );');});}
+  // pool basin: refraction wobble on the mosaic, and two crossing caustic layers on the floor
+  const wob='vec4 texelColor = texture2D( map, vUv + 0.012*vec2( sin( vRaw.y*31.0 + uT*1.7 ), cos( vRaw.x*23.0 + uT*1.3 ) ) );';
+  const seen=new Set();world.traverse(o=>{if(!o.isMesh||!o.material||!o.material.map||o.material.map.image!==poolTileT.image||seen.has(o.material))return;
+    const m=o.material;seen.add(m);const fl=m===U.poolFloor;
+    shPatch(m,fl?'poolfloor':'poolwall',sh=>{SH_RAW_V(sh);let f=inChunk(sh.fragmentShader,'map_fragment','vec4 texelColor = texture2D( map, vUv );',wob);
+      if(fl)f=inChunk(f,'emissivemap_fragment','vec4 emissiveColor = texture2D( emissiveMap, vUv );',
+        'vec2 cq=vRaw*vec2(5.2,2.1);float c1=texture2D(emissiveMap,cq+vec2(uT*0.031,uT*0.017)).r,c2=texture2D(emissiveMap,cq*1.31+vec2(-uT*0.022,uT*0.027)+0.37).r;\n'+
+        'float cPool = pow( min( c1, c2 ), 1.2 );vec4 emissiveColor = vec4( 0.0 );')
+        .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directDiffuse *= 0.7 + cPool * 2.4;');
+      sh.fragmentShader=f;});});}
 // ===================== ACTIVITY PROPS (realism pass) =====================
 // map a texture in world units (box projection) so bricks, slats and boards keep their real size on any shape
 function worldUV(o,tw,th){const g=o.geometry=o.geometry.clone(),p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;if(!uv||!n)return o;
@@ -2858,6 +2964,7 @@ function updateEnv(dt){
   // rolling shore waves
   if(world.userData.waveCrests){world.userData.waveCrests.forEach(function(wc,wi){const phase=((now*0.55+wi*0.25)%1);wc.position.z=-54+phase*9;wc.material.opacity=Math.sin(phase*Math.PI)*0.68;});}
   // pool ripples + caustics, jacuzzi bubbles
+  waterT.value=now%3600;
   if(world.userData.poolTex){world.userData.poolTex.offset.set(now*0.02,Math.sin(now*0.5)*0.03);}
   if(world.userData.caustic){world.userData.caustic.offset.set(Math.sin(now*0.23)*0.12+now*0.01,Math.cos(now*0.19)*0.1);}
   if(world.userData.jacTex){world.userData.jacTex.offset.set(now*0.08,now*0.05);}

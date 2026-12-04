@@ -227,6 +227,17 @@ Replace or delete these with the features they belong to.
   (palm fronds use sharpened alpha-to-coverage instead), glass reads milkier (`postGlassFix()` thins static glass), and
   additive halos are much stronger (lamp halos ×0.2). New transparent materials should be checked with and without
   `?nopost`.
+- **Sun shadow cascades (High, `installCascades`/`updateShadowFit`):** the sun's own map covers ±16 units around
+  the player (or the close-up's look-at point), and `sunFar`, a zero-intensity directional light, supplies a ±72 map
+  further out. A replaced `lights_fragment_begin`/`shadowmask_pars_fragment` line picks the near map inside its
+  square and blends to the far one at the edge, so no material needs patching. Both maps are texel-snapped and the
+  direction updates in 0.17° steps, so edges don't crawl. `?nocascade` turns it off for comparisons. Any new
+  shadow-casting directional light must not be added before `sun`/`sunFar` (index 0 and 1 are assumed).
+- **Water (`upgradeWater`, after `buildVillaWorld`):** `onBeforeCompile` patches with a shared time uniform
+  `waterT`. Sea: reflections folded above the horizon, three normal-map scales, shallow-to-deep colour from distance
+  past the shoreline (z −47). Shore foam and wave crests: lacy alpha from the JS noise texture `foamT`. Pool:
+  Fresnel alpha, two ripple layers, caustics that multiply the direct light on the floor (none in shade), and a
+  refraction wobble on the mosaic. Use `inChunk()` to edit a line inside an included chunk.
 - **Shadows and draw calls:** one directional sun shadow, 2048² at ±58 units, following the player. Draw calls
   matter on phones, so prefer merged meshes and instancing for repeats.
 

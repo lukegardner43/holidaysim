@@ -57,6 +57,14 @@ from one wall clock while simulating from another.
 `UnsignedIntType` is attached (or a stencil buffer is requested). Hair caps on heads z-fought in rings until the post
 target got a 24-bit depth texture.
 
+**Shader patches that silently do nothing.** In `onBeforeCompile` the shader still contains `#include <…>` lines, so
+replacing a line that lives inside a chunk (for example `texture2D( map, vUv )`) matches nothing and fails silently.
+Expand the chunk first (`inChunk()` does this and warns). Also, r128 caches programs by `onBeforeCompile.toString()`:
+give every different patch its own `customProgramCacheKey`, or two materials can share the wrong program.
+
+**Caustics as glow.** Caustics added as emissive show only in shade (full sun washes them out), which is backwards.
+Multiply the direct light instead.
+
 **Three r128 differences.**
 - There's no `CapsuleGeometry`. It exists as a throwing stub, so even a feature check crashes. Use a
   scaled sphere.
