@@ -1,0 +1,14 @@
+# Pool parasol: cream canvas octagonal canopy on eight ribs, vented cap, white pole on a square granite base.
+# package: --lods 0.5,0.25 --collision none
+# 2.7 m across, 2.5 m tall. Pole on the origin. Metres, Z-up, linear colours.
+def alu(x) = x | mat("alu_white", color=(0.89, 0.89, 0.85), metallic=0.3, roughness=0.35)
+def canvas(x) = x | mat("canvas", color=(0.83, 0.77, 0.64), roughness=0.9)
+def granite(x) = x | mat("granite", color=(0.15, 0.14, 0.13), roughness=0.7)
+base = granite(box(0.48, 0.48, 0.07, z0=0)) | bevel(all, 0.012) | unwrap()
+pole = alu(cyl(0.024, 2.36, segs=12, z0=0.07)) | smooth(angle=40) | unwrap()
+runner = alu(cyl(0.045, 0.12, segs=12, z0=1.8) | add(box(0.03, 0.09, 0.03), at=(0.06, 0, 1.2))) | unwrap()
+ribs = alu(tube([(0.04, 0, 2.43), (0.6, 0, 2.3), (1.3, 0, 2.06)], r=0.011) | radial(8)) | smooth(angle=40) | unwrap()
+stretchers = alu(tube([(0.04, 0, 1.86), (0.62, 0, 2.28)], r=0.009) | radial(8)) | unwrap()
+canopy = canvas(revolve([(0.0, 2.47), (0.65, 2.31), (1.34, 2.07), (1.35, 1.96), (1.33, 1.96), (1.32, 2.04), (0.64, 2.28), (0.0, 2.44)], segs=8)) | flat() | unwrap()
+cap = canvas(revolve([(0.0, 2.62), (0.3, 2.5), (0.3, 2.48), (0.0, 2.55)], segs=8)) | flat() | unwrap()
+finial = alu(sphere(0.04, segs=8, at=(0, 0, 2.65))) | smooth(angle=40) | unwrap()

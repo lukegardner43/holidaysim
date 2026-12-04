@@ -1,0 +1,22 @@
+# Outdoor three-seater: teak frame with slatted arms, deep cream cushions, mustard / blue / terracotta scatter cushions.
+# package: --lods 0.5,0.25 --collision none
+# 2.9 m wide, 1.0 m deep. Origin on the ground at the centre; the back points +y. Metres, Z-up, linear colours.
+def teak(x) = x | mat("teak", color=(0.26, 0.13, 0.055), roughness=0.75)
+def pad(x) = x | mat("cushion", color=(0.85, 0.79, 0.67), roughness=0.95)
+def mustard(x) = x | mat("cushion_mustard", color=(0.81, 0.39, 0.04), roughness=0.95)
+def blue(x) = x | mat("cushion_blue", color=(0.027, 0.163, 0.342), roughness=0.95)
+def terra(x) = x | mat("cushion_terracotta", color=(0.54, 0.095, 0.027), roughness=0.9)
+plinth = teak(box(2.66, 0.9, 0.12, z0=0.1, at=(0, -0.02, 0))) | bevel(all, 0.01) | unwrap()
+feet = teak(box(0.07, 0.07, 0.1, at=(-1.25, -0.4, 0.05)) | add(box(0.07, 0.07, 0.1), at=(1.25, -0.4, 0.05)) | add(box(0.07, 0.07, 0.1), at=(-1.25, 0.4, 0.05)) | add(box(0.07, 0.07, 0.1), at=(1.25, 0.4, 0.05))) | unwrap()
+arm_l = teak(box(0.12, 1.0, 0.08, at=(-1.39, 0, 0.62)) | add(box(0.12, 0.06, 0.58), at=(-1.39, -0.47, 0.29)) | add(box(0.12, 0.06, 0.58), at=(-1.39, 0.47, 0.29)) | add(box(0.04, 0.88, 0.04), at=(-1.39, 0, 0.24)) | add(box(0.04, 0.88, 0.04), at=(-1.39, 0, 0.42))) | bevel(all, 0.008) | unwrap()
+arm_r = teak(box(0.12, 1.0, 0.08, at=(1.39, 0, 0.62)) | add(box(0.12, 0.06, 0.58), at=(1.39, -0.47, 0.29)) | add(box(0.12, 0.06, 0.58), at=(1.39, 0.47, 0.29)) | add(box(0.04, 0.88, 0.04), at=(1.39, 0, 0.24)) | add(box(0.04, 0.88, 0.04), at=(1.39, 0, 0.42))) | bevel(all, 0.008) | unwrap()
+backrail = teak(box(2.66, 0.06, 0.52, z0=0.22, at=(0, 0.46, 0))) | unwrap()
+seat0 = pad(box(0.86, 0.8, 0.16, at=(-0.89, -0.05, 0.3))) | bevel(all, 0.045) | smooth(angle=50) | unwrap()
+back0 = pad(box(0.86, 0.17, 0.5) | bevel(all, 0.05) | rot(-12, 0, 0) | move(-0.89, 0.33, 0.66)) | smooth(angle=50) | unwrap()
+seat1 = pad(box(0.86, 0.8, 0.16, at=(0, -0.05, 0.3))) | bevel(all, 0.045) | smooth(angle=50) | unwrap()
+back1 = pad(box(0.86, 0.17, 0.5) | bevel(all, 0.05) | rot(-12, 0, 0) | move(0, 0.33, 0.66)) | smooth(angle=50) | unwrap()
+seat2 = pad(box(0.86, 0.8, 0.16, at=(0.89, -0.05, 0.3))) | bevel(all, 0.045) | smooth(angle=50) | unwrap()
+back2 = pad(box(0.86, 0.17, 0.5) | bevel(all, 0.05) | rot(-12, 0, 0) | move(0.89, 0.33, 0.66)) | smooth(angle=50) | unwrap()
+c1 = mustard(box(0.44, 0.13, 0.42) | bevel(all, 0.05) | rot(-18, 0, 8) | move(-0.95, 0.17, 0.62)) | smooth(angle=50) | unwrap()
+c2 = blue(box(0.44, 0.13, 0.42) | bevel(all, 0.05) | rot(-20, 0, -5) | move(0.12, 0.17, 0.62)) | smooth(angle=50) | unwrap()
+c3 = terra(box(0.44, 0.13, 0.42) | bevel(all, 0.05) | rot(-18, 0, 10) | move(0.98, 0.17, 0.62)) | smooth(angle=50) | unwrap()

@@ -1,0 +1,10 @@
+# Terrace dining chair: white woven seat and back on a slim anthracite aluminium frame with teak arm caps.
+# package: --lods 0.5 --collision none
+# 0.56 m wide, seat 0.45 m, back 0.86 m. Origin on the ground under the seat; the back points +y. Metres, Z-up, linear colours.
+def weave(x) = x | mat("weave_white", color=(0.89, 0.87, 0.81), roughness=0.85)
+def steel(x) = x | mat("steel_anthracite", color=(0.025, 0.027, 0.03), metallic=0.6, roughness=0.45)
+def teak(x) = x | mat("teak", color=(0.26, 0.13, 0.055), roughness=0.6)
+seat = weave(box(0.5, 0.48, 0.05, at=(0, -0.02, 0.44))) | bevel(all, 0.015) | unwrap()
+back = weave(box(0.5, 0.04, 0.38) | rot(-10, 0, 0) | move(0, 0.24, 0.68)) | unwrap()
+frame = steel(box(0.03, 0.03, 0.645, at=(-0.25, -0.24, 0.3225)) | add(box(0.03, 0.03, 0.645), at=(0.25, -0.24, 0.3225)) | add(box(0.03, 0.03, 0.86), at=(-0.25, 0.22, 0.43)) | add(box(0.03, 0.03, 0.86), at=(0.25, 0.22, 0.43)) | add(box(0.03, 0.48, 0.03), at=(-0.25, -0.01, 0.62)) | add(box(0.03, 0.48, 0.03), at=(0.25, -0.01, 0.62))) | unwrap()
+arms = teak(box(0.05, 0.5, 0.025, at=(-0.25, -0.01, 0.645)) | add(box(0.05, 0.5, 0.025), at=(0.25, -0.01, 0.645))) | bevel(all, 0.006) | unwrap()

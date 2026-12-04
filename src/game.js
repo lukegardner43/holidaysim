@@ -122,6 +122,7 @@ function init(){
   if(Q.cascade&&!/[?&]nocascade\b/.test(location.search)&&installCascades()){sun.shadow.normalBias=0.02;
     sunFar=new T.DirectionalLight(0xffffff,0);sunFar.castShadow=true;sunFar.shadow.mapSize.set(Q.shadow,Q.shadow);
     sunFar.shadow.camera.near=1;sunFar.shadow.camera.far=320;sunFar.shadow.bias=-0.0006;sunFar.shadow.normalBias=0.09;
+    sunFar.shadow.camera.layers.set(1);sunFar.shadow.autoUpdate=false;
     scene.add(sunFar);scene.add(sunFar.target);}
 
   buildVillaWorld();upgradeWater();
@@ -141,7 +142,7 @@ function init(){
   const td=$('tods');FAMILY_ORDER.forEach(id=>{const sp=document.createElement('span');sp.className='tod';sp.textContent=FAMILY[id].emoji;sp.title=FAMILY[id].name;sp.dataset.id=id;td.appendChild(sp);});
   buildPicker();
   linearizeScene();
-  postGlassFix();
+  postGlassFix();farCasters(scene);
   applyTime();refreshEnv(true);
   warmUp();
   loadVillaModels();
@@ -156,7 +157,7 @@ function warmUp(){
   groups.forEach((g,i)=>g.visible=vis[i]);
 }
 // world colours were authored as sRGB hex: convert every material once so they render true to swatch
-function linearizeScene(){const done=new Set(Object.values(_mat));
+function linearizeScene(){_linDone=true;const done=new Set(Object.values(_mat));
   scene.traverse(o=>{if(o.isInstancedMesh&&o.instanceColor&&!o.userData.lin){o.userData.lin=true;const a=o.instanceColor.array;for(let i=0;i<a.length;i++)a[i]=Math.pow(a[i],2.2);o.instanceColor.needsUpdate=true;}
     if(o.geometry&&o.geometry.attributes.color&&o.material&&o.material.vertexColors&&!o.geometry.userData.lin&&o.material!==_mat.bakedM){o.geometry.userData.lin=true;const a=o.geometry.attributes.color.array;for(let i=0;i<a.length;i++)a[i]=Math.pow(a[i],2.2);o.geometry.attributes.color.needsUpdate=true;}
     if(!o.material)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(done.has(m)||m.isShaderMaterial)return;done.add(m);
@@ -181,6 +182,12 @@ function radialTex(w,h,blobs,rgb){const A=new Float32Array(w*h);
   const t=new T.DataTexture(d,w,h,T.RGBAFormat);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;}
 function _speck(c,s,n,amp,dot){for(let i=0;i<n;i++){const a=(Math.random()*amp)/255;c.fillStyle=Math.random()>0.5?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';c.fillRect(Math.random()*s,Math.random()*s,dot,dot);}}
 function mkTex(draw,rx,ry){const s=256,cv=document.createElement('canvas');cv.width=cv.height=s;const c=cv.getContext('2d');draw(c,s);const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t;}
+// plain standard materials (no texture maps) merge across colours: the colour moves into vertex colours, and
+// roughness/metalness snap to 0.05 steps, so a whole scene of single-colour boxes costs a handful of draw calls
+const plainMat=m=>m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial&&!m.map&&!m.bumpMap&&!m.normalMap&&!m.emissiveMap&&!m.alphaMap&&!m.aoMap&&!m.roughnessMap&&!m.metalnessMap&&!m.vertexColors&&m.onBeforeCompile===T.Material.prototype.onBeforeCompile&&m.opacity===1&&(!m.emissive||m.emissive.getHex()===0);
+const q05=v=>Math.round(v*20)/20;
+const foldSig=m=>['fold',q05(m.roughness),q05(m.metalness),m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.side,m.flatShading,m.envMapIntensity,m.fog,m.depthWrite,m.polygonOffset].join('|');
+const _foldMats={};let _linDone=false;
 // merge static opaque meshes that share a material into one draw call each (keeps world transforms, geometry groups, mirrored parts)
 const matSig=m=>[m.type,m.color&&m.color.getHexString(),m.roughness,m.metalness,m.map&&m.map.uuid,m.bumpMap&&m.bumpMap.uuid,m.bumpScale,m.normalMap&&m.normalMap.uuid,m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.emissiveMap&&m.emissiveMap.uuid,m.side,m.flatShading,m.clearcoat,m.envMapIntensity,m.alphaTest,m.fog,m.depthWrite,m.polygonOffset].join('|');
 function mergeStatic(root,skip){
@@ -191,19 +198,26 @@ function mergeStatic(root,skip){
     const mats=Array.isArray(o.material)?o.material:[o.material];if(mats.some(m=>m.transparent||m.isShaderMaterial))return;
     const ng=g.index?g.toNonIndexed():g,m4=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);
     const groups=Array.isArray(o.material)&&ng.groups.length?ng.groups:[{start:0,count:ng.attributes.position.count,materialIndex:0}];
-    groups.forEach(gr=>{const mat=mats[gr.materialIndex]||mats[0],key=matSig(mat)+(o.castShadow?'s':'')+(o.receiveShadow?'r':'');
-      if(!buckets.has(key))buckets.set(key,{mat,cast:o.castShadow,recv:o.receiveShadow,parts:[]});buckets.get(key).parts.push({g:ng,m4,start:gr.start,count:Math.min(gr.count,ng.attributes.position.count-gr.start)});});
+    groups.forEach(gr=>{const mat=mats[gr.materialIndex]||mats[0],fold=plainMat(mat),key=(fold?foldSig(mat):matSig(mat))+(o.castShadow?'s':'')+(o.receiveShadow?'r':'');
+      if(!buckets.has(key))buckets.set(key,{mat,fold,cast:o.castShadow,recv:o.receiveShadow,parts:[]});
+      // vertex colours are stored so that linearizeScene()'s pow(2.2) lands exactly on the material's linear colour
+      let col=null;if(fold){col=mat.color.clone();if(!_linDone){if(!_matLin.has(mat))col.convertSRGBToLinear();col.r=Math.pow(col.r,1/2.2);col.g=Math.pow(col.g,1/2.2);col.b=Math.pow(col.b,1/2.2);}}
+      buckets.get(key).parts.push({g:ng,m4,col,start:gr.start,count:Math.min(gr.count,ng.attributes.position.count-gr.start)});});
     victims.push(o);});
   const v=new T.Vector3(),nm=new T.Matrix3();
-  buckets.forEach(b=>{let n=0;b.parts.forEach(q=>n+=q.count-q.count%3);
-    const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
+  buckets.forEach((b,k)=>{b.key2=k;let n=0;b.parts.forEach(q=>n+=q.count-q.count%3);
+    const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),C=b.fold?new Float32Array(n*3):null;let o=0;
     b.parts.forEach(q=>{nm.getNormalMatrix(q.m4);const flip=q.m4.determinant()<0,pa=q.g.attributes.position,na=q.g.attributes.normal,ua=q.g.attributes.uv;
       for(let t=q.start;t+2<q.start+q.count;t+=3){const ord=flip?[0,2,1]:[0,1,2];for(const k of ord){const i=t+k;
         v.fromBufferAttribute(pa,i).applyMatrix4(q.m4);P[o*3]=v.x;P[o*3+1]=v.y;P[o*3+2]=v.z;
         v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();N[o*3]=v.x;N[o*3+1]=v.y;N[o*3+2]=v.z;
-        if(ua){U[o*2]=ua.getX(i);U[o*2+1]=ua.getY(i);}o++;}}});
+        if(ua){U[o*2]=ua.getX(i);U[o*2+1]=ua.getY(i);}if(C){C[o*3]=q.col.r;C[o*3+1]=q.col.g;C[o*3+2]=q.col.b;}o++;}}});
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));
-    const me=new T.Mesh(g,b.mat);me.castShadow=b.cast;me.receiveShadow=b.recv;root.add(me);});
+    let bm=b.mat;if(C){g.setAttribute('color',new T.BufferAttribute(C,3));if(_linDone)g.userData.lin=true;
+      bm=_foldMats[b.key2]||(_foldMats[b.key2]=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:q05(b.mat.roughness),metalness:q05(b.mat.metalness),
+        emissive:b.mat.emissive?b.mat.emissive.clone():0,emissiveIntensity:b.mat.emissiveIntensity,side:b.mat.side,flatShading:b.mat.flatShading,envMapIntensity:b.mat.envMapIntensity,
+        fog:b.mat.fog,depthWrite:b.mat.depthWrite,polygonOffset:b.mat.polygonOffset,polygonOffsetFactor:b.mat.polygonOffsetFactor,polygonOffsetUnits:b.mat.polygonOffsetUnits}));}
+    const me=new T.Mesh(g,bm);me.castShadow=b.cast;me.receiveShadow=b.recv;root.add(me);});
   victims.forEach(o=>o.parent&&o.parent.remove(o));
   return victims.length;}
 const mkTexG=(d,rx,ry)=>mkTex(d,rx,ry);
@@ -271,7 +285,8 @@ function lounger(x,z,rot){const g=new T.Group();
   const bc=box(0.95,0.16,0.95,0xeee6d6,{roughness:0.95});bc.position.set(0,0,-0.47);bk.add(bc);
   const pil=box(0.6,0.14,0.28,0xc2562f,{roughness:0.9});pil.position.set(0,0.13,-0.72);bk.add(pil);
   const tw=box(0.7,0.03,1.0,0xf6f1e6,{roughness:1});tw.position.set(0,0.56,0.5);g.add(tw);
-  g.add(parasol(1.05,0,0xf2e8d2));
+  const body=new T.Group();[...g.children].forEach(c=>body.add(c));g.add(body);mergeStatic(body);swapReg('lounger',body);
+  const pg=parasol(1.05,0,0xf2e8d2);g.add(pg);mergeStatic(pg);swapReg('poolParasol',pg);
   g.position.set(x,0,z);g.rotation.y=rot||0;return g;}
 // parasol: pole, 8-panel canopy with a scalloped valance and finial
 function parasol(x,z,col,tex){const g=new T.Group();
@@ -513,7 +528,7 @@ function prepModel(root){
     set.forEach(({o,i})=>{par.remove(o);lod.addLevel(o,i===0?0:(i===1?28:70)*Q.lod);});par.add(lod);});   // switch distances in world units
   root.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;
     if(m&&m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>0.01)m.userData.glow=true;});
-  const g=new T.Group();root.scale.setScalar(1);g.add(root);g.scale.setScalar(UNIT);g.userData.model=true;return g;}
+  dressModel(root);farCasters(root);const g=new T.Group();root.scale.setScalar(1);g.add(root);g.scale.setScalar(UNIT);g.userData.model=true;return g;}
 function loadModel(path){if(_models[path])return _models[path];
   const L=_gltf||(T.GLTFLoader?(_gltf=new T.GLTFLoader()):null);if(L&&window.MeshoptDecoder&&!L.meshoptDecoder)L.setMeshoptDecoder(window.MeshoptDecoder);
   _models[path]=(!L||location.protocol==='file:')?Promise.reject(new Error('models load over http(s) only')):new Promise((res,rej)=>{_modelLoad.n++;modelHud();
@@ -521,12 +536,36 @@ function loadModel(path){if(_models[path])return _models[path];
   return _models[path];}
 // run fn(model) when the model is ready; on failure keep the hand-built version and just note it
 function withModel(path,fn){loadModel(path).then(m=>{try{fn(m);}catch(e){console.warn('model swap failed:',path,e);}},e=>console.info('model kept hand-built:',path,'('+(e&&e.message||e)+')'));}
+// swappable hand-built groups (each merged on its own so it can be hidden when its model arrives)
+const SWAP={};function swapReg(k,g){(SWAP[k]=SWAP[k]||[]).push(g);}
+// lights and windows in models: emissive strength follows the night blend (day value → night value)
+const NIGHT_GLOW=[];
+function regGlow(root){root.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m||!m.userData.glow||m.userData.glowReg)return;m.userData.glowReg=1;
+  const n=m.name||'',g=/window/.test(n)?[0,0.2]:/lamp_glass/.test(n)?[0.12,2.72]:[0.03,3.0];NIGHT_GLOW.push({m,day:g[0],night:g[1]});m.emissiveIntensity=g[0]+postNight*(g[1]-g[0]);});}
+// near-white detail textures for models (the authored colour shows through), mapped in metres
+const woodGrainT=mkTex((c,s)=>{c.fillStyle='#f1ece6';c.fillRect(0,0,s,s);for(let i=0;i<150;i++){const y=Math.random()*s,a=0.05+Math.random()*0.13,ph=Math.random()*6.28,k=1+Math.floor(Math.random()*3);
+  c.strokeStyle='rgba(70,40,20,'+a+')';c.lineWidth=0.5+Math.random()*1.8;c.beginPath();for(let x=0;x<=s;x+=8){const yy=y+Math.sin(x/s*6.2832*k+ph)*3;x?c.lineTo(x,yy):c.moveTo(x,yy);}c.stroke();}},1,1);
+const fabricT=mkTex((c,s)=>{c.fillStyle='#f3f1ee';c.fillRect(0,0,s,s);for(let y=0;y<s;y+=4)for(let x=0;x<s;x+=4){const d=((x+y)/4)%2?0.07:0.0;c.fillStyle='rgba(40,30,20,'+(d+Math.random()*0.05)+')';c.fillRect(x,y,4,2);c.fillRect(x+((y/4)%2?2:0),y+2,2,2);}},1,1);
+const speckT=mkTex((c,s)=>{c.fillStyle='#ece9e4';c.fillRect(0,0,s,s);for(let i=0;i<5000;i++){const v=Math.random();c.fillStyle=v<0.5?'rgba(30,28,25,'+(0.05+Math.random()*0.2)+')':'rgba(255,252,245,'+(0.1+Math.random()*0.3)+')';c.fillRect(Math.random()*s,Math.random()*s,1+Math.random()*2.5,1+Math.random()*2.5);}},1,1);
+const DRESS=[[/teak|wood/,woodGrainT,0.9,0.012],[/cushion|canvas|weave|fabric/,fabricT,0.16,0.004],[/ledgestone|granite|sill|stone/,speckT,0.5,0.02]];
+function boxUV(geo,M,tile){const p=geo.attributes.position,n=geo.attributes.normal;if(!p||!n)return;
+  const kq=a=>!a.normalized?1:a.array instanceof Int16Array?1/32767:a.array instanceof Int8Array?1/127:a.array instanceof Uint16Array?1/65535:a.array instanceof Uint8Array?1/255:1;
+  const kp=kq(p),kn=kq(n),v=new T.Vector3(),w=new T.Vector3(),nm=new T.Matrix3().getNormalMatrix(M),uv=new Float32Array(p.count*2);
+  for(let i=0;i<p.count;i++){v.set(p.getX(i)*kp,p.getY(i)*kp,p.getZ(i)*kp).applyMatrix4(M);w.set(n.getX(i)*kn,n.getY(i)*kn,n.getZ(i)*kn).applyMatrix3(nm);
+    const ax=Math.abs(w.x),ay=Math.abs(w.y),az=Math.abs(w.z);let a,b;if(ax>=ay&&ax>=az){a=v.z;b=v.y;}else if(ay>=az){a=v.x;b=v.z;}else{a=v.x;b=v.y;}
+    uv[i*2]=a/tile;uv[i*2+1]=b/tile;}
+  geo.setAttribute('uv',new T.BufferAttribute(uv,2));}
+function dressModel(root){root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(root.matrixWorld).invert(),done=new Set();
+  root.traverse(o=>{if(!o.isMesh||!o.material)return;const m=o.material,d=DRESS.find(r=>r[0].test(m.name||''));if(!d)return;
+    if(!done.has(o.geometry)){done.add(o.geometry);boxUV(o.geometry,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),d[2]);}
+    if(!m.map){m.map=d[1];m.bumpMap=d[1];m.bumpScale=d[3];m.needsUpdate=true;}});}
+function swapIn(kind,path,rotY){const L=SWAP[kind];if(!L||!L.length)return;
+  withModel(path,m=>{L.forEach(g=>{g.children.forEach(c=>c.visible=false);const inst=m.clone();if(rotY)inst.rotation.y=rotY;g.add(inst);g.userData.swapped=true;regGlow(inst);});});}
 function loadVillaModels(){
-  // promenade lamps: the Forma lamp's arm points +x (metres, Z-up); turn it to reach +z over the walk
-  withModel('villa/PromenadeLamp.glb',m=>{const glass=new Set();
-    world.userData.lampPosts.forEach(lg=>{lg.children.forEach(c=>c.visible=false);const inst=m.clone();inst.rotation.y=-Math.PI/2;lg.add(inst);
-      inst.traverse(o=>{if(o.isMesh&&o.material&&o.material.userData.glow)glass.add(o.material);});});
-    world.userData.lampGlass=[...glass];});}
+  withModel('villa/PromenadeLamp.glb',m=>{world.userData.lampPosts.forEach(lg=>{lg.children.forEach(c=>c.visible=false);const inst=m.clone();inst.rotation.y=-Math.PI/2;lg.add(inst);regGlow(inst);});});
+  withModel('villa/VillaFront.glb',m=>{const v=m.clone(),P=world.userData.villaPos||[0,22];v.position.set(P[0],0,P[1]);world.add(v);regGlow(v);world.userData.villaFront=v;});
+  swapIn('lounger','villa/SunLounger.glb');swapIn('poolParasol','villa/PoolParasol.glb');swapIn('sofa','villa/OutdoorSofa.glb');
+  swapIn('coffee','villa/CoffeeTable.glb');swapIn('dtable','villa/DiningTable.glb');swapIn('dchair','villa/DiningChair.glb');}
 
 // ===================== POST-PROCESSING (anti-aliased HDR, bloom, grade) =====================
 // The scene renders into a multisampled HDR target, so edges are anti-aliased before any effect.
@@ -721,12 +760,16 @@ function fitShadow(light,center,half){const d=_shDir;
   _shC.copy(center).addScaledVector(_shR,Math.round(u/tx)*tx-u).addScaledVector(_shU,Math.round(v/tx)*tx-v);
   light.target.position.copy(_shC);light.position.copy(_shC).addScaledVector(d,140);light.target.updateMatrixWorld();
   const c=light.shadow.camera;if(c.right!==half){c.left=-half;c.right=half;c.top=half;c.bottom=-half;c.updateProjectionMatrix();}}
+// casters that also draw into the far shadow map: everything except people (their shadows stay in the sharp near map)
+function farCasters(root){root.traverse(o=>{if(!o.isMesh||!o.castShadow)return;for(let q=o;q;q=q.parent)if(q.userData.person)return;o.layers.enable(1);});}
+let _shFrame=0;const _shLast=new T.Vector3(1e9,0,0);
 function updateShadowFit(){if(!sunFar)return;
   if(_shDir.angleTo(_lightV)>0.003)_shDir.copy(_lightV);
   cam.getWorldDirection(_shF);_shF.y=0;if(_shF.lengthSq()<1e-6)_shF.set(0,0,-1);_shF.normalize();
   const close=camBlend>0.5&&lastScriptCam;
   if(close)_ppP.copy(lastScriptCam.l);else _ppP.copy(player.position).addScaledVector(_shF,5);_ppP.y=0;fitShadow(sun,_ppP,SH_NEAR);
   _ppP.copy(player.position).addScaledVector(_shF,30);_ppP.y=0;fitShadow(sunFar,_ppP,SH_FAR);
+  _shFrame++;if(_shFrame%2===0||_shLast.distanceToSquared(sunFar.target.position)>0.01){sunFar.shadow.needsUpdate=true;_shLast.copy(sunFar.target.position);}
   sunFar.color.copy(sun.color);sunFar.intensity=0;}
 // ===================== WATER (shader touches on the existing materials) =====================
 // Sea: reflections stay above the horizon (no beige "ground" blotches), three normal-map scales so the
@@ -1165,7 +1208,7 @@ function buildVillaWorld(){
   world.add(para(-42,-30,0xe05a4a));world.add(para(-22,-35,0xefb13a));world.add(para(36,-31,0x4aa3c2));world.add(para(56,-36,0xe05a4a));
 
   // ===== modern villa (after the brochure) =====
-  const vx=0,vz=22, whiteA=0xf3eee6, whiteB=0xf7f3ec, stone=0x34383d;
+  const vx=0,vz=22, whiteA=0xf3eee6, whiteB=0xf7f3ec, stone=0x34383d;world.userData.villaPos=[vx,vz];
   const glass=()=>new T.MeshStandardMaterial({color:0x16222e,roughness:0.12,metalness:0.55});
   const terr=box(22,0.12,9,0xe8dcc4);terr.position.set(vx,0.06,vz-7);world.add(terr);
   const lower=box(20,4.6,10,whiteA);lower.position.set(vx,2.3,vz);world.add(lower);
@@ -1245,20 +1288,22 @@ function buildVillaWorld(){
     const back=box(3.5,0.75,0.35,0xf5f1e8,{roughness:0.95});back.position.set(0,0.9,-0.6);back.rotation.x=-0.12;gp.add(back);
     [-1.85,1.85].forEach(ax=>{const arm=box(0.3,0.62,1.6,0x8a6a4a,{roughness:0.8});arm.position.set(ax,0.6,0);gp.add(arm);});
     [[-1.1,0xe8a838],[0.2,0x2f6f9e],[1.2,0xc2562f]].forEach(c=>{const cu=box(0.6,0.5,0.18,c[1],{roughness:0.95});cu.position.set(c[0],0.92,-0.38);cu.rotation.set(-0.25,0,(Math.random()-0.5)*0.3);gp.add(cu);});
-    gp.position.set(sx,0,sz);gp.rotation.y=ry||0;return gp;};
+    gp.position.set(sx,0,sz);gp.rotation.y=ry||0;mergeStatic(gp);swapReg('sofa',gp);return gp;};
   world.add(sofa(-6.5,13.5,Math.PI));solids.push({x:-6.5,z:13.5,rx:2.2,rz:1.0});
   world.add(sofa(-9.5,12.2,Math.PI/2));solids.push({x:-9.5,z:12.2,rx:1.0,rz:2.2});
-  const ctab=box(1.6,0.08,0.9,0x6b4f33,{roughness:0.7});ctab.position.set(-6.3,0.42,11.6);world.add(ctab);
-  const ctabB=box(1.4,0.36,0.7,0x5a4028,{roughness:0.8});ctabB.position.set(-6.3,0.2,11.6);world.add(ctabB);
+  {const cg=new T.Group();cg.position.set(-6.3,0,11.6);world.add(cg);
+  const ctab=box(1.6,0.08,0.9,0x6b4f33,{roughness:0.7});ctab.position.set(0,0.42,0);cg.add(ctab);
+  const ctabB=box(1.4,0.36,0.7,0x5a4028,{roughness:0.8});ctabB.position.set(0,0.2,0);cg.add(ctabB);mergeStatic(cg);swapReg('coffee',cg);}
   // dining table + six chairs on the east terrace
-  const tbl=box(4.2,0.1,1.6,0x6b4f33,{roughness:0.6});tbl.position.set(19,1.02,14);world.add(tbl);
-  [[-1.9,-0.6],[1.9,-0.6],[-1.9,0.6],[1.9,0.6]].forEach(l=>{const lg=box(0.1,0.98,0.1,0x5a4028);lg.position.set(19+l[0],0.49,14+l[1]);world.add(lg);});
+  {const tg=new T.Group();tg.position.set(19,0,14);world.add(tg);
+  const tbl=box(4.2,0.1,1.6,0x6b4f33,{roughness:0.6});tbl.position.set(0,1.02,0);tg.add(tbl);
+  [[-1.9,-0.6],[1.9,-0.6],[-1.9,0.6],[1.9,0.6]].forEach(l=>{const lg=box(0.1,0.98,0.1,0x5a4028);lg.position.set(l[0],0.49,l[1]);tg.add(lg);});mergeStatic(tg);swapReg('dtable',tg);}
   solids.push({x:19,z:14,rx:2.6,rz:1.6});
   [[-1.4,1.05,Math.PI],[0,1.05,Math.PI],[1.4,1.05,Math.PI],[-1.4,-1.05,0],[0,-1.05,0],[1.4,-1.05,0]].forEach(p=>{const ch=new T.Group();
     const st=box(0.7,0.07,0.66,0xf2efe7,{roughness:0.6});st.position.y=0.6;ch.add(st);
     const bk=box(0.7,0.7,0.06,0xf2efe7,{roughness:0.6});bk.position.set(0,0.98,-0.32);bk.rotation.x=-0.1;ch.add(bk);
     [[-0.3,-0.28],[0.3,-0.28],[-0.3,0.28],[0.3,0.28]].forEach(l=>{const lg=box(0.05,0.6,0.05,0xc8ccd0,{metalness:0.7,roughness:0.3});lg.position.set(l[0],0.3,l[1]);ch.add(lg);});
-    ch.position.set(19+p[0],0,14+p[1]);ch.rotation.y=p[2];world.add(ch);});
+    ch.position.set(19+p[0],0,14+p[1]);ch.rotation.y=p[2];world.add(ch);mergeStatic(ch);swapReg('dchair',ch);});
 
   // ===== BBQ + paella — east terrace, clear of the entrance path =====
   buildBBQ();buildPaella();
@@ -1404,7 +1449,7 @@ function buildVillaWorld(){
 
   spots.push({x:0,z:-42,r:200,id:'sea',label:'paddle in the sea',shore:true});
   // bake the static villa props into shared-material batches (anything animated, toggled or collectible is left alone)
-  {const U=world.userData,skip=new Set([U.doorArrow,U.sea,U.car,U.castle,U.saunaDoor,U.bbqFx,U.paellaFx,U.lighthouse&&U.lighthouse.lant,...(U.birds||[]).map(b=>b.mesh),...(U.sailboats||[]).map(b=>b.mesh),...collectibles.map(c=>c.mesh),...(U.lampPosts||[])]);mergeStatic(world,skip);}
+  {const U=world.userData,skip=new Set([U.doorArrow,U.sea,U.car,U.castle,U.saunaDoor,U.bbqFx,U.paellaFx,U.lighthouse&&U.lighthouse.lant,...(U.birds||[]).map(b=>b.mesh),...(U.sailboats||[]).map(b=>b.mesh),...collectibles.map(c=>c.mesh),...(U.lampPosts||[]),...Object.values(SWAP).flat()]);mergeStatic(world,skip);}
 }
 
   // boats: pointed hull lofted from U-shaped sections
@@ -2287,7 +2332,7 @@ const FAMILY={
 // ---- geometry / material caches (shared by everyone) ----
 const _geo={},_mat={};
 const gc=(k,f)=>_geo[k]||(_geo[k]=f());
-const mc=(k,f)=>_mat[k]||(_mat[k]=f());
+const _matLin=new Set();const mc=(k,f)=>_mat[k]||(_matLin.add(_mat[k]=f()),_mat[k]);
 const SPH=gc('sph',()=>new T.SphereGeometry(1,20,14)), SPHL=gc('sphl',()=>new T.SphereGeometry(1,10,7)), CUBE=gc('cube',()=>new T.BoxGeometry(1,1,1));
 // tapered capsule hanging down from its top joint (y=0 → y=-len)
 function capsuleGeo(r1,r2,len,rs){rs=rs||12;
@@ -3097,7 +3142,7 @@ function applyTime(){
     const hk=PP&&PP.hdr?0.2:1;   // additive halos add in linear light under HDR post (much stronger), and bloom now does most of the glow
     (world.userData.lampLights||[]).forEach(function(e){e.pl.intensity=nb*1.8;e.halo.material.opacity=nb*0.75*hk;});
     if(world.userData.lampLens)world.userData.lampLens.color.setRGB(0.66+nb*1.3,0.64+nb*1.1,0.58+nb*0.62);
-    if(world.userData.lampGlass)world.userData.lampGlass.forEach(m=>{m.emissiveIntensity=0.12+nb*2.6;});
+    NIGHT_GLOW.forEach(e=>{e.m.emissiveIntensity=e.day+nb*(e.night-e.day);});
     (world.userData.entrLights||[]).forEach(function(e){e.pl.intensity=nb*1.4+(1-nb)*0.3;e.halo.material.opacity=(nb*0.55+(1-nb)*0.18)*hk;});
     if(world.userData.dring){const pt=performance.now()*0.001;world.userData.dring.material.opacity=0.38+0.22*Math.sin(pt*1.6);}
     if(world.userData.doorArrow){const da=world.userData.doorArrow;const showBed=!todsAsleep&&td>=19;const showWake=todsAsleep&&td>=6&&td<21;da.visible=scn==='villa'&&started&&(showBed||showWake);if(da.visible){const pt=performance.now()*0.001;da.position.y=11+Math.sin(pt*2.2)*0.6;const col=showBed?0xff5020:0x44dd44;da.children.forEach(function(c){c.material.color.setHex(col).convertSRGBToLinear();});}}
@@ -3704,9 +3749,9 @@ function updateSleeps(){const el=$('sleeps');if(!el)return;const now=new Date(),
   if(n<0){el.hidden=true;return;}el.hidden=false;$('sleepsN').textContent=n>0?n.toLocaleString():'🎉';$('sleepsT').textContent=n>1?'sleeps until Seville':n===1?'sleep until Seville!':'No more sleeps. Seville today!';}
 updateSleeps();setInterval(updateSleeps,60000);
 try{init();requestAnimationFrame(animate);}catch(err){document.getElementById('loadmsg').textContent='Error: '+err.message;console.error(err);}
-if(/[?&]debug\b/.test(location.search))window.VillaDebug={SND,get fam(){return fam;},get scene(){return scene;},setScene,setPlayerChar,playIntro,enterBedroom,exitBedroom,startPhoto,doAction,
+if(/[?&]debug\b/.test(location.search))window.VillaDebug={SND,get fam(){return fam;},get scene(){return scene;},get renderer(){return renderer;},setScene,setPlayerChar,playIntro,enterBedroom,exitBedroom,startPhoto,doAction,
   setTime:t=>{timeOfDay=t;applyTime();refreshEnv(true);},start:()=>{started=true;world.userData.lampPosts.forEach(l=>l.visible=true);$('title').classList.add('hidden');document.body.classList.remove('ontitle');setScene('villa');},
   tp:(x,z,yaw)=>{placePerson(playerP,x,z,yaw==null?Math.PI:yaw);playerYaw=player.rotation.y;cam.position.set(x-Math.sin(camYaw)*15,9,z-Math.cos(camYaw)*15);},
-  view:(yaw,pitch)=>{camYaw=yaw;if(pitch!=null)camPitch=pitch;},sim:(secs)=>{const px=player.position.x,pz=player.position.z;for(let i=0;i<secs*20;i++){update(0.05);}return VillaDebug.state();},cam:(a)=>{debugCam=a;},postSet:o=>{if(PP)Object.keys(o).forEach(k=>{PP.dbg[k]=o[k];});},post:()=>PP?{on:true,hdr:PP.hdr,samples:PP.samples,w:PP.rt.width,h:PP.rt.height,scale:renderScale}:{on:false},models:()=>({load:{..._modelLoad},loaded:Object.keys(_models),lampGlass:(world.userData.lampGlass||[]).length}),info:()=>renderer.info.render,stats:()=>{const r={};const walk=(o,tag)=>{if(!o.visible)return;if(o.isMesh){const k=tag+':'+(o.isInstancedMesh?'inst':(Array.isArray(o.material)?'arr':(o.material.transparent?'transp':(o.geometry.attributes.color?'vcol':'mesh'))));r[k]=(r[k]||0)+1;}o.children.forEach(c=>walk(c,tag));};scene.children.forEach(c=>walk(c,c===world?'world':c===skyGroup?'sky':(c.userData.person?'person':'other')));return r;},handT:()=>{const h=handTarget();return h?(h.give?'give:':'take:')+h.n.id:null;},doHand,state:()=>({scn,timeOfDay,vibes,kid:kid.minder,npcs:npcs.map(n=>n.id+':'+n.state+':'+(n.hauntId||''))})};
+  view:(yaw,pitch)=>{camYaw=yaw;if(pitch!=null)camPitch=pitch;},sim:(secs)=>{const px=player.position.x,pz=player.position.z;for(let i=0;i<secs*20;i++){update(0.05);}return VillaDebug.state();},cam:(a)=>{debugCam=a;},postSet:o=>{if(PP)Object.keys(o).forEach(k=>{PP.dbg[k]=o[k];});},post:()=>PP?{on:true,hdr:PP.hdr,samples:PP.samples,w:PP.rt.width,h:PP.rt.height,scale:renderScale}:{on:false},models:()=>({load:{..._modelLoad},loaded:Object.keys(_models),glow:NIGHT_GLOW.length,swapped:Object.keys(SWAP).filter(k=>SWAP[k].some(g=>g.userData.swapped))}),info:()=>renderer.info.render,stats:()=>{const r={};const walk=(o,tag)=>{if(!o.visible)return;if(o.isMesh){const k=tag+':'+(o.isInstancedMesh?'inst':(Array.isArray(o.material)?'arr':(o.material.transparent?'transp':(o.geometry.attributes.color?'vcol':'mesh'))));r[k]=(r[k]||0)+1;}o.children.forEach(c=>walk(c,tag));};scene.children.forEach(c=>walk(c,c===world?'world':c===skyGroup?'sky':(c.userData.person?'person':'other')));return r;},handT:()=>{const h=handTarget();return h?(h.give?'give:':'take:')+h.n.id:null;},doHand,state:()=>({scn,timeOfDay,vibes,kid:kid.minder,npcs:npcs.map(n=>n.id+':'+n.state+':'+(n.hauntId||''))})};
 })();
 </script>

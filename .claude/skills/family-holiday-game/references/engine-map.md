@@ -210,7 +210,8 @@ Replace or delete these with the features they belong to.
 - **`linearizeScene()`:** converts every material colour and emissive, vertex colour and instance colour from
   sRGB to linear, once, at start-up (materials from `mc`/`stdM` are skipped because they're already linear).
 - **`mergeStatic(root, skipSet)`:** bakes static opaque meshes that share a material into one mesh per
-  material, preserving world transforms. Transparent and shader materials, instanced meshes and anything under
+  material, preserving world transforms. Plain single-colour standard materials (no maps, no glow) merge across colours: the colour goes into
+  vertex colours (stored so `linearizeScene()` lands on the exact linear colour) and roughness/metalness snap to 0.05. Transparent and shader materials, instanced meshes and anything under
   a skipped ancestor are left alone. It's used for the world, plaza, terminal, cabin, individual lamps and
   sandcastle parts. Build each part in its own `Group` and merge that group if it needs to animate as a unit.
 - **`warmUp()`:** compiles shaders and uploads textures up front so the first scene switch doesn't stall.
@@ -238,6 +239,8 @@ Replace or delete these with the features they belong to.
   past the shoreline (z −47). Shore foam and wave crests: lacy alpha from the JS noise texture `foamT`. Pool:
   Fresnel alpha, two ripple layers, caustics that multiply the direct light on the floor (none in shade), and a
   refraction wobble on the mosaic. Use `inChunk()` to edit a line inside an included chunk.
+- **Far shadow casters:** the far cascade only draws layer-1 meshes (`farCasters()` enables layer 1 on every caster except
+  people, at the end of `init()` and for each model) and refreshes every other frame. People's shadows come from the near map.
 - **Shadows and draw calls:** one directional sun shadow, 2048² at ±58 units, following the player. Draw calls
   matter on phones, so prefer merged meshes and instancing for repeats.
 
@@ -278,6 +281,18 @@ Hand-built meshes stay as the fallback; detailed models are modelled in Forma an
   placement group, add the clone, rotate (Forma +x becomes game +x; `rotation.y=-π/2` turns it to +z).
   Placement groups must be in the `mergeStatic` skip set. Anything that animates (lamp glass at night)
   goes in `world.userData` for the update loop.
+- **Swapping furniture:** a builder puts each replaceable piece in its own group, calls `mergeStatic(group)` and
+  `swapReg(kind, group)`. `swapIn(kind, path)` hides the group's hand-built children and adds a clone of the model when
+  it loads. `SWAP` groups are kept out of the world merge automatically. Villa Escape swaps `lounger`, `poolParasol`,
+  `sofa`, `coffee`, `dtable` and `dchair`; `VillaFront.glb` is added on top of the villa massing (glazing, door,
+  lights, ledgestone) without hiding anything.
+- **Dressing models (`dressModel`):** materials named `teak|wood`, `cushion|canvas|weave|fabric` or
+  `ledgestone|granite|sill|stone` get a near-white detail texture (`woodGrainT`, `fabricT`, `speckT`) as map and bump,
+  with box-projected UVs in metres (quantized glTF attributes are de-normalised first).
+- **Night glow (`NIGHT_GLOW`, `regGlow`):** every emissive model material is registered and `applyTime()` sets its
+  strength from the night blend: `window` materials 0→0.2, `lamp_glass` 0.12→2.72, other lights 0.03→3.0.
+- **Generated models:** `art/tools/gen_villafront.py` writes `VillaFront.forma` from the villa layout numbers
+  (game units ÷ 1.31; game −z = Forma +y). Re-run it if the villa massing moves.
 - **Pill:** `#assetPill` shows "Loading 3D details d/n" while models stream in; hidden on the title and intro.
 - **Quality tiers:** `QUALITY` is `high`/`medium`/`low` (override with `localStorage.villaQuality`). Desktop
   and phones of 2,500+ device pixels (iPhone 12 and later) get High. `Q` holds `dpr`, `shadow` map size

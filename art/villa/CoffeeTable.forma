@@ -1,0 +1,8 @@
+# Low teak coffee table with a slatted top and a slatted shelf.
+# package: --lods 0.5 --collision none
+# 1.2 x 0.7 m, 0.42 m high. Origin on the ground at the centre. Metres, Z-up, linear colours.
+def teak(x) = x | mat("teak", color=(0.26, 0.13, 0.055), roughness=0.7)
+top = teak(box(0.17, 0.7, 0.035, at=(-0.5, 0, 0.4)) | add(box(0.17, 0.7, 0.035), at=(-0.3, 0, 0.4)) | add(box(0.17, 0.7, 0.035), at=(-0.1, 0, 0.4)) | add(box(0.17, 0.7, 0.035), at=(0.1, 0, 0.4)) | add(box(0.17, 0.7, 0.035), at=(0.3, 0, 0.4)) | add(box(0.17, 0.7, 0.035), at=(0.5, 0, 0.4))) | bevel(all, 0.006) | unwrap()
+apron = teak(box(1.2, 0.05, 0.07, at=(0, -0.33, 0.35)) | add(box(1.2, 0.05, 0.07), at=(0, 0.33, 0.35)) | add(box(0.05, 0.7, 0.07), at=(-0.58, 0, 0.35)) | add(box(0.05, 0.7, 0.07), at=(0.58, 0, 0.35))) | unwrap()
+legs = teak(box(0.06, 0.06, 0.38, at=(-0.56, -0.31, 0.19)) | add(box(0.06, 0.06, 0.38), at=(0.56, -0.31, 0.19)) | add(box(0.06, 0.06, 0.38), at=(-0.56, 0.31, 0.19)) | add(box(0.06, 0.06, 0.38), at=(0.56, 0.31, 0.19))) | unwrap()
+shelf = teak(box(1.06, 0.6, 0.025, at=(0, 0, 0.1))) | unwrap()

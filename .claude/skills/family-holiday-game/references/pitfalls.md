@@ -65,6 +65,14 @@ give every different patch its own `customProgramCacheKey`, or two materials can
 **Caustics as glow.** Caustics added as emissive show only in shade (full sun washes them out), which is backwards.
 Multiply the direct light instead.
 
+**Quantized glTF attributes.** Models compressed with meshopt store positions and normals as normalised integers, and
+r128's `getX()` returns the raw integer. Divide by 32767/127/65535/255 (see `boxUV()`) before using them, and include
+the mesh's node transform, which holds the de-quantization scale.
+
+**Draw calls are the phone's real limit.** Each person is about 40 meshes, drawn in the main view and in each shadow map,
+so the family alone costs several hundred draw calls. Check `VillaDebug.info().calls` after adding things, keep people
+out of the far shadow map, and merge or instance repeated props.
+
 **Three r128 differences.**
 - There's no `CapsuleGeometry`. It exists as a throwing stub, so even a feature check crashes. Use a
   scaled sphere.

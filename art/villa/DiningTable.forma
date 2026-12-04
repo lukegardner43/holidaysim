@@ -1,0 +1,8 @@
+# Terrace dining table: thick teak top on an anthracite steel frame with splayed legs.
+# package: --lods 0.5,0.25 --collision none
+# 3.2 x 1.1 m, 0.76 m high. Origin on the ground at the centre; long side along x. Metres, Z-up, linear colours.
+def teak(x) = x | mat("teak", color=(0.26, 0.13, 0.055), roughness=0.6)
+def steel(x) = x | mat("steel_anthracite", color=(0.025, 0.027, 0.03), metallic=0.6, roughness=0.45)
+top = teak(box(3.2, 1.1, 0.05, z0=0.71)) | bevel(all, 0.01) | unwrap()
+apron = steel(box(2.9, 0.05, 0.06, at=(0, -0.45, 0.68)) | add(box(2.9, 0.05, 0.06), at=(0, 0.45, 0.68)) | add(box(0.05, 0.9, 0.06), at=(-1.45, 0, 0.68)) | add(box(0.05, 0.9, 0.06), at=(1.45, 0, 0.68))) | unwrap()
+legs = steel(tube([(-1.42, -0.42, 0.68), (-1.48, -0.48, 0.0)], r=0.03) | add(tube([(1.42, -0.42, 0.68), (1.48, -0.48, 0.0)], r=0.03)) | add(tube([(-1.42, 0.42, 0.68), (-1.48, 0.48, 0.0)], r=0.03)) | add(tube([(1.42, 0.42, 0.68), (1.48, 0.48, 0.0)], r=0.03))) | smooth(angle=40) | unwrap()
