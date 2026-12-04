@@ -218,7 +218,10 @@ Replace or delete these with the features they belong to.
   HDR target (half float, 24-bit depth texture), then a 5-level bloom chain, then one final pass: the same ACES curve as
   before (exposure from `renderer.toneMappingExposure`), saturation, warm highlights, vignette and dither. Materials don't
   tone-map in this mode (`renderer.toneMapping=NoToneMapping`). The sky dome writes alpha 0 so the final pass leaves
-  it untonemapped. Fallback: direct rendering with canvas MSAA (Low, no WebGL2, `?nopost`, or an incomplete framebuffer).
+  it untonemapped. Depth-based passes read the resolved depth texture: half-res ambient occlusion with a depth-aware
+  blur (High only, `Q.ao`), sun-tinted haze toward the sun, quarter-res sun shafts when the sun is on screen and low,
+  and depth of field whenever a script camera is active (focus on its look-at point, strength `camBlend`).
+  Fallback: direct rendering with canvas MSAA (Low, no WebGL2, `?nopost`, or an incomplete framebuffer).
   `adaptRes()` lowers the resolution in 10% steps when frames run slower than ~27 fps (off under `?debug`/webdriver).
 - **Linear-light side effects of HDR post:** blending now happens in linear light. Thin dark alpha detail washes out
   (palm fronds use sharpened alpha-to-coverage instead), glass reads milkier (`postGlassFix()` thins static glass), and
@@ -238,7 +241,7 @@ Open `index.html?debug` to get `window.VillaDebug`:
 - **Inspecting:** `state()` returns scene, time, vibes, the little one's minder and NPC states. `stats()`
   counts meshes per group. `info()` gives renderer stats. `fam` holds the family entries.
 - **Other:** `enterBedroom()`, `exitBedroom()`, `startPhoto()`, `playIntro()`, `handT()`, `doHand()`.
-- **Post:** `post()` returns `{on,hdr,samples,w,h,scale}`; `postSet({bloom,uSat,uWarm,uVig})` overrides grade values. Add `&nopost` to the URL for before/after shots.
+- **Post:** `post()` returns `{on,hdr,samples,w,h,scale}`; `postSet({bloom,uSat,uWarm,uVig,ao,haze,shaft,dof,uView})` overrides values (`uView` 1 shows the AO buffer, 2 the shafts; `null` restores). Add `&nopost` to the URL for before/after shots.
 - **Models:** `models()` returns `{load:{n,done}, loaded:[paths], lampGlass}`. Wait on `load.done>=load.n` before screenshots.
 - **Sound:** `SND` is the sound module, with `tap()`, `dbg.music`/`dbg.amb` multipliers and `state()`.
 

@@ -4415,7 +4415,7 @@ const QUALITY=(()=>{try{const q=localStorage.getItem('villaQuality');if(q==='hig
   const ua=navigator.userAgent,mobile=/iPhone|iPad|iPod|Android/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua));
   if(!mobile)return 'high';const px=Math.max(screen.width,screen.height)*(devicePixelRatio||1);
   return px>=2500?'high':px>=1700?'medium':'low';})();
-const Q={high:{dpr:2,shadow:2048,lod:1,post:1,msaa:4},medium:{dpr:1.6,shadow:2048,lod:0.75,post:1,msaa:4},low:{dpr:1.25,shadow:1024,lod:0.5,post:0,msaa:0}}[QUALITY];
+const Q={high:{dpr:2,shadow:2048,lod:1,post:1,msaa:4,ao:1},medium:{dpr:1.6,shadow:2048,lod:0.75,post:1,msaa:4,ao:0},low:{dpr:1.25,shadow:1024,lod:0.5,post:0,msaa:0,ao:0}}[QUALITY];
 let _gltf=null;const _models={},_modelLoad={n:0,done:0};
 function modelHud(){const el=$('assetPill');if(!el)return;const busy=_modelLoad.done<_modelLoad.n;el.hidden=!busy;if(busy)el.textContent='Loading 3D details '+_modelLoad.done+'/'+_modelLoad.n;}
 function prepModel(root){
@@ -4481,21 +4481,64 @@ function initPost(){
       'void main(){vec2 h=uTexel;vec3 s=texture2D(tSrc,vUv+vec2(-h.x,0.0)).rgb+texture2D(tSrc,vUv+vec2(h.x,0.0)).rgb+texture2D(tSrc,vUv+vec2(0.0,-h.y)).rgb+texture2D(tSrc,vUv+vec2(0.0,h.y)).rgb;\n'+
       's+=2.0*(texture2D(tSrc,vUv+0.5*h).rgb+texture2D(tSrc,vUv-0.5*h).rgb+texture2D(tSrc,vUv+0.5*vec2(h.x,-h.y)).rgb+texture2D(tSrc,vUv+0.5*vec2(-h.x,h.y)).rgb);gl_FragColor=vec4(s/12.0,1.0);}',
       {tSrc:{value:null},uTexel:{value:new T.Vector2()}},null,T.AdditiveBlending);
-    const fin=ppMat('uniform sampler2D tScene,tBloom;uniform float uExp,uBloom,uSat,uWarm,uVig;varying vec2 vUv;\n'+
+    // depth helpers shared by the depth-based passes (view-space z is negative in front of the camera)
+    const DEP='uniform sampler2D tDepth;uniform float uNear,uFar,uP00,uP11;\n'+
+      'float vzAt(vec2 uv){float d=texture2D(tDepth,uv).x;return (uNear*uFar)/((uFar-uNear)*d-uFar);}\n'+
+      'vec3 vpAt(vec2 uv){float z=vzAt(uv);return vec3((uv*2.0-1.0)/vec2(uP00,uP11)*(-z),z);}\n'+
+      'float ign(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));}\n';
+    const depU=()=>({tDepth:{value:rt.depthTexture},uNear:{value:0.1},uFar:{value:1000},uP00:{value:1},uP11:{value:1}});
+    // ambient occlusion (Alchemy-style, half resolution): contact shading under furniture, people and in corners
+    const ao=ppMat(DEP+'uniform vec2 uDT;uniform float uRad,uFade;varying vec2 vUv;\n'+
+      'void main(){vec3 P=vpAt(vUv);if(-P.z>uFade*1.6){gl_FragColor=vec4(1.0);return;}\n'+
+      'vec3 Pr=vpAt(vUv+vec2(uDT.x,0.0)),Pl=vpAt(vUv-vec2(uDT.x,0.0)),Pu=vpAt(vUv+vec2(0.0,uDT.y)),Pd=vpAt(vUv-vec2(0.0,uDT.y));\n'+
+      'vec3 dx=abs(Pr.z-P.z)<abs(P.z-Pl.z)?Pr-P:P-Pl;vec3 dy=abs(Pu.z-P.z)<abs(P.z-Pd.z)?Pu-P:P-Pd;vec3 N=normalize(cross(dx,dy));\n'+
+      'vec2 sr=min(vec2(uP00,uP11)*0.5*uRad/(-P.z),vec2(0.12));float g=ign()*6.2832,occ=0.0,bias=0.07+0.004*(-P.z);\n'+
+      'for(int i=0;i<12;i++){float t=(float(i)+0.5)/12.0;float a=float(i)*2.39996+g;vec3 v=vpAt(vUv+vec2(cos(a),sin(a))*sr*t)-P;float vv=dot(v,v);\n'+
+      'occ+=max(0.0,dot(v,N)-bias)/(vv+0.05)*max(0.0,1.0-vv/(uRad*uRad*2.5));}\n'+
+      'float a=clamp(1.0-occ*(2.3/12.0),0.0,1.0);a=mix(a*a,1.0,smoothstep(uFade*0.6,uFade,-P.z));gl_FragColor=vec4(a,a,a,1.0);}',
+      Object.assign(depU(),{uDT:{value:new T.Vector2()},uRad:{value:1.3},uFade:{value:110}}));
+    const aoBlur=ppMat(DEP+'uniform sampler2D tAO;uniform vec2 uDir;varying vec2 vUv;\n'+
+      'void main(){float z0=vzAt(vUv),s=0.0,w=0.0;for(int i=-3;i<=3;i++){vec2 uv=vUv+uDir*float(i);float z=vzAt(uv);\n'+
+      'float wt=exp(-float(i*i)/6.0)*max(0.0,1.0-abs(z-z0)/(abs(z0)*0.04+0.08));s+=texture2D(tAO,uv).r*wt;w+=wt;}\n'+
+      'float a=w>1e-4?s/w:texture2D(tAO,vUv).r;gl_FragColor=vec4(a,a,a,1.0);}',
+      Object.assign(depU(),{tAO:{value:null},uDir:{value:new T.Vector2()}}));
+    // sun shafts (quarter resolution): march toward the sun through the depth buffer, collecting open sky near it
+    const shaft=ppMat(DEP+'uniform vec2 uSun;uniform float uAsp;varying vec2 vUv;\n'+
+      'void main(){vec2 dl=(uSun-vUv)/36.0;vec2 uv=vUv+dl*ign();float ill=0.0,dec=1.0;\n'+
+      'for(int i=0;i<36;i++){float sky=step(min(6000.0,uFar*0.9),-vzAt(uv));vec2 q=(uv-uSun)*vec2(uAsp,1.0);float w=max(0.0,1.0-length(q)/0.42);ill+=sky*w*w*dec;dec*=0.96;uv+=dl;}\n'+
+      'float r=ill/36.0;gl_FragColor=vec4(r,r,r,1.0);}',
+      Object.assign(depU(),{uSun:{value:new T.Vector2()},uAsp:{value:1}}));
+    // depth-of-field source (half resolution): a soft disc blur of the scene, mixed in by distance from focus
+    const dofB=ppMat('uniform sampler2D tSrc;uniform vec2 uTexel;varying vec2 vUv;\n'+
+      'void main(){vec3 s=vec3(0.0);for(int i=0;i<16;i++){float t=(float(i)+0.5)/16.0;float a=float(i)*2.39996;s+=texture2D(tSrc,vUv+vec2(cos(a),sin(a))*sqrt(t)*uTexel*5.0).rgb;}gl_FragColor=vec4(s/16.0,1.0);}',
+      {tSrc:{value:rt.texture},uTexel:{value:new T.Vector2()}});
+    const fin=ppMat(DEP+'uniform sampler2D tScene,tBloom,tAO,tShaft,tDof;uniform float uExp,uBloom,uSat,uWarm,uVig,uAO,uShaft,uHaze,uFocus,uDof;uniform vec3 uSunV,uSunCol;varying vec2 vUv;\n'+
       'vec3 RRTAndODTFit(vec3 v){vec3 a=v*(v+0.0245786)-0.000090537;vec3 b=v*(0.983729*v+0.4329510)+0.238081;return a/b;}\n'+
       'vec3 aces(vec3 c){const mat3 I=mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777));\n'+
       'const mat3 O=mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602));\n'+
       'c*=uExp/0.6;c=I*c;c=RRTAndODTFit(c);c=O*c;return clamp(c,0.0,1.0);}\n'+
-      'void main(){vec4 s=texture2D(tScene,vUv);vec3 b=texture2D(tBloom,vUv).rgb*uBloom;vec3 c;\n'+
-      '#ifdef HDR\nvec3 h=s.rgb+b/max(uExp,0.01);c=mix(h,aces(h),s.a);\n#else\nc=ppLin(s.rgb)+b;\n#endif\n'+
+      'vec3 dec(vec3 c){\n#ifdef HDR\nreturn c;\n#else\nreturn ppLin(c);\n#endif\n}\n'+
+      'uniform float uView;\nvoid main(){vec4 s=texture2D(tScene,vUv);vec3 c=dec(s.rgb);float z=vzAt(vUv);bool sky=-z>min(6000.0,uFar*0.9);\n'+
+      'if(uView>0.5){float v=uView<1.5?texture2D(tAO,vUv).r:texture2D(tShaft,vUv).r;gl_FragColor=vec4(vec3(v),1.0);return;}\n'+
+      'if(uDof>0.0){float coc=clamp(abs(-z-uFocus)/max(uFocus,1.0)*1.8-0.15,0.0,1.0)*uDof;c=mix(c,dec(texture2D(tDof,vUv).rgb),coc);}\n'+
+      'if(!sky){c*=mix(1.0,texture2D(tAO,vUv).r,uAO);\n'+
+      'vec3 vd=normalize(vec3((vUv*2.0-1.0)/vec2(uP00,uP11),-1.0));float dist=-z/max(-vd.z,0.05);\n'+
+      'c+=uSunCol*pow(max(dot(vd,uSunV),0.0),8.0)*(1.0-exp(-dist*0.0035))*uHaze;}\n'+
+      'c+=uSunCol*texture2D(tShaft,vUv).r*uShaft;vec3 b=texture2D(tBloom,vUv).rgb*uBloom;\n'+
+      '#ifdef HDR\nvec3 h=c+b/max(uExp,0.01);c=mix(h,aces(h),s.a);\n#else\nc=c+b;\n#endif\n'+
       'c=max(c,0.0);float l=ppLum(c);c=max(mix(vec3(l),c,uSat),0.0);\n'+
       'c*=mix(vec3(1.0),vec3(1.0+uWarm,1.0+uWarm*0.25,1.0-uWarm*1.2),smoothstep(0.25,0.9,l));\n'+
       'vec2 q=(vUv-0.5)*1.55;c*=1.0-uVig*pow(dot(q,q),1.35);\n'+
       'c=ppSRGB(clamp(c,0.0,1.0));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/255.0;\n'+
       'gl_FragColor=vec4(c,1.0);}',
-      {tScene:{value:rt.texture},tBloom:{value:mips[0].texture},uExp:{value:1},uBloom:{value:0.3},uSat:{value:1.06},uWarm:{value:0.035},uVig:{value:0.2}},defs);
+      Object.assign(depU(),{tScene:{value:rt.texture},tBloom:{value:mips[0].texture},tAO:{value:null},tShaft:{value:null},tDof:{value:null},
+        uExp:{value:1},uBloom:{value:0.3},uSat:{value:1.06},uWarm:{value:0.035},uVig:{value:0.2},uAO:{value:0},uShaft:{value:0},uHaze:{value:0},
+        uFocus:{value:10},uDof:{value:0},uView:{value:0},uSunV:{value:new T.Vector3(0,0,-1)},uSunCol:{value:new T.Color(1,1,1)}}),defs);
+    const mk=(type)=>{const m=new T.WebGLRenderTarget(4,4,{type:type||T.UnsignedByteType,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,stencilBuffer:false});m.texture.generateMipmaps=false;return m;};
+    const aoRT=mk(),aoRT2=mk(),shRT=mk(),dofRT=mk(type);
+    fin.uniforms.tAO.value=aoRT.texture;fin.uniforms.tShaft.value=shRT.texture;fin.uniforms.tDof.value=dofRT.texture;
     const qs=new T.Scene(),oc=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2),fin);quad.frustumCulled=false;qs.add(quad);
-    PP={rt,mips,bright,down,up,fin,qs,oc,quad,hdr,samples:Q.msaa,ok:true,dbg:{}};
+    PP={rt,mips,bright,down,up,fin,ao,aoBlur,shaft,dofB,aoRT,aoRT2,shRT,dofRT,qs,oc,quad,hdr,samples:Q.msaa,ok:true,dbg:{}};
     if(!hdr)renderer.toneMapping=T.ACESFilmicToneMapping;else renderer.toneMapping=T.NoToneMapping;
     // foliage: blending in linear light thins dark leaves over bright ground, so cut them out with
     // alpha-to-coverage instead (anti-aliased by the multisampled target)
@@ -4517,7 +4560,9 @@ function postGlassFix(){if(!PP||!PP.hdr)return;const done=new Set();scene.traver
   (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(done.has(m)||!m.isMeshStandardMaterial||!m.transparent||m.map||m.opacity>0.45||m.blending!==T.NormalBlending)return;
     const c=m.color;if(0.2126*c.r+0.7152*c.g+0.0722*c.b<0.35)return;done.add(m);m.opacity*=0.62;});});}
 function postResize(){if(!PP)return;const v=renderer.getDrawingBufferSize(new T.Vector2()),w=Math.max(1,v.x),h=Math.max(1,v.y);
-  PP.rt.setSize(w,h);let mw=w,mh=h;PP.mips.forEach(m=>{mw=Math.max(1,mw>>1);mh=Math.max(1,mh>>1);m.setSize(mw,mh);});}
+  PP.rt.setSize(w,h);let mw=w,mh=h;PP.mips.forEach(m=>{mw=Math.max(1,mw>>1);mh=Math.max(1,mh>>1);m.setSize(mw,mh);});
+  const h2=[Math.max(1,w>>1),Math.max(1,h>>1)];PP.aoRT.setSize(...h2);PP.aoRT2.setSize(...h2);PP.dofRT.setSize(...h2);PP.shRT.setSize(Math.max(1,w>>2),Math.max(1,h>>2));}
+const _ppV=new T.Vector3(),_ppP=new T.Vector3();
 function ppPass(mat,target){PP.quad.material=mat;renderer.setRenderTarget(target);renderer.render(PP.qs,PP.oc);}
 function drawFrame(){
   renderer.info.reset();
@@ -4529,8 +4574,27 @@ function drawFrame(){
   b.uThr.value=PP.hdr?1.0:0.82;ppPass(PP.bright,M[0]);
   const d=PP.down.uniforms;for(let i=1;i<n;i++){d.tSrc.value=M[i-1].texture;d.uTexel.value.set(1/M[i-1].width,1/M[i-1].height);ppPass(PP.down,M[i]);}
   const u=PP.up.uniforms;for(let i=n-1;i>0;i--){u.tSrc.value=M[i].texture;u.uTexel.value.set(1/M[i].width,1/M[i].height);ppPass(PP.up,M[i-1]);}
-  const f=PP.fin.uniforms;f.uExp.value=exp;f.uBloom.value=(PP.dbg.bloom!=null?PP.dbg.bloom:0.22+postNight*0.3)/n;
-  ['uSat','uWarm','uVig'].forEach(k=>{if(PP.dbg[k]!=null)f[k].value=PP.dbg[k];});
+  // depth uniforms for this camera
+  const pe=cam.projectionMatrix.elements,dbg=PP.dbg;[PP.ao,PP.aoBlur,PP.shaft,PP.fin].forEach(m=>{const U=m.uniforms;U.uNear.value=cam.near;U.uFar.value=cam.far;U.uP00.value=pe[0];U.uP11.value=pe[5];});
+  const f=PP.fin.uniforms,W=PP.rt.width,H=PP.rt.height;
+  // ambient occlusion
+  const aoOn=Q.ao&&dbg.ao!==0;f.uAO.value=aoOn?(dbg.ao!=null?dbg.ao:0.75):0;
+  if(aoOn){const A=PP.ao.uniforms;A.uDT.value.set(1/W,1/H);ppPass(PP.ao,PP.aoRT);
+    const B=PP.aoBlur.uniforms;B.tAO.value=PP.aoRT.texture;B.uDir.value.set(1/PP.aoRT.width,0);ppPass(PP.aoBlur,PP.aoRT2);
+    B.tAO.value=PP.aoRT2.texture;B.uDir.value.set(0,1/PP.aoRT.height);ppPass(PP.aoBlur,PP.aoRT);}
+  // sun: haze toward it and shafts when it's on screen and low
+  _ppV.copy(_sunV).transformDirection(cam.matrixWorldInverse);f.uSunV.value.copy(_ppV);f.uSunCol.value.copy(skyMat.uniforms.sunCol.value);
+  const up=Math.max(0,Math.min(1,(_sunV.y+0.03)/0.08)),low=1-Math.max(0,Math.min(1,(_sunV.y-0.12)/0.5));
+  f.uHaze.value=(dbg.haze!=null?dbg.haze:0.1+0.16*low)*up;
+  _ppP.copy(cam.position).addScaledVector(_sunV,1000).project(cam);
+  const front=_ppV.z<-0.05,onS=front?Math.max(0,Math.min(1,(1.35-Math.max(Math.abs(_ppP.x),Math.abs(_ppP.y)))/0.35)):0;
+  const shK=(dbg.shaft!=null?dbg.shaft:0.3+0.5*low)*up*onS;f.uShaft.value=shK;
+  if(shK>0.005){const S=PP.shaft.uniforms;S.uSun.value.set(_ppP.x*0.5+0.5,_ppP.y*0.5+0.5);S.uAsp.value=W/H;ppPass(PP.shaft,PP.shRT);}
+  // depth of field in activity close-ups
+  const dofK=(dbg.dof!=null?dbg.dof:camBlend)*(lastScriptCam?1:0);f.uDof.value=dofK>0.02?dofK:0;
+  if(f.uDof.value>0){f.uFocus.value=cam.position.distanceTo(lastScriptCam.l);const D=PP.dofB.uniforms;D.uTexel.value.set(1/W,1/H);ppPass(PP.dofB,PP.dofRT);}
+  f.uExp.value=exp;f.uBloom.value=(dbg.bloom!=null?dbg.bloom:0.22+postNight*0.3)/n;
+  ['uSat','uWarm','uVig','uView'].forEach(k=>{if(dbg[k]!=null)f[k].value=dbg[k];});
   ppPass(PP.fin,null);
   renderer.autoClear=true;}
 // keep ~30 fps on phones: lower the render resolution a step when frames are slow, raise it when there's headroom
