@@ -121,7 +121,7 @@ def face_paint(spec, P, col, face):
     crown = np.array([0.0, face['top'], face['centre'][2] - 0.025])
     ah = face['hair_alpha'](P)
     if ah.any():
-        hc = hair[None, :] * hair_strands(P, crown)[:, None]
+        hc = hair[None, :] * ((1.1 if hair @ [0.3, 0.59, 0.11] > 0.45 else 0.82) * hair_strands(P, crown))[:, None]   # the scalp under the cards
         if spec['style'] == 'curly':
             lump = 0.5 + 0.5 * np.sin(P[:, 0] * 190 + 1.3) * np.sin(P[:, 1] * 175) * np.sin(P[:, 2] * 205 + 0.4)
             wig = np.sin(P[:, 0] * 900 + np.sin(P[:, 1] * 700) * 3) * np.sin(P[:, 1] * 850 + np.sin(P[:, 2] * 600) * 3)

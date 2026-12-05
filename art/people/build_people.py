@@ -68,7 +68,7 @@ def game_rig(V, skel, W):
 
 
 # ------------------------------------------------------------------ assembly
-import dress
+import dress, hair
 
 def tri_split(F, FT, sel):
     T, TU = [], []
@@ -81,7 +81,7 @@ def tri_split(F, FT, sel):
 HAIRLINE = {
     'm': [(0, 0.075), (0.45, 0.081), (0.75, 0.066), (1.0, 0.04), (1.15, 0.0), (1.25, -0.022), (1.33, -0.004), (1.42, 0.008), (1.95, 0.006), (2.2, -0.036), (2.5, -0.058), (2.8, -0.064), (math.pi, -0.066)],
     'f': [(0, 0.068), (0.45, 0.066), (0.8, 0.05), (1.1, 0.02), (1.25, -0.008), (1.35, 0.0), (1.45, 0.008), (1.95, 0.006), (2.2, -0.03), (2.5, -0.058), (2.8, -0.07), (math.pi, -0.074)]}
-THICK = {'short': (0.010, 0.0042), 'ponytail': (0.0068, 0.0058), 'long': (0.008, 0.007), 'curly': (0.019, 0.015), 'bald': (0.0032, 0.003), 'tuft': (0.0032, 0.0026)}
+THICK = {'short': (0.005, 0.002), 'ponytail': (0.0032, 0.0026), 'long': (0.0035, 0.003), 'curly': (0.011, 0.008), 'bald': (0.0015, 0.0015), 'tuft': (0.002, 0.0015)}   # base under the hair cards
 
 def hair_field(spec, E, top_y):
     """analytic hair cover for bind-space points: dist(P) = height above the hairline (m, ears pushed out),
@@ -156,7 +156,18 @@ def hair_curtain(Vb, W, Hc, Ey, top_y, J, jidx, k, bv, ncol=30, nrow=22):
         F.append([idx(0, r_, ncol - 1), idx(1, r_, ncol - 1), idx(1, r_ + 1, ncol - 1), idx(0, r_ + 1, ncol - 1)])
     V = np.array(V); w = np.zeros((len(V), len(mh.GAME_JOINTS)))
     kk = np.clip((J['neck'][1] + 0.03 * k - V[:, 1]) / (0.12 * k), 0, 1); w[:, jidx['head']] = 1 - kk; w[:, jidx['spine']] = kk
-    return V, F, UVs, w
+    Rout = R + gap
+    class Cyl:                                           # the sheet's outer radius at (angle round the head, height)
+        def _c(self, ph):
+            a = ph % (2 * np.pi); sv = np.clip((a - np.pi) / 1.72, -1, 1); return (sv + 1) / 2 * (ncol - 1)
+        def radius(self, ph, y):
+            cf = self._c(ph); c0 = int(min(cf, ncol - 2)); f = cf - c0; out = 0
+            for c_, wt in ((c0, 1 - f), (c0 + 1, f)):
+                rf = np.clip((yTop - y) / max(yTop - yEnd[c_], 1e-6) * (nrow - 1), 0, nrow - 1.001); r0 = int(rf); g_ = rf - r0
+                out += wt * (Rout[r0, c_] * (1 - g_) + Rout[r0 + 1, c_] * g_)
+            return out
+        def yend(self, ph): return float(np.interp(self._c(ph), np.arange(ncol), yEnd))
+    return V, F, UVs, w, Cyl(), V[:nrow * ncol]
 
 # atlas regions the MakeHuman layout leaves free (checked against the body UVs)
 EYE_UV = (0.797, 0.952, 0.044)                # centre u, v, radius: one shared eye disc
@@ -270,24 +281,30 @@ def person(name, spec, base, skel, mhw):
         for q in fu: ft.append(list(range(k, k + len(q)))); k += len(q)
         add(v, f, ft, joint_w, uv)
     def rigid(n_, j): w = np.zeros((n_, len(mh.GAME_JOINTS))); w[:, jidx[j]] = 1; return w
-    st = spec['style']
+    st = spec['style']; extra = {}
     if st == 'ponytail':
         backz = Vp[headv, 2].min(); A = np.array([0, E[0][1] + 0.03, backz + 0.006])
         path = [A, A + [0, -0.045, -0.035], A + [0, -0.12, -0.05], A + [0, -0.2, -0.04], A + [0, -0.25, -0.025]]
-        tv, tf, tu = tube(path, 0.026, 0.008, 12); J['pony'] = A; add_cornered(tv, tf, tu, rigid(len(tv), 'pony'))
+        tv, tf, tu = tube(path, 0.015, 0.004, 10); J['pony'] = A; add_cornered(tv, tf, tu, rigid(len(tv), 'pony'))   # a core under the tail's cards
+        extra = {'anchor': A, 'path': path}
         sv, sf, su = tube([A + [0, 0.012, 0.004], A + [0, -0.012, -0.012]], 0.024, 0.024, 12)
         su = [[(0.75, 0.88)] * len(q) for q in su]                # scrunchie: a painted dot beside the eye disc
         add_cornered(sv, sf, su, rigid(len(sv), 'pony'))
     if st == 'long':
-        cv_, cf_, cu_, cw_ = hair_curtain(Vb, W, Hc, E[0][1], top_y, J, jidx, (top_y - E[0][1]) / 0.115, bv)
-        add(cv_, cf_, cf_, cw_, cu_)
+        cv_, cf_, cu_, cw_, cyl, outer = hair_curtain(Vb, W, Hc, E[0][1], top_y, J, jidx, (top_y - E[0][1]) / 0.115, bv)
+        add(cv_, cf_, cf_, cw_, cu_); extra = {'cyl': cyl, 'envpts': outer}
     if st == 'tuft':
         A = np.array([0.0, top_y - 0.002, Hc[2] + 0.03])
         tv, tf, tu = tube([A + np.array(d_) * 0.72 for d_ in ([0, 0, 0], [0.002, 0.012, 0.012], [0.004, 0.018, 0.028], [0.006, 0.012, 0.04], [0.006, 0.004, 0.036])], 0.006, 0.0012, 8)
         add_cornered(tv, tf, tu, rigid(len(tv), 'head'))
+    # hair cards over everything (their own mesh: alpha-textured strands)
+    _, hdist, _, Ey_, k_ = hair_field(spec, E, top_y)
+    scalp_f = [i for i in body_f if min((W[v, jidx['head']] + W[v, jidx['neck']]) for v in F[i]) > 0.6]
+    HV, HN, HUV, HF, HW = hair.grow(spec, Vb, F, scalp_f, hdist, Hc, top_y, Ey_, k_, jidx, J, extra)
+    objs_hair = dict(V=HV, N=HN, UV=HUV, F=HF, W=HW, img=hair.strand_texture(spec['hair'], curly=st == 'curly'))
     BV = np.concatenate(PV); BW = np.concatenate(PW); BUV = np.concatenate(PUV)
     shapes = {k: np.r_[d, np.zeros((len(BV) - len(d), 3))] for k, d in expr.items()}
-    objs = {'body': dict(V=BV, F=PF, FT=PFT, UV=BUV, W=BW, img=img, shape=shapes)}
+    objs = {'body': dict(V=BV, F=PF, FT=PFT, UV=BUV, W=BW, img=img, shape=shapes), 'hair': objs_hair}
     # dress skirt from the fitted skirt helper: trimmed to the hem, flared so legs don't poke through
     if spec.get('top', {}).get('type') == 'dress':
         sf = groups['helper-skirt']; sv = vset('helper-skirt'); rm = {v: q for q, v in enumerate(sv)}
@@ -307,7 +324,12 @@ def person(name, spec, base, skel, mhw):
         cand = np.where(m_ & (hx * sgn > 0.066 * kk) & (hph > 1.3) & (hph < 2.0) & (hy > E[0][1] - 0.075 * kk) & (hy < E[0][1] - 0.01 * kk))[0]
         cand = cand[np.argsort(Vb[cand, 1])[:6]] if len(cand) else cand
         lobes.append(Vb[cand].mean(0).tolist() if len(cand) else [sgn * 0.075 * kk, E[0][1] - 0.045 * kk, Hc[2]])
+    # how tall and wide the head is with its hair (hats sit on this)
+    hv_ = np.where(headv)[0]; up = Vb[hv_][Vb[hv_, 1] > E[0][1] + 0.03 * kk]
+    hpts = np.r_[up, HV[HV[:, 1] > E[0][1] + 0.03 * kk]] if len(HV) else up
+    hair_top = float(max(Vb[bv, 1].max(), hpts[:, 1].max())); hair_w = float(np.abs(hpts[:, 0]).max())
     info = dict(r=r_head, centre=Hc.tolist(), eyes=[e.tolist() for e in E], eyeR=eye_r, ears=lobes, mouth=mouth.tolist(), top=float(Vb[bv, 1].max()),
+                hairTop=hair_top, hairW=hair_w,
                 joints={k: np.asarray(v).tolist() for k, v in J.items()}, scale=s)
     return objs, J, info
 
@@ -329,7 +351,7 @@ def export(name, objs, J, info, path):
         if p and p in used: arm.edit_bones[j].parent = arm.edit_bones[p]
     bpy.ops.object.mode_set(mode='OBJECT')
     jidx = {j: i for i, j in enumerate(mh.GAME_JOINTS)}
-    def mesh_obj(oname, V, Fs, W=None, uv=None, img=None, colors=None, shapes=None, joint=None, rough=0.6):
+    def mesh_obj(oname, V, Fs, W=None, uv=None, img=None, colors=None, shapes=None, joint=None, rough=0.6, normals=None):
         me = bpy.data.meshes.new(oname); vids = sorted({v for f in Fs for v in f}) if uv is not None and 'FT' in uv else None
         if vids is not None:
             remap = {v: k for k, v in enumerate(vids)}; Vb = to_b(V[vids]); faces = [[remap[v] for v in f] for f in Fs]
@@ -337,9 +359,10 @@ def export(name, objs, J, info, path):
             Vb = to_b(V); faces = Fs; vids = list(range(len(V)))
         me.from_pydata([tuple(x) for x in Vb], [], faces); me.update()
         for p in me.polygons: p.use_smooth = True
+        if normals is not None: me.normals_split_custom_set_from_vertices([tuple(float(c) for c in n) for n in to_b(normals[vids])])
         ob = bpy.data.objects.new(oname, me); sc.collection.objects.link(ob)
         mat = bpy.data.materials.new(oname + '_mat'); mat.use_nodes = True; bsdf = mat.node_tree.nodes['Principled BSDF']
-        bsdf.inputs['Roughness'].default_value = rough; mat.use_backface_culling = oname != 'Skirt'
+        bsdf.inputs['Roughness'].default_value = rough; mat.use_backface_culling = oname not in ('Skirt', 'Hair')
         if uv is not None:
             ul = me.uv_layers.new(name='UVMap')
             if 'FT' in uv:
@@ -351,11 +374,16 @@ def export(name, objs, J, info, path):
                 for f in faces:
                     for v in f: ul.data[k].uv = (float(uv['UVv'][v][0]), float(uv['UVv'][v][1])); k += 1
         if img is not None:
-            h, w, _ = img.shape; im = bpy.data.images.new(oname + '_tex', w, h, alpha=False)
-            px = np.ones((h, w, 4), np.float32); px[..., :3] = img ** 2.2   # Blender stores linear float pixels for a non-colour-managed buffer
-            im.colorspace_settings.name = 'sRGB'; px[..., :3] = img
-            im.pixels.foreach_set(px.ravel()); im.file_format = 'JPEG'; im.pack()
+            h, w, nc = img.shape; im = bpy.data.images.new(oname + '_tex', w, h, alpha=nc == 4)
+            px = np.ones((h, w, 4), np.float32); px[..., :nc] = img                  # sRGB values, as Blender stores byte images
+            im.colorspace_settings.name = 'sRGB'
+            im.pixels.foreach_set(px.ravel())
+            if nc == 4: im.file_format = 'PNG'; im.pack()
+            else:                                   # saved as a real JPEG so the glTF export (format AUTO) keeps it JPEG
+                fp = os.path.join(OUT, f'_{oname}_{os.getpid()}.jpg'); os.makedirs(OUT, exist_ok=True)
+                im.filepath_raw = fp; im.file_format = 'JPEG'; sc.render.image_settings.quality = 90; im.save(); im.pack()
             tn = mat.node_tree.nodes.new('ShaderNodeTexImage'); tn.image = im; mat.node_tree.links.new(tn.outputs['Color'], bsdf.inputs['Base Color'])
+            if nc == 4: mat.node_tree.links.new(tn.outputs['Alpha'], bsdf.inputs['Alpha'])
         if colors is not None:
             ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
             for i, c in enumerate(colors): ca.data[i].color = (float(c[0]) ** 2.2, float(c[1]) ** 2.2, float(c[2]) ** 2.2, 1.0)
@@ -377,11 +405,13 @@ def export(name, objs, J, info, path):
         return ob
     b = objs['body']
     mesh_obj('Body', b['V'], b['F'], W=b['W'], uv={'FT': b['FT'], 'UV': b['UV']}, img=b['img'], shapes=b['shape'], rough=0.62)
+    h = objs['hair']
+    if len(h['V']): mesh_obj('Hair', h['V'], h['F'], W=h['W'], uv={'UVv': h['UV']}, img=h['img'], normals=h['N'], rough=0.62)
     if 'skirt' in objs:
         s = objs['skirt']; mesh_obj('Skirt', s['V'], s['F'], uv={'UVv': s['UVv']}, img=s['img'], joint='skirt', rough=0.8)
     ao['villa'] = json.dumps(info)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_skins=True, export_morph=True, export_image_format='JPEG',
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_skins=True, export_morph=True, export_image_format='AUTO',
                               export_yup=True, export_animations=False, export_extras=True, export_apply=False)
 
 if __name__ == '__main__':

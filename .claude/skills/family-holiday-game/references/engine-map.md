@@ -136,6 +136,11 @@ Replace or delete these with the features they belong to.
   built by `art/people/build.sh` → `assets/people/<id>.glb`: one skinned mesh per person (skin, clothes, hair, eyes and
   teeth on one 1024² texture baked from 3D masks; `blink` and `smile` morph targets), an optional `Skirt`, and the rest
   joints in metres in the `Rig` node's `villa` extra (with eyes, eye radius, ear lobes, skull centre, head top).
+  Hair is a second skinned mesh, `Hair`: strand-textured cards (art/people/hair.py) grown over the head per style:
+  short hair flows out from the crown whorl and stops at the hairline, ponytail hair runs over the top to the tie
+  (plus a bundle of cards on the `pony` joint), long hair parts and falls over a hanging sheet, curls spiral, Papa's
+  fringe combs down. `hairMat()` gives it sharpened alpha-to-coverage under post (alpha test without) and keeps the
+  outward normal on back faces.
   `makePerson()` still builds the hand-built figure; `skinPerson(p,id)` loads the glb and `bindSkin()` moves the joint
   groups to the body's joints, binds the mesh to the groups themselves (bones = `p.j.*`, `p.skirt`, a child of `p.pony`
   that cancels its 0.35 rest tilt), updates `legL/thighL/shinL/torsoL`, hides `p.oldMeshes`, and rebuilds hats, glasses

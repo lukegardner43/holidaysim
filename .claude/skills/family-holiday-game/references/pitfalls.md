@@ -106,6 +106,13 @@ promenade lamps plus entrance lights. Prefer emissive meshes and additive glow s
   previews with blink/smile at 0 before judging the eyes.
 - **Hair is the scalp, pushed out.** A separate hair shell leaves a jagged, differently-shaded edge at the hairline;
   displacing the scalp vertices themselves (and painting the hairline analytically per texel) has no seam.
+- **Hair cards.** Wind every card to face out along the hair normal and strip three's back-face normal flip, or half
+  the cards shade dark and the hair looks patchy. Start each strand at an uneven height in the texture (no straight
+  root line) and keep light hair's strands even and its painted scalp as light as the cards, or blonde and grey hair
+  speckles. Steer strands with a direction field and stop them at the hairline: "towards the ponytail" projected
+  onto the forehead points down the face.
+- **Texture formats.** Export glTF images as `AUTO` so the hair keeps its alpha (PNG), and save the body texture as a
+  real JPEG file first, or it silently becomes a 350 KB PNG.
 - **Texel budget.** MakeHuman's own eye and helper UV islands are a few texels wide; eyes get their own azimuthal disc
   in the free top-right of the atlas (`EYE_UV`), long hair and ponytails a strand swatch (`HAIR_UV`).
 - **Bake per texel, not per vertex.** Clothing edges, brows, lips and hairlines come out stepped when they come from

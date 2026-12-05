@@ -2644,7 +2644,7 @@ function makePerson(def,opts){
         const tm=add(g,CUBE,fm,s*0.55*r,0.02*r,-0.45*r,0.025*r,0.025*r,0.9*r,false);tm.rotation.y=-s*0.12;});
       add(g,CUBE,fm,0,0.03*r,0.03*r,0.2*r,0.025*r,0.025*r,false);out.push(g);return g;}
     if(def.hat){const hm=mc('hat'+def.hatCol,()=>new T.MeshStandardMaterial({color:lin(def.hatCol),roughness:0.9,side:T.DoubleSide}));const hat=grp(fg,0,0,0);out.push(hat);
-      if(A.hat)hat.position.set(0,A.hat[0],A.hat[1]);
+      if(A.hat){hat.position.set(0,A.hat[0],A.hat[1]);if(A.hat[2])hat.scale.setScalar(A.hat[2]);}
       if(def.hat==='panama'){add(hat,gc('pcrown',()=>new T.CylinderGeometry(0.8,0.92,0.52,18)),hm,0,0.7*r,0,r,r,r);
         add(hat,gc('pband',()=>new T.CylinderGeometry(0.93,0.93,0.14,18)),stdM(0x2a2622,0.8),0,0.52*r,0,r,r,r);
         add(hat,gc('pbrim',()=>new T.CylinderGeometry(1.7,1.7,0.035,26)),hm,0,0.46*r,0,r,r,r);hat.rotation.x=-0.12;}
@@ -2718,6 +2718,14 @@ function loadPersonModel(path){if(_models[path])return _models[path];
   return _models[path];}
 function skinPerson(p,name){if(!PEOPLE_ON||p.skin)return;
   loadPersonModel('people/'+name+'.glb').then(gl=>{try{bindSkin(p,gl);}catch(e){console.warn('person kept hand-built:',name,e);}},e=>console.info('person kept hand-built:',name,'('+(e&&e.message||e)+')'));}
+// hair cards: strand-textured strips; sharpened alpha-to-coverage under post (like the palm fronds), alpha test without;
+// back faces keep the outward normal so the hair shades as one soft volume
+function hairMat(m){m.transparent=false;m.depthWrite=true;m.alphaTest=0.45;m.side=T.DoubleSide;m.alphaToCoverage=!!PP;
+  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace(/#ifdef DOUBLE_SIDED[\s\S]*?#endif/,''));
+    if(PP)sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>',
+      'vec2 fdU=vUv*512.0;float fdL=max(0.0,0.5*log2(max(dot(dFdx(fdU),dFdx(fdU)),dot(dFdy(fdU),dFdy(fdU)))));\n'+
+      'diffuseColor.a=clamp((diffuseColor.a*(1.0+fdL*0.3)-0.45)/max(fwidth(diffuseColor.a),1e-4)+0.5,0.0,1.0);');};
+  m.customProgramCacheKey=()=>'hair'+(PP?'A':'');m.needsUpdate=true;}
 const SKIN_PARENT={spine:'hips',neck:'spine',head:'neck',lSh:'spine',lEl:'lSh',lHa:'lEl',rSh:'spine',rEl:'rSh',rHa:'rEl',lHip:'hips',lKn:'lHip',lAn:'lKn',rHip:'hips',rKn:'rHip',rAn:'rKn'};
 function bindSkin(p,gl){
   let info=null;const src=[];
@@ -2737,7 +2745,8 @@ function bindSkin(p,gl){
     const Qm=new T.Matrix4().multiplyMatrices(o.skeleton.bones[0].matrixWorld,o.skeleton.boneInverses[0]).multiply(o.bindMatrix);const bones=o.skeleton.bones.map(b=>bone[b.name]||j.hips),invs=o.skeleton.bones.map(b=>inv(bone[b.name]?b.name:'hips'));
     const m=new T.SkinnedMesh(o.geometry,o.material);m.name=o.name;m.scale.setScalar(U);m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;
     if(o.morphTargetDictionary){m.morphTargetDictionary=o.morphTargetDictionary;m.morphTargetInfluences=new Array(o.morphTargetInfluences.length).fill(0);}
-    o.material.side=/Skirt/.test(o.name)?T.DoubleSide:T.FrontSide;if(!o.material.emissiveMap&&o.material.map){o.material.emissiveMap=o.material.map;o.material.emissive.setScalar(0.05);}
+    if(/Hair/.test(o.name))hairMat(o.material);
+    else{o.material.side=/Skirt/.test(o.name)?T.DoubleSide:T.FrontSide;if(!o.material.emissiveMap&&o.material.map){o.material.emissiveMap=o.material.map;o.material.emissive.setScalar(0.05);}}
     p.root.add(m);m.updateMatrix();m.bind(new T.Skeleton(bones,invs),m.matrix.clone().multiply(Qm));made.push(m);});
   const body=made.find(m=>m.morphTargetDictionary)||made[0];
   p.skin=body;p.morph=body.morphTargetDictionary?{blink:body.morphTargetDictionary.blink,smile:body.morphTargetDictionary.smile}:null;p.smileV=0;
@@ -2746,8 +2755,8 @@ function bindSkin(p,gl){
   const e0=new T.Vector3().fromArray(info.eyes[0]),e1=new T.Vector3().fromArray(info.eyes[1]),C=new T.Vector3().fromArray(info.centre);
   const rr=(e0.x-e1.x)/0.68*U,sk=[0.94*rr,rr,0.98*rr],eyeY=(e0.y+e1.y)/2,F0=new T.Vector3(0,eyeY,C.z).multiplyScalar(U);
   const fg=new T.Group();fg.position.copy(F0).sub(J('head'));j.head.add(fg);
-  const top=info.top*U,hatTop={panama:0.96,sunhat:1.1,bucket:0.87}[p.def.hat]||1,ear=info.ears?info.ears[0]:[0.075,eyeY-0.045,C.z];
-  p.accessorize(fg,rr,sk,{hat:[top+0.006*U-F0.y-hatTop*rr,0],spec:[0,((e0.z+(info.eyeR||0.017))+0.011)*U-F0.z],
+  const top=(info.hairTop||info.top)*U,hatTop={panama:0.96,sunhat:1.1,bucket:0.87}[p.def.hat]||1,hs=info.hairW?Math.max(1,info.hairW*U/(0.9*rr)):1,ear=info.ears?info.ears[0]:[0.075,eyeY-0.045,C.z];
+  p.accessorize(fg,rr,sk,{hat:[top+0.004*U-F0.y-hatTop*rr*hs,0,hs],spec:[0,((e0.z+(info.eyeR||0.017))+0.011)*U-F0.z],
     sun:[(eyeY+0.082*(info.top-eyeY)/0.115)*U-F0.y,0.086*(info.top-eyeY)/0.115*U],ear:[ear[0]*U+0.004*U,(ear[1]+0.002)*U-F0.y,ear[2]*U-F0.z]});
   p.face2=fg;
 }
