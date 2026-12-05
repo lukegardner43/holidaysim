@@ -4267,6 +4267,7 @@ function carMesh(col){const g=new T.Group();const P=carParts;
   const fin=add(new T.BoxGeometry(0.08,0.07,0.22),blk,0,1.97,-1.55,false);
   add(new T.BoxGeometry(0.9,0.02,0.03),blk,0.25,1.2,1.33,false);add(new T.BoxGeometry(0.8,0.02,0.03),blk,-0.35,1.2,1.33,false);
   const ex=add(new T.CylinderGeometry(0.05,0.05,0.14,10),chrome,-0.65,0.33,-2.7,false);ex.rotation.x=Math.PI/2;
+  g.userData.carCol=col;swapReg('car',g);
   return g;}
 
 // ===================== REAL GEOGRAPHY: La Barrosa, Chiclana (OpenStreetMap) =====================
@@ -4500,7 +4501,7 @@ const SWAP={};function swapReg(k,g){(SWAP[k]=SWAP[k]||[]).push(g);}
 // lights and windows in models: emissive strength follows the night blend (day value → night value)
 const NIGHT_GLOW=[];
 function regGlow(root){root.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m||!m.userData.glow||m.userData.glowReg)return;m.userData.glowReg=1;
-  const n=m.name||'',g=/window/.test(n)?[0,0.2]:/lamp_glass/.test(n)?[0.12,2.72]:[0.03,3.0];NIGHT_GLOW.push({m,day:g[0],night:g[1]});m.emissiveIntensity=g[0]+postNight*(g[1]-g[0]);});}
+  const n=m.name||'',g=/window/.test(n)?[0,0.2]:/lamp_glass/.test(n)?[0.12,2.72]:/car_/.test(n)?[0.15,0.35]:[0.03,3.0];NIGHT_GLOW.push({m,day:g[0],night:g[1]});m.emissiveIntensity=g[0]+postNight*(g[1]-g[0]);});}
 // near-white detail textures for models (the authored colour shows through), mapped in metres
 const woodGrainT=mkTex((c,s)=>{c.fillStyle='#f1ece6';c.fillRect(0,0,s,s);for(let i=0;i<150;i++){const y=Math.random()*s,a=0.05+Math.random()*0.13,ph=Math.random()*6.28,k=1+Math.floor(Math.random()*3);
   c.strokeStyle='rgba(70,40,20,'+a+')';c.lineWidth=0.5+Math.random()*1.8;c.beginPath();for(let x=0;x<=s;x+=8){const yy=y+Math.sin(x/s*6.2832*k+ph)*3;x?c.lineTo(x,yy):c.moveTo(x,yy);}c.stroke();}},1,1);
@@ -4546,6 +4547,10 @@ function loadVillaModels(){
   const GR=world.userData.geoRoofs;if(GR){
     withModel('villa/HipRoof.glb',m=>{const g=bakeModelGeo(m,n=>/cap/.test(n)?0.8:/chimney/.test(n)?1.15:1);GR.hips.slice(0,1).forEach(im=>{im.geometry=g;im.material=roofTileMat;});});
     withModel('villa/ParapetRoof.glb',m=>{const g=bakeModelGeo(m,n=>/coping/.test(n)?0.85:1);GR.slabs.slice(0,1).forEach(im=>{im.geometry=g;});});}
+  // rental cars (villa, Seville, airport): each keeps its own clear-coated paint colour
+  withModel('villa/RentalCar.glb',m=>{(SWAP.car||[]).forEach(g=>{g.children.forEach(c=>c.visible=false);const inst=m.clone();
+    const paint=new T.MeshPhysicalMaterial({color:new T.Color(g.userData.carCol).convertSRGBToLinear(),roughness:0.3,metalness:0.55,clearcoat:1,clearcoatRoughness:0.07});paint.name='car_paint';
+    inst.traverse(o=>{if(o.isMesh&&o.material&&/car_paint/.test(o.material.name))o.material=paint;});g.add(inst);g.userData.swapped=true;regGlow(inst);});});
   swapIn('lounger','villa/SunLounger.glb');swapIn('poolParasol','villa/PoolParasol.glb');swapIn('sofa','villa/OutdoorSofa.glb');
   swapIn('coffee','villa/CoffeeTable.glb');swapIn('dtable','villa/DiningTable.glb');swapIn('dchair','villa/DiningChair.glb');}
 

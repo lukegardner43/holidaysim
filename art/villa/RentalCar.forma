@@ -1,0 +1,34 @@
+# Rental car: a modern compact crossover (generic, no brand). 4.15 m long, 1.78 m wide, 1.57 m tall.
+# Body = side profile intersected with a rounded plan; arches cut out; dark plastic cladding; glasshouse with
+# pillars and roof; five-spoke alloys; LED lights; plates; mirrors; door lines; roof rails.
+# package: --lods 0.5,0.25 --collision none
+# Origin on the ground under the middle of the car; the FRONT points -y. Metres, Z-up, linear colours.
+# The engine recolours "car_paint" per car (the villa, Seville and airport cars differ).
+def paint(x) = x | mat("car_paint", color=(0.03, 0.16, 0.34), metallic=0.55, roughness=0.3)
+def plastic(x) = x | mat("car_plastic", color=(0.012, 0.012, 0.014), roughness=0.7)
+def glass(x) = x | mat("car_glass", color=(0.01, 0.014, 0.02), metallic=0.6, roughness=0.05)
+def alloy(x) = x | mat("car_alloy", color=(0.55, 0.56, 0.58), metallic=0.9, roughness=0.25)
+def tyre(x) = x | mat("car_tyre", color=(0.015, 0.015, 0.016), roughness=0.9)
+def lamp(x) = x | mat("car_headlamp", color=(0.9, 0.92, 0.95), roughness=0.1, emissive=(1.0, 0.96, 0.88))
+def tail(x) = x | mat("car_taillamp", color=(0.35, 0.01, 0.01), roughness=0.2, emissive=(1.0, 0.04, 0.03))
+def plate(x) = x | mat("car_plate", color=(0.9, 0.9, 0.88), roughness=0.5)
+_side = extrude2d([(-2.075, 0.3), (-2.075, 0.6), (-2.0, 0.76), (-1.6, 0.86), (-1.05, 0.98), (1.7, 1.02), (2.04, 1.0), (2.075, 0.86), (2.075, 0.36), (1.95, 0.28), (-1.95, 0.28)], -0.89, 0.89) | rot(90, 0, 0) | rot(0, 0, 90)
+_plan = extrude2d([(-0.82, -2.08), (0.82, -2.08), (0.89, -1.9), (0.89, 1.9), (0.84, 2.08), (-0.84, 2.08), (-0.89, 1.9), (-0.89, -1.9)], 0, 2)
+body = paint(_side | intersect(_plan) | cut(cyl(0.43, 2.2, segs=20, axis=x, at=(0, -1.32, 0.36))) | cut(cyl(0.43, 2.2, segs=20, axis=x, at=(0, 1.3, 0.36)))) | smooth(angle=28) | unwrap()
+_gh = extrude2d([(-1.02, 0.97), (-0.22, 1.5), (1.38, 1.53), (1.98, 1.0)], -0.79, 0.79) | rot(90, 0, 0) | rot(0, 0, 90)
+greenhouse = glass(_gh) | flat() | unwrap()
+roof = paint(box(1.5, 1.62, 0.05, at=(0, 0.58, 1.535))) | bevel(all, 0.015) | unwrap()
+pillars = paint(tube([(-0.8, -1.02, 0.98), (-0.75, -0.24, 1.52)], r=0.045) | add(tube([(0.8, -1.02, 0.98), (0.75, -0.24, 1.52)], r=0.045)) | add(tube([(-0.79, 1.36, 1.52), (-0.8, 1.95, 1.02)], r=0.07)) | add(tube([(0.79, 1.36, 1.52), (0.8, 1.95, 1.02)], r=0.07))) | unwrap()
+bpillar = plastic(box(0.025, 0.09, 0.52, at=(-0.8, 0.42, 1.25)) | add(box(0.025, 0.09, 0.52), at=(0.8, 0.42, 1.25))) | unwrap()
+cladding = plastic(box(0.04, 2.0, 0.14, at=(-0.9, 0, 0.36)) | add(box(0.04, 2.0, 0.14), at=(0.9, 0, 0.36)) | add(box(1.7, 0.08, 0.2), at=(0, -2.07, 0.4)) | add(box(1.7, 0.08, 0.22), at=(0, 2.07, 0.42))) | unwrap()
+arches = plastic(torus(0.44, 0.045, segs=20) | rot(0, 90, 0) | move(-0.9, -1.32, 0.36) | add(torus(0.44, 0.045, segs=20) | rot(0, 90, 0) | move(0.9, -1.32, 0.36)) | add(torus(0.44, 0.045, segs=20) | rot(0, 90, 0) | move(-0.9, 1.3, 0.36)) | add(torus(0.44, 0.045, segs=20) | rot(0, 90, 0) | move(0.9, 1.3, 0.36)) | cut(box(3, 6, 0.7, at=(0, 0, 0.0)))) | unwrap()
+liners = plastic(cyl(0.425, 1.62, segs=20, axis=x, at=(0, -1.32, 0.36)) | add(cyl(0.425, 1.62, segs=20, axis=x), at=(0, 1.3, 0.36)) | cut(box(3, 6, 0.72, at=(0, 0, 0.0)))) | unwrap()
+grille = plastic(box(1.0, 0.04, 0.2, at=(0, -2.085, 0.6))) | unwrap()
+tyres = tyre(cyl(0.34, 0.22, segs=20, axis=x, at=(-0.78, -1.32, 0.34)) | add(cyl(0.34, 0.22, segs=20, axis=x), at=(0.78, -1.32, 0.34)) | add(cyl(0.34, 0.22, segs=20, axis=x), at=(-0.78, 1.3, 0.34)) | add(cyl(0.34, 0.22, segs=20, axis=x), at=(0.78, 1.3, 0.34))) | smooth(angle=40) | unwrap()
+rims = alloy(cyl(0.23, 0.03, segs=20, axis=x, at=(-0.9, -1.32, 0.34)) | add(cyl(0.23, 0.03, segs=20, axis=x), at=(0.9, -1.32, 0.34)) | add(cyl(0.23, 0.03, segs=20, axis=x), at=(-0.9, 1.3, 0.34)) | add(cyl(0.23, 0.03, segs=20, axis=x), at=(0.9, 1.3, 0.34))) | smooth(angle=40) | unwrap()
+headlamps = lamp(box(0.46, 0.05, 0.07, at=(-0.55, -2.05, 0.8)) | add(box(0.46, 0.05, 0.07), at=(0.55, -2.05, 0.8))) | unwrap()
+taillamps = tail(box(0.42, 0.05, 0.1, at=(-0.6, 2.06, 0.9)) | add(box(0.42, 0.05, 0.1), at=(0.6, 2.06, 0.9)) | add(box(0.8, 0.04, 0.025), at=(0, 2.07, 0.9))) | unwrap()
+plates = plate(box(0.52, 0.02, 0.11, at=(0, -2.11, 0.47)) | add(box(0.52, 0.02, 0.11), at=(0, 2.1, 0.62))) | unwrap()
+mirrors = paint(box(0.18, 0.1, 0.11, at=(-0.97, -0.88, 1.04)) | add(box(0.18, 0.1, 0.11), at=(0.97, -0.88, 1.04))) | bevel(all, 0.02) | unwrap()
+doorlines = plastic(box(0.006, 0.012, 0.66, at=(-0.892, -0.47, 0.68)) | add(box(0.006, 0.012, 0.66), at=(0.892, -0.47, 0.68)) | add(box(0.006, 0.012, 0.66), at=(-0.892, 0.45, 0.7)) | add(box(0.006, 0.012, 0.66), at=(0.892, 0.45, 0.7)) | add(box(0.012, 0.14, 0.025), at=(-0.895, -0.15, 0.86)) | add(box(0.012, 0.14, 0.025), at=(0.895, -0.15, 0.86)) | add(box(0.012, 0.14, 0.025), at=(-0.895, 0.75, 0.88)) | add(box(0.012, 0.14, 0.025), at=(0.895, 0.75, 0.88))) | unwrap()
+rails = plastic(box(0.04, 1.4, 0.04, at=(-0.62, 0.6, 1.58)) | add(box(0.04, 1.4, 0.04), at=(0.62, 0.6, 1.58))) | unwrap()
