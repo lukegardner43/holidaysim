@@ -1,0 +1,12 @@
+# Neighbour-villa hip roof, as a unit for instancing: 1 x 1 footprint including the eaves, 1 high (each house stretches it).
+# A thin eave slab, four tiled hips rising to a short ridge along x, ridge and hip caps, and a chimney.
+# package: --collision none
+# Origin at the centre of the footprint on the wall top. Metres-free unit. Z-up, linear colours (white: the engine tints it per house).
+def tile(x) = x | mat("roof_tile", color=(0.95, 0.95, 0.95), roughness=0.8)
+def cap(x) = x | mat("roof_cap", color=(0.8, 0.78, 0.76), roughness=0.85)
+def render(x) = x | mat("chimney_render", color=(0.9, 0.88, 0.85), roughness=0.9)
+eave = tile(box(1.0, 1.0, 0.07, z0=0)) | unwrap()
+hips = tile(loft([(0.07, [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)]), (1.0, [(-0.2, -0.012), (0.2, -0.012), (0.2, 0.012), (-0.2, 0.012)])])) | flat() | unwrap()
+ridge = cap(tube([(-0.21, 0, 1.0), (0.21, 0, 1.0)], r=0.022)) | unwrap()
+hipcaps = cap(tube([(-0.5, -0.5, 0.07), (-0.2, 0, 1.0)], r=0.014) | add(tube([(0.5, -0.5, 0.07), (0.2, 0, 1.0)], r=0.014)) | add(tube([(0.5, 0.5, 0.07), (0.2, 0, 1.0)], r=0.014)) | add(tube([(-0.5, 0.5, 0.07), (-0.2, 0, 1.0)], r=0.014))) | unwrap()
+chimney = render(box(0.07, 0.09, 0.62, z0=0.5, at=(0.26, 0.16, 0)) | add(box(0.1, 0.12, 0.05), at=(0.26, 0.16, 1.14))) | unwrap()

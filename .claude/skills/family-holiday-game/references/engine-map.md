@@ -291,6 +291,13 @@ Hand-built meshes stay as the fallback; detailed models are modelled in Forma an
   with box-projected UVs in metres (quantized glTF attributes are de-normalised first).
 - **Night glow (`NIGHT_GLOW`, `regGlow`):** every emissive model material is registered and `applyTime()` sets its
   strength from the night blend: `window` materials 0→0.2, `lamp_glass` 0.12→2.72, other lights 0.03→3.0.
+- **Neighbour villas (`buildGeoVilla`):** instanced bodies use a façade atlas per style (`bayAtlas`: upper window, ground
+  window, front door, plain wall) and a shader (`bayMat`) that picks the number of window bays from each house's own width
+  (instance scale; one bay ≈ 4.4 units) and puts one door in the middle of the ground floor. A second, glass-only atlas
+  lights a stable random half of the windows at night (`houseNight`, set in `applyTime`). Near-pass roofs become the
+  Forma `HipRoof`/`ParapetRoof` units (`bakeModelGeo` turns a model into one float geometry for an InstancedMesh; hip
+  roofs get the ridge along the longer side and tile UVs from the instance scale). Far-pass roofs stay simple.
+  Hash per-pixel randomness only from whole numbers: an interpolated varying differs by tiny amounts across a triangle.
 - **Generated models:** `art/tools/gen_villafront.py` writes `VillaFront.forma` from the villa layout numbers
   (game units ÷ 1.31; game −z = Forma +y). Re-run it if the villa massing moves.
 - **Pill:** `#assetPill` shows "Loading 3D details d/n" while models stream in; hidden on the title and intro.

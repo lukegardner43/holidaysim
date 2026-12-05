@@ -1,0 +1,7 @@
+# Neighbour-villa flat roof with a parapet, as a unit for instancing: 1 x 1 footprint, 1 high (each house stretches it).
+# package: --collision none
+# Origin at the centre of the footprint on the wall top. Unit-sized. Z-up, linear colours (white: the engine tints it per house).
+def render(x) = x | mat("parapet_render", color=(0.95, 0.95, 0.95), roughness=0.9)
+def coping(x) = x | mat("parapet_coping", color=(0.78, 0.74, 0.68), roughness=0.8)
+slab = render(box(1.0, 1.0, 1.0, z0=0) | cut(box(0.95, 0.95, 0.8, z0=0.55))) | flat() | unwrap()
+copings = coping(box(1.03, 0.04, 0.12, at=(0, -0.495, 1.0)) | add(box(1.03, 0.04, 0.12), at=(0, 0.495, 1.0)) | add(box(0.04, 1.03, 0.12), at=(-0.495, 0, 1.0)) | add(box(0.04, 1.03, 0.12), at=(0.495, 0, 1.0))) | unwrap()
