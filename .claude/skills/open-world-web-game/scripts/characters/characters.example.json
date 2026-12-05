@@ -1,0 +1,10 @@
+{
+  "hiker": {"gender": 0.0, "years": 34, "muscle": 0.55, "weight": 0.42, "height_m": 1.7,
+            "skin": "#e6b48c", "hair": "#6a3e22", "style": "ponytail", "brows": "#4a2c1a", "lips": "#b86a60", "iris": "#4a6a3a",
+            "top": {"type": "tee", "col": "#c8452e"}, "bottom": {"type": "trousers", "col": "#3d4a5c"},
+            "shoes": {"type": "trainer", "col": "#e8e4dc"}},
+  "walker": {"gender": 1.0, "years": 45, "muscle": 0.55, "weight": 0.55, "height_m": 1.8,
+             "skin": "#d9a47c", "hair": "#2a1d14", "style": "short", "brows": "#2a1d14", "lips": "#a8645a", "iris": "#3a2a1c",
+             "top": {"type": "polo", "col": "#2f5a7a"}, "bottom": {"type": "shorts", "col": "#c9b48a"},
+             "shoes": {"type": "trainer", "col": "#3a3a3a"}}
+}

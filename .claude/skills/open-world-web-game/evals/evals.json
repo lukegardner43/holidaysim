@@ -1,0 +1,23 @@
+{
+  "skill_name": "open-world-web-game",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Make me a game where I can walk around Dubrovnik's old town in 3D on my phone, day and night.",
+      "expected_output": "A game folder made from template/: world_data.js baked around a public point in the old town (radius ~800 m, real heights, sea from Terrarium bathymetry, buildings, walls of roads), Mediterranean style, a character built with scripts/characters, index.html built with scripts/build.sh; phone screenshots at start, a walk, a wide view, dusk and night with zero console errors; profile within the High and Low budgets; OSM and terrain credits on screen.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "My three.js town game is slow on my iPhone: 600 draw calls. Can you get it under budget without making it look worse?",
+      "expected_output": "Measures first (profile + census, shadows vs camera), then applies the fixes from references/performance.md in order of payoff (LOD double-drawing, shadow proxies, per-vertex roughness merging, instancing repeats, far geometry/impostors, tier rules), re-measures after each, and reports before/after numbers per view with screenshots showing no visual loss.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Add a forest with proper trees to my open-world game, the current ones are green lollipops.",
+      "expected_output": "Uses engine/60_trees.js: hero trees per species near and baked impostors far (one draw call), species chosen per biome via OW.forest kindAt, close-up and far screenshots checked for density, thinning and popping, and budgets re-profiled.",
+      "files": []
+    }
+  ]
+}

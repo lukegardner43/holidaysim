@@ -33,6 +33,10 @@ Useful features:
 
 Build scripts use `shapely` (`pip install shapely` if it's missing) to clean, union, simplify and clip polygons.
 
+Real heights and a fallback when Overpass is down: the open-world skill's `scripts/world/build_world.py` reads AWS
+Terrain Tiles (Terrarium, no key) and, if every Overpass mirror fails, the main OSM API's map call in small tiles.
+Use it (or its `heights()`/`osm_api()` functions) instead of hand-placed hills for a new place.
+
 ## 3. Bake into compact data in `game.js`
 
 The engine reads constants embedded in `game.js`. Keep them compact: base64 binary for large lists,

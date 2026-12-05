@@ -81,6 +81,21 @@ This repo contains the engine as well as the game, plus a Claude skill that know
 - Build with `bash .claude/skills/family-holiday-game/scripts/build.sh <folder>` (the root game is `.`). `index.html` files are generated, so don't edit them by hand.
 - Headless checks live in `.claude/skills/family-holiday-game/scripts/test/`.
 
+## Open-world engine (any 3D browser game)
+
+The techniques under Villa Escape are also a general skill, `.claude/skills/open-world-web-game`, for any open-world
+game in a phone browser. From one point on the map it bakes:
+- real terrain and a horizon;
+- lakes or sea;
+- a town of real building footprints with lit windows at night;
+- roads and forests of hero trees with baked impostors.
+
+It also builds a MakeHuman character you can walk around with touch or keyboard, and runs day and night inside phone
+budgets. Ask for something like *"make a game where I can walk around Dubrovnik"*.
+
+The reference build is **Hallstatt**, made from scratch with the skill: https://lukegardner43.github.io/holidaysim/openworld/
+(sources in `openworld/src/`, built with `bash .claude/skills/open-world-web-game/scripts/build.sh openworld`).
+
 ## Controls
 
 Move with WASD, the arrow keys or the on-screen pad. Drag to look around. Interact with Space or **DO IT**. Q and E spin the camera, R resets the view and T tilts it. Press M or the 🔊 button to mute.

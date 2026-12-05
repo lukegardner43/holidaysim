@@ -18,6 +18,13 @@ This skill turns a family occasion into a game that keeps everything the family 
 Villa Escape (the characters, the way they potter about, animated activities, the little one's bedtime,
 day and night, music, the countdown, phone controls) and changes the place, activities and theme.
 
+**Two layers.** The graphics and world techniques underneath (real terrain and towns from the map, Forma kits,
+MakeHuman people with hair cards, hero trees and impostors, cascaded shadows, post, quality tiers, phone budgets,
+the headless harness) are a general skill, `open-world-web-game` (`.claude/skills/open-world-web-game/`). Read its
+references when a family game needs one of those (a new landscape, a new person, a performance fix). This skill is
+the holiday layer on top: the family, their routines and activities, the toddler, the countdown, music and travel.
+Villa Escape's `game.js` holds the same techniques in one file (`references/engine-map.md` says where).
+
 Villa Escape is a family week near Chiclana with a day trip to Seville's Plaza de España. It is the
 reference implementation. Every new game is a copy of its engine in its own folder, re-themed.
 
@@ -99,8 +106,10 @@ expects from the others. Then work through these steps in order:
    straight to the location.
 7. **Music and ambience.** Write a new daytime song as chord and melody data, and set the scene's
    ambience. See `references/sound.md`.
-8. **Real places.** Fetch OpenStreetMap data around the town and bake it in, and model landmarks from real
-   photos. See `references/geography.md`.
+8. **Real places.** Fetch OpenStreetMap data and real heights around the town and bake them in, and model
+   landmarks from real photos. See `references/geography.md`; the open-world skill's
+   `scripts/world/build_world.py` does the fetching (Terrarium heights, OSM with a fallback when Overpass is down).
+   For a new family member or outfit, use its `scripts/characters/` pipeline with a spec like `FAMILY`.
 9. **README.** Add a section for the new game with its URL and activities.
 
 Rebuild after every step and check it loads (`scripts/test/load_check.js`), so a break is caught while it
@@ -182,3 +191,5 @@ These were learned while building Villa Escape; honour them by default.
 - `scripts/test/`: headless load, activity, title and sound checks. They serve the game folder over
   HTTP so models load.
 - `scripts/osm/`: Overpass fetch helper plus the scripts that built Villa Escape's data, as examples.
+- `../open-world-web-game/`: the general engine skill (world builder, characters, models, rendering and performance
+  references, budget and census test scripts).

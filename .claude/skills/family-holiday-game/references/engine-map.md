@@ -353,9 +353,18 @@ Hand-built meshes stay as the fallback; detailed models are modelled in Forma an
   and `.tuft()` add cards whose normals point out from the cluster (soft, rounded lighting) and whose `aSway` weight
   drives the wind; `.mesh()` makes one draw call. Villa Escape's bougainvillea, geraniums, orange-tree canopies and
   palm-base grasses are all one batch. Under post the cards use sharpened alpha-to-coverage like the palm fronds.
-- **Tree canopies (`organic`, `lobeCanopy`, `canopyMat`):** instanced neighbourhood and forest trees get noise-pushed
-  silhouettes and vertex-colour shading (dark undersides) at no triangle cost, a world-projected leaf texture and a
-  gentle sway; near-pass umbrella crowns use six lobes. Palm fronds sway via `frondSway`.
+- **Trees (`heroTree`, `treeImpostors`, `treeImpostorMesh`, `buildTrees`):** each species (stone pine, orange tree,
+  cypress, jacaranda, plane) is generated once at height 1: bark tubes plus alpha leaf cards with outward normals and a
+  little sway. Near trees instance the heroes; far trees are one InstancedMesh of camera-facing quads showing the nearest
+  of 8 views baked at start-up into albedo + normal atlases (lit by the sun and the hour). `buildGeoVilla` collects
+  `TREES[near, far]` records ({k,x,y,z,h,w,yaw}); the Plaza park does the same round the Plaza. The open-world skill's
+  `engine/60_trees.js` is the general version (with spruce and a camera-following near radius).
+- **Draw-call tools (Stage 7):** `instanceModel` switches each placement between LOD0 and LOD1 (`updateInstLod`), and
+  `lodLevelOf` finds the level even when it's a Group of per-material meshes; `buildShadowProxy`/`sceneShadowProxy` fold
+  static casters into shadow-only meshes (layers 1-2); `swapIn` instances every copy of a prop; `mergeStatic` folds plain
+  materials into one draw call with roughness/metalness per vertex (`rmMat`) and merges textures by image identity
+  (`texSig`); neighbour house bodies are one instanced set per façade texture with the storey count per instance (`aSt`).
+  Why and how much each bought: the open-world skill's `references/performance.md`.
 - **Ground (`lawnPatch`, `beachPatch`, `GLSL_NOISE`):** world-space value noise gives the lawn patchy colour and an
   irregular fade into the scrub at its far edges; the beach darkens and warms towards the sea and a wavy, glossier swash
   line runs up and back with time (the old flat wet-sand plane is hidden). Dune grass: pale `FolBatch.tuft()` clumps.
