@@ -5,7 +5,7 @@
 # of the front plane on the ground. Piers sit at x = -W/2 and x = 0 (the next bay supplies the one at +W/2).
 # package: --lods 0.5 --collision none
 def brick(x) = x | mat("brick_plaza", color=(1, 1, 1), roughness=0.88)
-def terra(x) = x | mat("terracotta", color=(0.52, 0.2, 0.09), roughness=0.8)
+def terra(x) = x | mat("terracotta", color=(0.56, 0.27, 0.12), roughness=0.8)
 def marble(x) = x | mat("marble", color=(0.86, 0.85, 0.81), roughness=0.3)
 def azu(x) = x | mat("azulejo", color=(1, 1, 1), roughness=0.25)
 def white(x) = x | mat("ceramic_white", color=(0.88, 0.86, 0.8), roughness=0.3)

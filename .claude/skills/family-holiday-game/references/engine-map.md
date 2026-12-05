@@ -208,6 +208,21 @@ Replace or delete these with the features they belong to.
     `.start`, `.bounds` and `.canal`.
   - Collisions are in `plazaSolids`.
   - The Plaza de España builders are good examples of modelling a landmark from photos.
+  - **Forma kit (art/plaza/, `loadPlazaModels()`):** `ArcadeBay` (one 8.27 m bay of the curved wing), `PlazaTower`,
+    `CentralPavilion`, `SidePavilion`, `PlazaFountain`, `CanalBridge`, `CanalRail` (1.83 m section), `ProvinceBench`,
+    `PlazaLamp`, plus `Giralda` and `CathedralHall` for the city. Each hand-built piece sits in a swappable group
+    (`plaza.userData.bayGrp`, `.kit.{bridge,rail,bench,lamp,tower,cpav,spav,fountain}`, `.giralda`, `.cathedral`)
+    with its placement matrices; when a model loads, `instanceModel()` adds it at every placement and the group is
+    hidden. Models load when the day trip starts (and 8 s after the villa's). The cathedral hall sits on the real
+    footprint's oriented box (the Giralda at its north-east corner, the Patio de los Naranjos the leftover strip) over
+    a lower extrusion of the full footprint; landmarks use their local map scale (`G.lm[i][4]` units per metre).
+  - **Surfaces:** `brickPlazaT` (tan-orange brick, 1 m tile), `azuPlazaT` (15 cm azulejo), `sceneT` (painted alcove
+    scene), `domeT` (fish-scale tiles), `giraldaBrickT`/`sebkaT`; ground is red-brick herringbone (`herringT`) between
+    façade and canal and pale banded stone (`plazaStoneT`) inside it. Compare against the Commons photos from the
+    same angles; matching colour (not saturation) matters most.
+  - **City (`buildGeoSev`):** walls carry raw (along-wall, height) UVs and `sevFacadeMat()` picks bays from a 2×2 atlas
+    (`sevAtlas`: shutters + iron balcony, glazed cierro + geraniums, panelled door, window behind a reja) on vertex-tinted
+    whites and ochres; roofs carry uv (−1,−1); windows light at night with `houseNight`.
 - **`buildTerminal()`:** Jerez arrivals hall and kerb. `terminal.userData.car` leads to `getincar`.
 - **The intro:** `buildCabin()` (a 3D cabin with the family), `airliner()` (an easyJet A320neo), `buildWingview()`
   (a flyover of the real coast from `GEO_F`) and `buildLanding()` (runway 02 at Jerez from `GEO_X`).
@@ -302,6 +317,11 @@ Hand-built meshes stay as the fallback; detailed models are modelled in Forma an
   placement group, add the clone, rotate (Forma +x becomes game +x; `rotation.y=-π/2` turns it to +z).
   Placement groups must be in the `mergeStatic` skip set. Anything that animates (lamp glass at night)
   goes in `world.userData` for the update loop.
+- **Many copies (`instanceModel(m, placements, parent, scale?)`):** one InstancedMesh per textured material; every
+  untextured, non-glowing material folds into one vertex-coloured mesh per finish (gloss/matte × metal), so a model
+  costs a handful of draw calls however many times it appears. Placements are position + turn; the model's metres
+  are scaled by `UNIT` (or the given scale). `DRESS` entries with a 5th flag `1` are coloured textures (the material
+  is set white so the texture carries the colour).
 - **Swapping furniture:** a builder puts each replaceable piece in its own group, calls `mergeStatic(group)` and
   `swapReg(kind, group)`. `swapIn(kind, path)` hides the group's hand-built children and adds a clone of the model when
   it loads. `SWAP` groups are kept out of the world merge automatically. Villa Escape swaps `lounger`, `poolParasol`,

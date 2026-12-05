@@ -673,7 +673,7 @@ function loadModel(path){if(_models[path])return _models[path];
 function withModel(path,fn){loadModel(path).then(m=>{try{fn(m);}catch(e){console.warn('model swap failed:',path,e);}},e=>console.info('model kept hand-built:',path,'('+(e&&e.message||e)+')'));}
 // many copies of one model as InstancedMeshes (one draw call per material): mats are placements (position + turn) in
 // parent units; the model's metres are scaled by UNIT here; only each LOD chain's first level is used
-function instanceModel(m,mats,parent){m.updateMatrixWorld(true);const inv=new T.Matrix4().copy(m.matrixWorld).invert(),out=[],M=new T.Matrix4(),S=new T.Matrix4().makeScale(UNIT,UNIT,UNIT);
+function instanceModel(m,mats,parent,sc){sc=sc||UNIT;m.updateMatrixWorld(true);const inv=new T.Matrix4().copy(m.matrixWorld).invert(),out=[],M=new T.Matrix4(),S=new T.Matrix4().makeScale(sc,sc,sc);
   const inst=(geo,mat,L)=>{const im=new T.InstancedMesh(geo,mat,mats.length);mats.forEach((P,i)=>{M.multiplyMatrices(P,S);if(L)M.multiply(L);im.setMatrixAt(i,M);});
     im.castShadow=im.receiveShadow=true;im.frustumCulled=false;parent.add(im);out.push(im);};
   // untextured, non-glowing materials fold into one vertex-coloured mesh per finish (gloss/matte × metal) to save draw calls
@@ -703,7 +703,7 @@ const speckT=mkTex((c,s)=>{c.fillStyle='#ece9e4';c.fillRect(0,0,s,s);for(let i=0
 // Plaza de España surfaces at true scale (coloured: the model's material is white and the texture carries the colour).
 // brick: 1 m tile, 16 courses of Seville's salmon-red hand-made brick in running bond with cream mortar
 function mkTexS(n,draw){const cv=document.createElement('canvas');cv.width=cv.height=n;const c=cv.getContext('2d');draw(c,n);const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=8;return t;}
-const brickPlazaT=mkTexS(512,(c,s)=>{c.fillStyle='#dcc4a2';c.fillRect(0,0,s,s);const rows=16,bh=s/rows,bw=s/4,P=['#c96c47','#d27a52','#bb603e','#d6855c','#c47250','#b0573a','#da9068','#c8664a'];
+const brickPlazaT=mkTexS(512,(c,s)=>{c.fillStyle='#e0cdb0';c.fillRect(0,0,s,s);const rows=16,bh=s/rows,bw=s/4,P=['#c8865c','#d09066','#bb7a52','#d69c70','#c38058','#b2704a','#d8a276','#c67e56'];
   for(let r=0;r<rows;r++)for(let k=-1;k<5;k++){const x=k*bw+(r%2?bw/2:0),v=Math.random();c.fillStyle=P[Math.floor(v*P.length)];c.fillRect(x+2,r*bh+2,bw-3,bh-3);
     c.fillStyle='rgba(255,230,200,'+(Math.random()*0.12)+')';c.fillRect(x+2,r*bh+2,bw-3,3);c.fillStyle='rgba(60,20,10,'+(0.05+Math.random()*0.1)+')';c.fillRect(x+2,r*bh+bh-4,bw-3,3);
     for(let q=0;q<30;q++){c.fillStyle=Math.random()<0.5?'rgba(90,30,15,0.18)':'rgba(255,220,190,0.15)';c.fillRect(x+2+Math.random()*(bw-5),r*bh+2+Math.random()*(bh-5),1.5,1.5);}}});
@@ -725,12 +725,18 @@ const sceneT=mkTexS(256,(c,s)=>{const cv=document.createElement('canvas');cv.wid
   [[0.25,'#1f4f9a'],[0.33,'#c0392b'],[0.4,'#e3a52e'],[0.47,'#2e6b4a']].forEach(([x,cl])=>{d.fillStyle=cl;d.fillRect(x*s,s*0.6,s*0.04,s*0.16);d.fillStyle='#e8c09a';d.beginPath();d.arc(x*s+s*0.02,s*0.57,s*0.022,0,Math.PI*2);d.fill();});
   d.strokeStyle='rgba(30,60,120,0.45)';d.lineWidth=1;for(let i=0;i<=8;i++){d.beginPath();d.moveTo(i*s/8,0);d.lineTo(i*s/8,s);d.stroke();d.beginPath();d.moveTo(0,i*s/8);d.lineTo(s,i*s/8);d.stroke();}
   [[0,0],[-1,0],[0,-1],[-1,-1]].forEach(([a,b])=>c.drawImage(cv,(a+0.5)*s,(b+0.5)*s));});
+// the Giralda's pinkish Almohad brick (1 m tile) and its sebka panels (a raised brick lattice of lobed rhombuses, 2 m tile)
+const giraldaBrickT=mkTexS(512,(c,s)=>{c.fillStyle='#dcc2a4';c.fillRect(0,0,s,s);const rows=18,bh=s/rows,bw=s/4,P=['#cf9873','#d6a27c','#c48a66','#dba987','#c99070'];
+  for(let r=0;r<rows;r++)for(let k=-1;k<5;k++){const x=k*bw+(r%2?bw/2:0);c.fillStyle=P[Math.floor(Math.random()*P.length)];c.fillRect(x+2,r*bh+2,bw-3,bh-3);}_speck(c,s,4000,18,1.5);});
+const sebkaT=mkTexS(512,(c,s)=>{c.drawImage(giraldaBrickT.image,0,0,s,s);c.strokeStyle='rgba(240,214,180,0.9)';c.lineWidth=s*0.035;
+  for(let k=-2;k<=2;k++){c.beginPath();c.moveTo(k*s/2,s);c.lineTo(k*s/2+s,0);c.stroke();c.beginPath();c.moveTo(k*s/2,0);c.lineTo(k*s/2+s,s);c.stroke();}
+  c.strokeStyle='rgba(110,60,35,0.45)';c.lineWidth=s*0.012;for(let k=-2;k<=2;k++){c.beginPath();c.moveTo(k*s/2+6,s);c.lineTo(k*s/2+s+6,0);c.stroke();c.beginPath();c.moveTo(k*s/2+6,0);c.lineTo(k*s/2+s+6,s);c.stroke();}});
 // glazed fish-scale dome tiles (slate blue-green with a band of ochre every few rows), 2.2 m tile
 const domeT=mkTexS(256,(c,s)=>{c.fillStyle='#3f5258';c.fillRect(0,0,s,s);const n=16,w=s/n;for(let r=-1;r<n*1.7+1;r++)for(let k=-1;k<n+1;k++){const x=k*w+(r%2?w/2:0),y=r*w*0.6,v=Math.random()*22;
   c.fillStyle=(r%7===0)?'rgb('+Math.round(196+v)+',158,78)':'rgb('+Math.round(88+v)+','+Math.round(118+v)+','+Math.round(122+v)+')';c.beginPath();c.arc(x+w/2,y,w/2,0,Math.PI);c.fill();
   c.strokeStyle='rgba(20,30,35,0.5)';c.lineWidth=1;c.stroke();c.fillStyle='rgba(255,255,255,0.18)';c.fillRect(x+w*0.3,y+1,w*0.15,w*0.2);}});
 const DRESS=[[/teak|wood/,woodGrainT,0.9,0.012],[/cushion|canvas|weave|fabric/,fabricT,0.16,0.004],[/ledgestone|granite|sill|stone/,speckT,0.5,0.02],
-  [/brick_plaza/,brickPlazaT,1.0,0.012,1],[/brick_shadow/,brickPlazaT,1.0,0.012],[/azulejo/,azuPlazaT,0.6,0.003,1],[/ceramic_scene/,sceneT,1.6,0.002,1],[/dome_tiles/,domeT,2.2,0.01,1]];
+  [/brick_plaza/,brickPlazaT,1.0,0.012,1],[/brick_shadow/,brickPlazaT,1.0,0.012],[/azulejo/,azuPlazaT,0.6,0.003,1],[/ceramic_scene/,sceneT,1.6,0.002,1],[/dome_tiles/,domeT,2.2,0.01,1],[/brick_giralda/,giraldaBrickT,1.0,0.012,1],[/sebka_panel/,sebkaT,2.0,0.03,1]];
 // de-normalise quantized glTF attributes (meshopt stores positions/normals as normalised integers)
 const kq=a=>!a.normalized?1:a.array instanceof Int16Array?1/32767:a.array instanceof Int8Array?1/127:a.array instanceof Uint16Array?1/65535:a.array instanceof Uint8Array?1/255:1;
 function boxUV(geo,M,tile){const p=geo.attributes.position,n=geo.attributes.normal;if(!p||!n)return;
@@ -766,6 +772,8 @@ function swapIn(kind,path,rotY){const L=SWAP[kind];if(!L||!L.length)return;
 // Plaza de España models (Forma, art/plaza/): the façade bays are instanced along the semi-ellipse
 function loadPlazaModels(){if(!plaza||plaza.userData.modelsAsked)return;plaza.userData.modelsAsked=true;
   withModel('plaza/ArcadeBay.glb',m=>{const U=plaza.userData;instanceModel(m,U.bayPl,plaza);U.bayGrp.visible=false;U.baysSwapped=true;});
+  withModel('plaza/Giralda.glb',m=>{const G=plaza.userData.giralda;if(!G)return;instanceModel(m,G.pl,plaza,G.sc);G.g.visible=false;});
+  withModel('plaza/CathedralHall.glb',m=>{const C=plaza.userData.cathedral;if(!C)return;instanceModel(m,C.pl,plaza,C.sc);C.g.visible=false;C.low.visible=true;});
   [['bridge','CanalBridge'],['rail','CanalRail'],['bench','ProvinceBench'],['lamp','PlazaLamp'],['tower','PlazaTower'],['cpav','CentralPavilion'],['spav','SidePavilion'],['fountain','PlazaFountain']].forEach(([k,f])=>withModel('plaza/'+f+'.glb',m=>{const K=plaza.userData.kit[k];
     const ims=instanceModel(m,K.pl,plaza);K.g.visible=false;if(k==='lamp')ims.forEach(im=>regGlow(im));
     if(k==='fountain'&&plaza.userData.spray)plaza.userData.spray.position.y=14.6;}));}     // the spray falls from the model's top bowl
@@ -1692,6 +1700,46 @@ const GEO_S={"A":1400.0,"B":1070.0,"lm":[["giralda","giralda",-1003.0,-100.8,0.8
 const sevWinTex=(()=>{const cv=document.createElement('canvas');cv.width=64;cv.height=64;const c=cv.getContext('2d');c.fillStyle='#ffffff';c.fillRect(0,0,64,64);_speck(c,64,250,16,1);
   for(let y=0;y<2;y++)for(let x=0;x<2;x++){c.fillStyle='#3d4148';c.fillRect(8+x*32,6+y*32,14,18);c.fillStyle='#6b5a3e';c.fillRect(6+x*32,24+y*32,18,3);c.fillStyle='#2f5a3a';c.fillRect(5+x*32,6+y*32,3,18);c.fillRect(22+x*32,6+y*32,3,18);}
   const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;return t;})();
+// Seville façades: a 2×2 atlas (upper bays: shutters + iron balcony, glazed cierro + geraniums; ground bays: panelled
+// door, window behind a reja) on near-white walls tinted by the vertex colour; glass mask for night windows.
+const sevAtlas=(mask)=>{const S=512,cv=document.createElement('canvas');cv.width=cv.height=S*2;const c=cv.getContext('2d');
+  c.fillStyle=mask?'#000':'#f7f4ee';c.fillRect(0,0,S*2,S*2);if(!mask)_speck(c,S*2,9000,14,1.5);
+  const G=mask?'#fff':'#2b3138',K=mask?'#000':'#1b1b1c';
+  const frame=(x,y,w,h)=>{if(mask)return;c.fillStyle='#e2bd6a';c.fillRect(x-14,y-16,w+28,h+16);c.fillStyle='#f4efe4';c.fillRect(x-6,y-6,w+12,h+6);};
+  const bandTop=(ox,oy)=>{if(mask)return;c.fillStyle='#ddd5c6';c.fillRect(ox,oy,S,14);};
+  // A: upper bay, louvred green shutters and a little iron balcony
+  {const ox=0,oy=0,w=170,h=270,x=ox+(S-w)/2,y=oy+96;bandTop(ox,oy);frame(x,y,w,h);c.fillStyle=G;c.fillRect(x,y,w,h);
+   if(!mask){c.fillStyle='#d9d4cc';c.fillRect(x+w/2-3,y,6,h);c.fillRect(x,y+h*0.38,w,5);
+     [x-62,x+w+4].forEach(sx=>{c.fillStyle='#3d6a47';c.fillRect(sx,y,58,h);c.fillStyle='rgba(0,0,0,0.25)';for(let k=8;k<h;k+=12)c.fillRect(sx+4,y+k,50,3);});
+     c.fillStyle='#d7cfc0';c.fillRect(x-40,y+h,w+80,14);c.fillStyle=K;c.fillRect(x-36,y+h-70,w+72,6);c.fillRect(x-36,y+h-10,w+72,5);for(let k=0;k<=20;k++)c.fillRect(x-36+k*(w+72)/20,y+h-70,3,62);}}
+  // C: upper bay, a glazed cierro on a stone shelf with geraniums
+  {const ox=S,oy=0,w=200,h=280,x=ox+(S-w)/2,y=oy+88;bandTop(ox,oy);frame(x,y,w,h);c.fillStyle=G;c.fillRect(x,y,w,h);
+   if(!mask){c.fillStyle='#f4f1ea';for(let k=0;k<=4;k++)c.fillRect(x+k*w/4-3,y,6,h);c.fillRect(x,y+h*0.3,w,6);c.fillStyle=K;c.fillRect(x-8,y+h-60,w+16,60);
+     c.fillStyle='#b9a98e';c.fillRect(x-24,y+h,w+48,16);for(let k=0;k<6;k++){const px=x-10+k*(w+20)/5;c.fillStyle='#a5532f';c.fillRect(px-10,y+h-24,20,22);c.fillStyle='#3e7a3a';c.beginPath();c.arc(px,y+h-34,16,0,Math.PI*2);c.fill();
+       c.fillStyle=['#d8263a','#e84a6a','#c41e3a'][k%3];for(let q=0;q<5;q++){c.beginPath();c.arc(px-10+Math.random()*20,y+h-44+Math.random()*16,4.5,0,Math.PI*2);c.fill();}}}}
+  // B: ground bay, a panelled wooden door under a fanlight, ochre plinth
+  {const ox=0,oy=S,w=190,h=330,x=ox+(S-w)/2,y=oy+S-h-8;if(!mask){c.fillStyle='#c9a86a';c.fillRect(ox,oy+S-96,S,96);c.fillStyle='#b18f55';c.fillRect(ox,oy+S-100,S,6);}
+   frame(x,y,w,h);if(!mask){c.fillStyle='#5a3a22';c.fillRect(x,y+70,w,h-70);c.fillStyle='#4a2f1b';[[12,90],[w/2+6,90],[12,(h+70)/2+10],[w/2+6,(h+70)/2+10]].forEach(q=>c.fillRect(x+q[0],y+q[1],w/2-18,(h-70)/2-30));
+     c.fillStyle='#c8a24a';c.beginPath();c.arc(x+w-26,y+h*0.62,6,0,Math.PI*2);c.fill();}
+   c.fillStyle=G;c.fillRect(x,y,w,64);if(!mask){c.fillStyle=K;for(let k=1;k<6;k++)c.fillRect(x+k*w/6,y,3,64);}}
+  // D: ground bay, a window behind a black iron reja, ochre plinth
+  {const ox=S,oy=S,w=180,h=230,x=ox+(S-w)/2,y=oy+130;if(!mask){c.fillStyle='#c9a86a';c.fillRect(ox,oy+S-96,S,96);c.fillStyle='#b18f55';c.fillRect(ox,oy+S-100,S,6);}
+   frame(x,y,w,h);c.fillStyle=G;c.fillRect(x,y,w,h);if(!mask){c.fillStyle='#e8e3d8';c.fillRect(x+w/2-3,y,6,h);c.fillStyle=K;for(let k=0;k<=9;k++)c.fillRect(x-14+k*(w+28)/9,y-10,5,h+20);c.fillRect(x-18,y-14,w+36,6);c.fillRect(x-18,y+h+6,w+36,6);
+     c.fillRect(x-18,y+h*0.5,w+36,4);c.fillStyle='#d7cfc0';c.fillRect(x-26,y+h+12,w+52,12);}}
+  const t=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t;};
+const sevFacadeT=sevAtlas(false),sevGlassT=sevAtlas(true);
+// walls carry raw (u along the wall, v up) in world units; roofs carry uv (-1,-1); bays ≈ 4.6 × 4.2 units
+const sevFacadeMat=()=>{const m=new T.MeshStandardMaterial({vertexColors:true,map:sevFacadeT,roughness:0.88,side:T.DoubleSide});
+  m.onBeforeCompile=sh=>{sh.uniforms.glassMap={value:sevGlassT};sh.uniforms.uNight=houseNight;
+    sh.vertexShader='varying vec2 vSB;\n'+sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvSB=vec2(uv.x/4.6,uv.y/4.2);');
+    sh.fragmentShader='varying vec2 vSB;\nuniform sampler2D glassMap;\nuniform float uNight;\n'+sh.fragmentShader.replace('#include <map_fragment>',
+      'vec3 sGlow=vec3(0.0);\nif(vSB.y>=0.0){vec2 bC=floor(vSB),bF=fract(vSB);float hs=fract(sin(bC.x*12.9898+floor(bC.y)*4.1414+floor(vSB.x*0.0+bC.x/7.0)*1.7)*43758.5453);\n'+
+      'float bT=bC.y<0.5?(hs<0.45?2.0:3.0):(hs<0.7?0.0:1.0);vec2 bUv=vec2(mod(bT,2.0)*0.5,0.5-floor(bT/2.0)*0.5)+0.003+bF*0.494;\n'+
+      '#if __VERSION__ >= 300\nvec4 texelColor=textureGrad(map,bUv,dFdx(vSB)*0.494,dFdy(vSB)*0.494);\n#else\nvec4 texelColor=texture2D(map,bUv);\n#endif\n'+
+      'texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;\n'+
+      'float bLit=step(0.55,fract(sin((bC.x*5.0+bC.y*3.0)*0.731+hs*17.0)*437.5453));sGlow=uNight>0.01?vec3(1.0,0.7,0.38)*texture2D(glassMap,bUv).r*bLit*uNight*0.85:vec3(0.0);}')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sGlow;');};
+  m.customProgramCacheKey=()=>'sevFacade';return m;};
 function pip(x,z,f){let inside=false;for(let i=0,j=f.length-2;i<f.length;j=i,i+=2){const xi=f[i],zi=f[i+1],xj=f[j],zj=f[j+1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))inside=!inside;}return inside;}
 function buildGeoSev(){
   const G=GEO_S,col=new T.Color(),dm=new T.Object3D();
@@ -1717,14 +1765,14 @@ function buildGeoSev(){
     if(area<0)pts.reverse();let u0=0;
     for(let k=0;k<n;k++){const a=pts[k],c=pts[(k+1)%n];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz)||1,nx=dz/L,nz=-dx/L;
       const v=B.P.length/3;B.P.push(a[0],0,a[1],c[0],0,c[1],c[0],h,c[1],a[0],h,a[1]);for(let q=0;q<4;q++){B.N.push(nx,0,nz);B.C.push(col.r,col.g,col.b);}
-      B.U.push(u0/2.2,0,(u0+L)/2.2,0,(u0+L)/2.2,h/2.2,u0/2.2,h/2.2);u0+=L;B.I.push(v,v+1,v+2,v,v+2,v+3);}
+      B.U.push(u0,0,u0+L,0,u0+L,h,u0,h);u0+=L;B.I.push(v,v+1,v+2,v,v+2,v+3);}
     // flat roof (azotea)
     const tri=T.ShapeUtils.triangulateShape(pts.map(p=>new T.Vector2(p[0],p[1])),[]);const rv=B.P.length/3;
-    pts.forEach(p=>{B.P.push(p[0],h,p[1]);B.N.push(0,1,0);B.U.push(0.02,0.02);B.C.push(roofC.r,roofC.g,roofC.b);});
+    pts.forEach(p=>{B.P.push(p[0],h,p[1]);B.N.push(0,1,0);B.U.push(-1,-1);B.C.push(roofC.r,roofC.g,roofC.b);});
     tri.forEach(t=>B.I.push(rv+t[0],rv+t[2],rv+t[1]));}
   bins.forEach((B,k)=>{if(!B.P.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(B.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(B.N,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(B.U,2));g.setAttribute('color',new T.Float32BufferAttribute(B.C,3));g.setIndex(B.I);
-    const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,map:sevWinTex,roughness:0.9,side:T.DoubleSide}));m.castShadow=true;m.receiveShadow=true;plaza.add(m);});
+    const m=new T.Mesh(g,sevFacadeMat());m.castShadow=true;m.receiveShadow=true;plaza.add(m);});
   // ---- generic city beyond the mapped radius so the skyline never ends ----
   const fill=[];for(let i=0;i<1400;i++){const a=Math.random()*Math.PI*2,r=rMap+Math.pow(Math.random(),0.8)*1100,x=Math.sin(a)*r,z=-Math.cos(a)*r;if(inWater(x,z)||inPark(x,z))continue;fill.push({x,z,s:r});}
   {const im=new T.InstancedMesh(new T.BoxGeometry(1,1,1).translate(0,0.5,0),new T.MeshStandardMaterial({map:sevWinTex,roughness:0.9}),fill.length);im.frustumCulled=false;
@@ -1744,6 +1792,7 @@ function buildGeoSev(){
   const brickDark=mat(0xc07a4e,{roughness:0.9}),stoneW=mat(0xd9c6a0,{roughness:0.95}),stoneC=mat(0xcdb892,{roughness:0.95});
   // Giralda: Almohad brick shaft + Renaissance belfry + Giraldillo
   {const l=L.giralda,[,,x,z,,H]=l,w=H*0.135,g=new T.Group();g.position.set(x,0,z);g.rotation.y=Math.atan2(x,z)+Math.PI;plaza.add(g);
+   plaza.userData.giralda={g,sc:l[4],pl:[new T.Matrix4().compose(new T.Vector3(x,0,z),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),g.rotation.y),new T.Vector3(1,1,1))]};
    const sh=new T.Mesh(new T.BoxGeometry(w,H*0.67,w),new T.MeshStandardMaterial({map:(()=>{const t=brickT.clone();t.needsUpdate=true;t.repeat.set(1,5);return t;})(),color:0xe0a070,roughness:0.9}));sh.position.y=H*0.335;sh.castShadow=true;g.add(sh);
    const b1=new T.Mesh(new T.BoxGeometry(w*0.86,H*0.1,w*0.86),stoneW);b1.position.y=H*0.72;g.add(b1);
    [0,1,2,3].forEach(k=>{const op=new T.Mesh(new T.BoxGeometry(w*0.3,H*0.06,0.05),mat(0x2a2018));const a=k*Math.PI/2;op.position.set(Math.sin(a)*w*0.44,H*0.72,Math.cos(a)*w*0.44);op.rotation.y=a;g.add(op);});
@@ -1752,11 +1801,13 @@ function buildGeoSev(){
    const dm2=new T.Mesh(new T.SphereGeometry(w*0.24,10,8,0,Math.PI*2,0,Math.PI/2),mat(0xc8a050,{metalness:0.5,roughness:0.4}));dm2.position.y=H*0.9;g.add(dm2);
    const gi=new T.Mesh(new T.ConeGeometry(w*0.06,H*0.07,6),mat(0xd8b048,{metalness:0.7,roughness:0.3}));gi.position.y=H*0.96;g.add(gi);}
   // Cathedral: gothic mass from its real footprint, raised nave + pinnacles
-  {const fp=G.fp.cathedral,H=L.cathedral[5];const m=new T.Mesh(extrudeFlat(fp,H*0.62),[stoneC,stoneC]);m.castShadow=true;plaza.add(m);
+  {const fp=G.fp.cathedral,H=L.cathedral[5],cg=new T.Group();plaza.add(cg);const m=new T.Mesh(extrudeFlat(fp,H*0.62),[stoneC,stoneC]);m.castShadow=true;cg.add(m);
+   const low=new T.Mesh(extrudeFlat(fp,H*0.38),[stoneC,stoneC]);low.castShadow=true;low.visible=false;plaza.add(low);
+   plaza.userData.cathedral={g:cg,low,sc:L.cathedral[4],pl:[new T.Matrix4().compose(new T.Vector3(-988.8,0,-35.75),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-1.929),new T.Vector3(1,1,1))]};
    const c=centroidOf(fp);let mx=0,ang=0;for(let i=0;i<fp.length;i+=2){const d=Math.hypot(fp[i]-c[0],fp[i+1]-c[1]);if(d>mx){mx=d;ang=Math.atan2(fp[i]-c[0],fp[i+1]-c[1]);}}
-   const nave=new T.Mesh(new T.BoxGeometry(mx*0.35,H*0.38,mx*1.3),stoneW);nave.position.set(c[0],H*0.62+H*0.19,c[1]);nave.rotation.y=ang;plaza.add(nave);
-   const cross=new T.Mesh(new T.BoxGeometry(mx*1.1,H*0.3,mx*0.3),stoneW);cross.position.set(c[0],H*0.62+H*0.15,c[1]);cross.rotation.y=ang;plaza.add(cross);
-   for(let i=0;i<fp.length;i+=6){const p=new T.Mesh(new T.ConeGeometry(H*0.03,H*0.16,5),stoneW);p.position.set(fp[i],H*0.7,fp[i+1]);plaza.add(p);}}
+   const nave=new T.Mesh(new T.BoxGeometry(mx*0.35,H*0.38,mx*1.3),stoneW);nave.position.set(c[0],H*0.62+H*0.19,c[1]);nave.rotation.y=ang;cg.add(nave);
+   const cross=new T.Mesh(new T.BoxGeometry(mx*1.1,H*0.3,mx*0.3),stoneW);cross.position.set(c[0],H*0.62+H*0.15,c[1]);cross.rotation.y=ang;cg.add(cross);
+   for(let i=0;i<fp.length;i+=6){const p=new T.Mesh(new T.ConeGeometry(H*0.03,H*0.16,5),stoneW);p.position.set(fp[i],H*0.7,fp[i+1]);cg.add(p);}}
   // Torre del Oro: 12-sided, three stages, gilded cap
   {const [,,x,z,,H]=L.torreoro,r=H*0.19,g=new T.Group();g.position.set(x,0,z);plaza.add(g);const gold=mat(0xdcb878,{roughness:0.85});
    const s1=new T.Mesh(new T.CylinderGeometry(r,r,H*0.55,12),gold);s1.position.y=H*0.275;s1.castShadow=true;g.add(s1);
@@ -2028,7 +2079,9 @@ function buildPlaza(){
   plaza.userData.start={x:0,z:52};
   plaza.updateMatrixWorld(true);plaza.traverse(o=>{if(o.isMesh&&(o.material===mBrick||o.material===mBrickL))worldUV(o,UNIT,UNIT);});     // brick at true scale (1 m tile)
   mergeStatic(bayGrp);Object.values(kit).forEach(k=>mergeStatic(k.g));
-  mergeStatic(plaza,new Set(plaza.userData.boats.map(b=>b.m).concat([spray,car,bayGrp],Object.values(kit).map(k=>k.g))));
+  const lmk=[plaza.userData.giralda&&plaza.userData.giralda.g,plaza.userData.cathedral&&plaza.userData.cathedral.g,plaza.userData.cathedral&&plaza.userData.cathedral.low].filter(Boolean);
+  lmk.forEach(g=>{if(!g.isMesh)mergeStatic(g);});
+  mergeStatic(plaza,new Set(plaza.userData.boats.map(b=>b.m).concat([spray,car,bayGrp],Object.values(kit).map(k=>k.g),lmk)));
   // ---- collision ----
   plazaSolids.push({x:0,z:0,rx:FR+0.6,rz:FR+0.6});
   const {ts:fsT}=arcT(FA+2,FB+2,Math.ceil(facLen/4.5));fsT.forEach(t=>{const p=E(FA+2,FB+2,t);plazaSolids.push({x:p.x,z:p.z,rx:3.2,rz:3.2});});

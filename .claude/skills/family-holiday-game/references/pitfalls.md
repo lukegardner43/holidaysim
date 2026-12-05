@@ -98,6 +98,15 @@ promenade lamps plus entrance lights. Prefer emissive meshes and additive glow s
 - **Time rules.** Activities hidden by time rules (stars, sunset, bedtime) need matching itinerary text
   so the player knows when to come back.
 
+## Forma kits
+
+- **Instances take the prototype's material.** `mat()` can't be piped onto `inst(...)`; put it on the `_proto`.
+  List comprehensions only accept `for i in range(n)` (no tuples, no `+` between lists), `pipe` needs ≥ 6 sides, and
+  `cone`/`cyl` with both `z0=` and `at=` inside `add()` double-count the height (use a proto with `inst`).
+- **Names starting with `col`** are taken for collision by the packager and dropped; name columns `_shaft`/`columns`.
+- **Merged groups can't be hidden.** Anything a model will replace must be kept out of the scene's `mergeStatic` (its
+  own group, merged separately, in the skip set) or hiding it does nothing.
+
 ## Skinned people
 
 - **MakeHuman weights overlap.** Face bones' weights can total more than 1; normalise per vertex (`mh.game_weights`)
