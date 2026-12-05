@@ -1,0 +1,21 @@
+# Plaza de España provincial alcove: tiled bench, back panel with a round ceramic scene in an azulejo frame, two
+# ceramic "bookcase" pedestals with little roofs, and a tiled floor. ~5.4 m wide. From the Commons photos.
+# package: --lods 0.5 --collision none
+# Origin at the front-centre of the floor; the bench faces -y (the plaza). Metres, Z-up.
+def azu(x) = x | mat("azulejo", color=(1, 1, 1), roughness=0.25)
+def white(x) = x | mat("ceramic_white", color=(0.88, 0.86, 0.8), roughness=0.3)
+def blue(x) = x | mat("ceramic_blue", color=(0.02, 0.09, 0.36), roughness=0.3)
+def scene(x) = x | mat("ceramic_scene", color=(1, 1, 1), roughness=0.25)
+def floor(x) = x | mat("floor_tiles", color=(0.5, 0.17, 0.08), roughness=0.7)
+def brick(x) = x | mat("brick_plaza", color=(1, 1, 1), roughness=0.88)
+floor = floor(box(5.6, 2.4, 0.06, at=(0, 1.2, 0), z0=0)) | unwrap()
+back = azu(box(4.6, 0.3, 2.3, at=(0, 2.0, 0), z0=0.06)) | unwrap()
+back_wall = brick(box(5.8, 0.35, 2.7, at=(0, 2.35, 0), z0=0)) | unwrap()
+seat = azu(box(4.4, 0.62, 0.1, at=(0, 1.5, 0), z0=0.44)) | bevel(top_rim, 0.02) | unwrap()
+front = azu(box(4.4, 0.1, 0.44, at=(0, 1.22, 0), z0=0.0)) | unwrap()
+ends = azu(box(0.3, 1.0, 0.8, at=(-2.35, 1.6, 0), z0=0.06) | add(box(0.3, 1.0, 0.8), at=(2.35, 1.6, 0.46))) | bevel(top_rim, 0.03) | unwrap()
+frame = azu(cyl(0.95, 0.08, segs=28, axis=y, at=(0, 1.8, 1.62))) | unwrap()
+picture = scene(cyl(0.78, 0.1, segs=28, axis=y, at=(0, 1.77, 1.62))) | unwrap()
+rim = blue(torus(0.97, 0.05, segs=28) | rot(90, 0, 0) | move(0, 1.76, 1.62)) | unwrap()
+_case = white(box(0.5, 0.45, 1.5, z0=0) | cut(box(0.34, 0.3, 0.5), at=(0, -0.12, 0.75)) | add(cone(0.36, 0.06, 0.4, segs=8, z0=1.5)) | add(sphere(0.07, segs=8), at=(0, 0, 1.95))) | unwrap()
+cases = inst(_case, at=[(-2.75, 1.7, 0.06), (2.75, 1.7, 0.06)])

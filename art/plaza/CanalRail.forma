@@ -1,0 +1,12 @@
+# Plaza de España canal balustrade, one 1.83 m section: blue-tiled pedestal, white ceramic balusters, tiled rails.
+# package: --collision none
+# Section is centred on the origin along x (pedestal at x=-0.915, the next section supplies the other). Metres, Z-up.
+def white(x) = x | mat("ceramic_white", color=(0.88, 0.86, 0.8), roughness=0.3)
+def blue(x) = x | mat("ceramic_blue", color=(0.02, 0.09, 0.36), roughness=0.3)
+def azu(x) = x | mat("azulejo", color=(1, 1, 1), roughness=0.25)
+post = azu(box(0.36, 0.36, 1.0, at=(-0.915, 0, 0), z0=0)) | unwrap()
+post_cap = blue(box(0.44, 0.44, 0.1, at=(-0.915, 0, 0), z0=1.0)) | unwrap()
+base = white(box(1.47, 0.3, 0.12, at=(0, 0, 0), z0=0)) | unwrap()
+rail = blue(box(1.47, 0.3, 0.1, at=(0, 0, 0), z0=0.9)) | unwrap()
+_b = white(revolve([(0,0),(0.06,0),(0.035,0.1),(0.075,0.32),(0.04,0.66),(0.055,0.72),(0,0.72)], segs=6)) | unwrap()
+balusters = inst(_b, at=[(-0.535 + i * 0.27, 0, 0.12) for i in range(5)])

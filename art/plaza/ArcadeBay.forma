@@ -1,0 +1,80 @@
+# Plaza de España (Seville) façade bay: one 8.27 m bay of the curved wing (48 bays line the semi-ellipse).
+# Ground-floor portico with paired marble columns, brick arches and ceramic medallions; ceramic balustrade between
+# the pedestals; dark coffered gallery; two storeys of framed windows with azulejo panels; cornice; ceramic parapet
+# with pinnacles. From the Wikimedia Commons photos. Metres, Z-up. Front faces -y (the plaza); origin at the centre
+# of the front plane on the ground. Piers sit at x = -W/2 and x = 0 (the next bay supplies the one at +W/2).
+# package: --lods 0.5 --collision none
+def brick(x) = x | mat("brick_plaza", color=(1, 1, 1), roughness=0.88)
+def terra(x) = x | mat("terracotta", color=(0.52, 0.2, 0.09), roughness=0.8)
+def marble(x) = x | mat("marble", color=(0.86, 0.85, 0.81), roughness=0.3)
+def azu(x) = x | mat("azulejo", color=(1, 1, 1), roughness=0.25)
+def white(x) = x | mat("ceramic_white", color=(0.88, 0.86, 0.8), roughness=0.3)
+def blue(x) = x | mat("ceramic_blue", color=(0.02, 0.09, 0.36), roughness=0.3)
+def shade(x) = x | mat("shade", color=(0.03, 0.022, 0.016), roughness=0.95)
+def ceil(x) = x | mat("ceiling_dark", color=(0.07, 0.035, 0.018), roughness=0.8)
+def inbrick(x) = x | mat("brick_shadow", color=(0.36, 0.3, 0.27), roughness=0.9)     # the gallery's back wall, in deep shade
+
+W = 8.27
+R = 1.42
+SPR = 5.75
+
+# ---- building mass: ground-floor back wall behind the 4 m gallery, upper storeys over the full depth ----
+back = inbrick(box(W, 20, 8.4, at=(0, 14, 0), z0=0)) | unwrap()
+upper = brick(box(W, 24, 10.8, at=(0, 12, 0), z0=8.4)) | unwrap()
+gal_ceiling = ceil(box(W, 3.7, 0.25, at=(0, 2.0, 0), z0=8.1)) | unwrap()
+beams = ceil(box(0.22, 3.7, 0.35, at=(-W/4, 2.0, 0), z0=7.8) | add(box(0.22, 3.7, 0.35), at=(W/4, 2.0, 7.975))) | unwrap()
+doors = shade(box(1.6, 0.2, 3.6, at=(-W/4, 3.95, 0), z0=0.35) | add(box(1.6, 0.2, 3.6), at=(W/4, 3.95, 2.15))) | unwrap()
+door_frames = azu(box(2.1, 0.12, 0.35, at=(-W/4, 3.86, 0), z0=3.95) | add(box(2.1, 0.12, 0.35), at=(W/4, 3.86, 4.125))) | unwrap()
+plinth = terra(box(W, 0.9, 0.35, at=(0, -0.1, 0), z0=0)) | unwrap()
+
+# ---- the portico: pedestals, paired marble columns, impost blocks ----
+ped = white(box(1.2, 0.9, 0.9, at=(-W/2, 0, 0), z0=0.35) | add(box(1.2, 0.9, 0.9), at=(0, 0, 0.8))) | bevel(top_rim, 0.04) | unwrap()
+ped_cap = blue(box(1.32, 1.0, 0.12, at=(-W/2, 0, 0), z0=1.25) | add(box(1.32, 1.0, 0.12), at=(0, 0, 1.31))) | unwrap()
+_shaft = marble(revolve([(0,0),(0.27,0),(0.27,0.08),(0.21,0.16),(0.2,0.3),(0.185,3.4),(0.2,3.5),(0.29,3.75),(0.31,3.85),(0,3.85)], segs=10)) | smooth(angle=40) | unwrap()
+columns = inst(_shaft, at=[(-W/2-0.32, 0, 1.37), (-W/2+0.32, 0, 1.37), (-0.32, 0, 1.37), (0.32, 0, 1.37)])
+impost = white(box(1.25, 0.85, 0.53, at=(-W/2, 0, 0), z0=5.22) | add(box(1.25, 0.85, 0.53), at=(0, 0, 5.485))) | unwrap()
+
+# ---- arches: a brick spandrel wall with two semicircular openings, terracotta archivolts, ceramic medallions ----
+spandrel = brick(box(W, 0.7, 2.65, at=(0, 0, 0), z0=SPR) | cut(cyl(R, 1.0, segs=24, axis=y), at=(-W/4, 0, SPR)) | cut(cyl(R, 1.0, segs=24, axis=y), at=(W/4, 0, SPR))) | unwrap()
+archivolt_l = terra(arc_tube(center=(-W/4, -0.37, SPR), rx=R+0.14, rz=R+0.14, start=0, end=180, r=0.13)) | smooth(angle=50) | unwrap()
+archivolt_r = terra(arc_tube(center=(W/4, -0.37, SPR), rx=R+0.14, rz=R+0.14, start=0, end=180, r=0.13)) | smooth(angle=50) | unwrap()
+medal = azu(cyl(0.42, 0.1, segs=20, axis=y, at=(-W/2, -0.4, 7.15)) | add(cyl(0.42, 0.1, segs=20, axis=y), at=(0, -0.4, 7.15))) | unwrap()
+medal_rim = terra(torus(0.45, 0.06, segs=20, at=(0, 0, 0)) | rot(90, 0, 0) | move(-W/2, -0.42, 7.15) | add(torus(0.45, 0.06, segs=20) | rot(90, 0, 0), at=(0, -0.42, 7.15))) | unwrap()
+frieze = azu(box(W, 0.12, 0.42, at=(0, -0.38, 0), z0=7.95)) | unwrap()
+band = terra(box(W, 0.95, 0.3, at=(0, -0.1, 0), z0=8.37)) | unwrap()
+
+# ---- ceramic balustrade between the pedestals (front of the portico) ----
+_bal = white(revolve([(0,0),(0.06,0),(0.06,0.05),(0.035,0.12),(0.075,0.3),(0.04,0.52),(0.055,0.58),(0.055,0.62),(0,0.62)], segs=6)) | unwrap()
+balusters_l = inst(_bal, at=[(-W/2 + 0.85 + i * 0.27, 0, 0.47) for i in range(11)])
+balusters_r = inst(_bal, at=[(0.85 + i * 0.27, 0, 0.47) for i in range(11)])
+rails = blue(box(2.95, 0.3, 0.1, at=(-W/4 - 0.02, 0, 0), z0=1.09) | add(box(2.95, 0.3, 0.1), at=(W/4 - 0.02, 0, 1.14))) | unwrap()
+base_rail = white(box(2.95, 0.32, 0.12, at=(-W/4 - 0.02, 0, 0), z0=0.35) | add(box(2.95, 0.32, 0.12), at=(W/4 - 0.02, 0, 0.41))) | unwrap()
+
+# ---- first floor: rectangular windows in terracotta frames with little pediments; azulejo panels on the piers ----
+win1 = shade(box(1.3, 0.3, 2.3, at=(-W/4, -0.05, 0), z0=9.4) | add(box(1.3, 0.3, 2.3), at=(W/4, -0.05, 10.55))) | unwrap()
+frame1 = terra(box(1.75, 0.18, 0.22, at=(-W/4, -0.12, 0), z0=11.7) | add(box(1.75, 0.18, 0.22), at=(W/4, -0.12, 11.81)) | add(box(0.2, 0.18, 2.3), at=(-W/4 - 0.75, -0.12, 10.55)) | add(box(0.2, 0.18, 2.3), at=(-W/4 + 0.75, -0.12, 10.55)) | add(box(0.2, 0.18, 2.3), at=(W/4 - 0.75, -0.12, 10.55)) | add(box(0.2, 0.18, 2.3), at=(W/4 + 0.75, -0.12, 10.55))) | unwrap()
+ped1 = terra(extrude2d([(-1.0, 0), (1.0, 0), (0, 0.55)], -0.32, 0.02) | rot(90, 0, 0) | move(-W/4, -0.3, 11.92) | add(extrude2d([(-1.0, 0), (1.0, 0), (0, 0.55)], -0.32, 0.02) | rot(90, 0, 0), at=(W/4, -0.3, 11.92))) | unwrap()
+sill1 = white(box(1.8, 0.4, 0.14, at=(-W/4, -0.18, 0), z0=9.26) | add(box(1.8, 0.4, 0.14), at=(W/4, -0.18, 9.33))) | unwrap()
+balcony = blue(box(1.9, 0.55, 0.08, at=(-W/4, -0.3, 0), z0=9.18) | add(box(1.9, 0.55, 0.08), at=(W/4, -0.3, 9.22))) | unwrap()
+panel = azu(box(0.6, 0.1, 3.2, at=(-W/2, -0.06, 0), z0=9.0) | add(box(0.6, 0.1, 3.2), at=(0, -0.06, 10.6))) | unwrap()
+course = azu(box(W, 0.14, 0.32, at=(0, -0.08, 0), z0=13.15)) | unwrap()
+course_t = terra(box(W, 0.4, 0.14, at=(0, -0.12, 0), z0=13.47)) | unwrap()
+
+# ---- second floor: round-headed windows, ceramic medallions above, brick pilasters ----
+win2 = shade(box(1.15, 0.3, 2.0, at=(-W/4, -0.05, 0), z0=14.5) | add(cyl(0.575, 0.3, segs=16, axis=y), at=(-W/4, -0.05, 16.5)) | add(box(1.15, 0.3, 2.0), at=(W/4, -0.05, 15.5)) | add(cyl(0.575, 0.3, segs=16, axis=y), at=(W/4, -0.05, 16.5))) | unwrap()
+arch2_l = terra(arc_tube(center=(-W/4, -0.14, 16.5), rx=0.7, rz=0.7, start=0, end=180, r=0.11)) | smooth(angle=50) | unwrap()
+arch2_r = terra(arc_tube(center=(W/4, -0.14, 16.5), rx=0.7, rz=0.7, start=0, end=180, r=0.11)) | smooth(angle=50) | unwrap()
+sill2 = white(box(1.5, 0.35, 0.12, at=(-W/4, -0.15, 0), z0=14.38) | add(box(1.5, 0.35, 0.12), at=(W/4, -0.15, 14.44))) | unwrap()
+pil = terra(box(0.5, 0.22, 4.6, at=(-W/2, -0.1, 0), z0=13.6) | add(box(0.5, 0.22, 4.6), at=(0, -0.1, 15.9))) | unwrap()
+medal2 = azu(cyl(0.32, 0.08, segs=16, axis=y, at=(-W/4, -0.08, 17.85)) | add(cyl(0.32, 0.08, segs=16, axis=y), at=(W/4, -0.08, 17.85))) | unwrap()
+
+# ---- cornice, ceramic parapet with pedestals and pinnacles ----
+cornice = terra(box(W, 1.1, 0.3, at=(0, -0.2, 0), z0=18.6) | add(box(W, 0.8, 0.25), at=(0, -0.05, 18.475))) | unwrap()
+azu_top = azu(box(W, 0.1, 0.32, at=(0, -0.06, 0), z0=18.05)) | unwrap()
+par_ped = terra(box(0.55, 0.55, 1.0, at=(-W/2, -0.1, 0), z0=18.9) | add(box(0.55, 0.55, 1.0), at=(0, -0.1, 19.4))) | unwrap()
+_tbal = white(revolve([(0,0),(0.05,0),(0.03,0.1),(0.065,0.27),(0.035,0.46),(0.05,0.5),(0,0.5)], segs=6)) | unwrap()
+tbal_l = inst(_tbal, at=[(-W/2 + 0.55 + i * 0.3, -0.1, 18.98) for i in range(11)])
+tbal_r = inst(_tbal, at=[(0.55 + i * 0.3, -0.1, 18.98) for i in range(11)])
+tcap = blue(box(3.6, 0.36, 0.1, at=(-W/4, -0.1, 0), z0=19.48) | add(box(3.6, 0.36, 0.1), at=(W/4, -0.1, 19.53))) | unwrap()
+_pin = white(revolve([(0,0),(0.2,0),(0.2,0.12),(0.13,0.2),(0.1,0.5),(0.17,0.62),(0.17,0.7),(0.12,0.74),(0.14,0.84),(0.13,0.92),(0.06,0.98),(0.03,1.3),(0,1.32)], segs=8)) | smooth(angle=40) | unwrap()
+pins = inst(_pin, at=[(-W/2, -0.1, 19.9), (0, -0.1, 19.9)])
