@@ -1,0 +1,22 @@
+# A320 economy triple seat unit (easyJet style: dark grey leather, orange headrest covers), 0.46 m seat pitch across.
+# Origin on the floor under the middle seat; the seats face +y (towards the nose). Metres, Z-up.
+# package: --lods 0.5 --collision none
+def leather(x) = x | mat("leather_grey", color=(0.05, 0.055, 0.065), roughness=0.5)
+def orange(x) = x | mat("headrest_orange", color=(1.0, 0.13, 0.0), roughness=0.6)
+def plastic(x) = x | mat("seat_shell", color=(0.24, 0.25, 0.27), roughness=0.45)
+def metal(x) = x | mat("seat_metal", color=(0.45, 0.46, 0.48), metallic=0.8, roughness=0.35)
+_cush = leather(box(0.42, 0.46, 0.11, at=(0, 0.02, 0), z0=0.4)) | bevel(top_rim, 0.03) | unwrap()
+cushions = inst(_cush, at=[(-0.46, 0, 0), (0, 0, 0), (0.46, 0, 0)])
+_back = leather(box(0.42, 0.09, 0.68, z0=0) | bevel(vertical, 0.03) | rot(-12, 0, 0) | move(0, -0.21, 0.5)) | unwrap()
+backs = inst(_back, at=[(-0.46, 0, 0), (0, 0, 0), (0.46, 0, 0)])
+_rear = plastic(box(0.43, 0.05, 0.62, z0=0) | rot(-12, 0, 0) | move(0, -0.28, 0.52)) | unwrap()
+rears = inst(_rear, at=[(-0.46, 0, 0), (0, 0, 0), (0.46, 0, 0)])
+_tray = mat(box(0.36, 0.02, 0.26, z0=0) | rot(-12, 0, 0) | move(0, -0.31, 0.82), "tray_dark", color=(0.09, 0.09, 0.1), roughness=0.5) | unwrap()
+trays = inst(_tray, at=[(-0.46, 0, 0), (0, 0, 0), (0.46, 0, 0)])
+_head = orange(box(0.38, 0.03, 0.22, z0=0) | rot(-12, 0, 0) | move(0, -0.13, 1.0)) | unwrap()
+heads = inst(_head, at=[(-0.46, 0, 0), (0, 0, 0), (0.46, 0, 0)])
+_arm = plastic(box(0.05, 0.4, 0.05, z0=0) | bevel(all, 0.012) | move(0, 0.0, 0.62) | add(box(0.04, 0.05, 0.22), at=(0, -0.12, 0.52))) | unwrap()
+arms = inst(_arm, at=[(-0.69, 0, 0), (-0.23, 0, 0), (0.23, 0, 0), (0.69, 0, 0)])
+frame = metal(box(1.36, 0.06, 0.05, at=(0, 0.02, 0), z0=0.34) | add(box(1.36, 0.06, 0.05), at=(0, -0.2, 0.365))) | unwrap()
+_leg = metal(box(0.04, 0.42, 0.04, z0=0) | rot(30, 0, 0) | move(0, 0.0, 0.17) | add(box(0.04, 0.04, 0.36), at=(0, -0.17, 0.18)) | add(box(0.06, 0.5, 0.03), at=(0, -0.02, 0.015))) | unwrap()
+legs = inst(_leg, at=[(-0.45, 0, 0), (0.45, 0, 0)])

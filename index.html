@@ -4062,7 +4062,7 @@ function init(){
   postGlassFix();farCasters(scene);
   applyTime();refreshEnv(true);
   warmUp();
-  loadVillaModels();setTimeout(loadPlazaModels,8000);     // the Seville models stream in behind the villa's
+  loadCabinModels();loadVillaModels();setTimeout(loadPlazaModels,8000);     // the Seville models stream in behind the villa's
 }
 // compile every scene's shaders and push the large canvas textures to the GPU up front, so the intro
 // shots and the Seville/airport scenes don't stall (and jump) the first time they appear
@@ -4686,6 +4686,10 @@ const roofTileMat=(()=>{const m=new T.MeshStandardMaterial({map:houseTileT,verte
   m.customProgramCacheKey=()=>'roofTiles';return m;})();
 function swapIn(kind,path,rotY){const L=SWAP[kind];if(!L||!L.length)return;
   withModel(path,m=>{L.forEach(g=>{g.children.forEach(c=>c.visible=false);const inst=m.clone();if(rotY)inst.rotation.y=rotY;g.add(inst);g.userData.swapped=true;regGlow(inst);});});}
+// cabin kit (Forma, art/cabin/): a row-length shell section and the triple seat unit, instanced down the cabin
+function loadCabinModels(){if(!cabin||cabin.userData.modelsAsked)return;cabin.userData.modelsAsked=true;const U=cabin.userData;
+  withModel('cabin/CabinShell.glb',m=>{const ims=instanceModel(m,U.shellPl,cabin);ims.forEach(im=>{im.castShadow=false;});U.shellGrp.visible=false;});
+  withModel('cabin/CabinSeats.glb',m=>{instanceModel(m,U.seatPl,cabin);U.seatGrp.visible=false;});}
 // Plaza de España models (Forma, art/plaza/): the façade bays are instanced along the semi-ellipse
 function loadPlazaModels(){if(!plaza||plaza.userData.modelsAsked)return;plaza.userData.modelsAsked=true;
   withModel('plaza/ArcadeBay.glb',m=>{const U=plaza.userData;instanceModel(m,U.bayPl,plaza);U.bayGrp.visible=false;U.baysSwapped=true;});
@@ -4859,8 +4863,9 @@ function drawFrame(){
   const shK=(dbg.shaft!=null?dbg.shaft:0.3+0.5*low)*up*onS;f.uShaft.value=shK;
   if(shK>0.005){const S=PP.shaft.uniforms;S.uSun.value.set(_ppP.x*0.5+0.5,_ppP.y*0.5+0.5);S.uAsp.value=W/H;ppPass(PP.shaft,PP.shRT);}
   // depth of field in activity close-ups
-  const dofK=(dbg.dof!=null?dbg.dof:camBlend)*(lastScriptCam?1:0);f.uDof.value=dofK>0.02?dofK:0;
-  if(f.uDof.value>0){f.uFocus.value=cam.position.distanceTo(lastScriptCam.l);const D=PP.dofB.uniforms;D.uTexel.value.set(1/W,1/H);ppPass(PP.dofB,PP.dofRT);}
+  const ifo=(scn==='cabin'||scn==='wingview'||scn==='landing')&&introFocus.on?introFocus:null;     // intro shots focus on their subject
+  const dofK=ifo?(dbg.dof!=null?dbg.dof:ifo.k):(dbg.dof!=null?dbg.dof:camBlend)*(lastScriptCam?1:0);f.uDof.value=dofK>0.02?dofK:0;
+  if(f.uDof.value>0){f.uFocus.value=cam.position.distanceTo(ifo?ifo.p:lastScriptCam.l);const D=PP.dofB.uniforms;D.uTexel.value.set(1/W,1/H);ppPass(PP.dofB,PP.dofRT);}
   f.uExp.value=exp;f.uBloom.value=(dbg.bloom!=null?dbg.bloom:0.22+postNight*0.3)/n;
   ['uSat','uWarm','uVig','uView'].forEach(k=>{if(dbg[k]!=null)f[k].value=dbg[k];});
   ppPass(PP.fin,null);
@@ -6211,23 +6216,24 @@ function buildCabin(){
   const S=1.31,RT=1.86*S,CY=0.62*S,PITCH=0.76*S,Z0=1.0,ROWS=16,SW=0.46*S,AIS=0.5*S;
   const bas=(c,r)=>new T.MeshStandardMaterial({color:c,roughness:r==null?0.75:r,fog:false}),glow=c=>new T.MeshBasicMaterial({color:c,fog:false});
   const L=ROWS*PITCH+8,ZC=Z0+ROWS*PITCH/2-2;
-  const tube=new T.Mesh(new T.CylinderGeometry(RT,RT,L,40,1,true),new T.MeshStandardMaterial({color:0xf3f0e8,roughness:0.8,side:T.BackSide,fog:false}));tube.rotation.x=Math.PI/2;tube.position.set(0,CY,ZC);cabin.add(tube);
+  const shellGrp=new T.Group(),seatGrp=new T.Group();cabin.add(shellGrp);cabin.add(seatGrp);
+  const tube=new T.Mesh(new T.CylinderGeometry(RT,RT,L,40,1,true),new T.MeshStandardMaterial({color:0xf3f0e8,roughness:0.8,side:T.BackSide,fog:false}));tube.rotation.x=Math.PI/2;tube.position.set(0,CY,ZC);shellGrp.add(tube);
   const bhF=new T.Mesh(new T.CircleGeometry(RT,40),bas(0xe9e3d6));bhF.position.set(0,CY,ZC-L/2);cabin.add(bhF);
   const bhR=new T.Mesh(new T.CircleGeometry(RT,40),bas(0xdfd9cc));bhR.position.set(0,CY,ZC+L/2);bhR.rotation.y=Math.PI;cabin.add(bhR);
   const floorW=2*Math.sqrt(RT*RT-CY*CY);
-  const floor=new T.Mesh(new T.BoxGeometry(floorW,0.1,L),bas(0x4a4f59));floor.position.set(0,-0.05,ZC);cabin.add(floor);
-  const aisle=new T.Mesh(new T.BoxGeometry(AIS,0.02,L),bas(0x2b2e36));aisle.position.set(0,0.01,ZC);cabin.add(aisle);
-  [-AIS/2,AIS/2].forEach(x=>{const l=new T.Mesh(new T.BoxGeometry(0.05,0.03,L),bas(0xff6600));l.position.set(x,0.02,ZC);cabin.add(l);});
+  const floor=new T.Mesh(new T.BoxGeometry(floorW,0.1,L),bas(0x4a4f59));floor.position.set(0,-0.05,ZC);shellGrp.add(floor);
+  const aisle=new T.Mesh(new T.BoxGeometry(AIS,0.02,L),bas(0x2b2e36));aisle.position.set(0,0.01,ZC);shellGrp.add(aisle);
+  [-AIS/2,AIS/2].forEach(x=>{const l=new T.Mesh(new T.BoxGeometry(0.05,0.03,L),bas(0xff6600));l.position.set(x,0.02,ZC);shellGrp.add(l);});
   // overhead bins, light cove, passenger service units
   const binY=CY+RT*0.62;
-  [-1,1].forEach(s=>{const bin=new T.Mesh(new T.BoxGeometry(0.62*S,0.42*S,L),bas(0xeae4d7));bin.position.set(s*(RT*0.64),binY,ZC);bin.rotation.z=-s*0.35;cabin.add(bin);
-    const lip=new T.Mesh(new T.BoxGeometry(0.66*S,0.06*S,L),bas(0xd8d1c0));lip.position.set(s*(RT*0.55),binY-0.3*S,ZC);lip.rotation.z=-s*0.35;cabin.add(lip);});
-  const cove=new T.Mesh(new T.BoxGeometry(0.7*S,0.04,L),glow(0xfff6e0));cove.position.set(0,CY+RT*0.97,ZC);cabin.add(cove);
+  [-1,1].forEach(s=>{const bin=new T.Mesh(new T.BoxGeometry(0.62*S,0.42*S,L),bas(0xeae4d7));bin.position.set(s*(RT*0.64),binY,ZC);bin.rotation.z=-s*0.35;shellGrp.add(bin);
+    const lip=new T.Mesh(new T.BoxGeometry(0.66*S,0.06*S,L),bas(0xd8d1c0));lip.position.set(s*(RT*0.55),binY-0.3*S,ZC);lip.rotation.z=-s*0.35;shellGrp.add(lip);});
+  const cove=new T.Mesh(new T.BoxGeometry(0.7*S,0.04,L),glow(0xfff6e0));cove.position.set(0,CY+RT*0.97,ZC);shellGrp.add(cove);
   // windows (one per row) on both walls
   const wy=0.95*S,wx=Math.sqrt(RT*RT-(wy-CY)**2)-0.02;
   for(let r=-1;r<=ROWS;r++){const z=Z0+r*PITCH+0.1;[-1,1].forEach(s=>{
-    const fr=new T.Mesh(new T.PlaneGeometry(0.32*S,0.42*S),bas(0xe9e3d6));fr.position.set(s*wx,wy,z);fr.rotation.y=s>0?-Math.PI/2:Math.PI/2;fr.rotation.x=0;cabin.add(fr);
-    const pane=new T.Mesh(new T.PlaneGeometry(0.22*S,0.32*S),glow(0xffd9a0));pane.position.set(s*(wx-0.01),wy,z);pane.rotation.y=fr.rotation.y;cabin.add(pane);});}
+    const fr=new T.Mesh(new T.PlaneGeometry(0.32*S,0.42*S),bas(0xe9e3d6));fr.position.set(s*wx,wy,z);fr.rotation.y=s>0?-Math.PI/2:Math.PI/2;fr.rotation.x=0;shellGrp.add(fr);
+    const pane=new T.Mesh(new T.PlaneGeometry(0.22*S,0.32*S),glow(0xffd9a0));pane.position.set(s*(wx-0.01),wy,z);pane.rotation.y=fr.rotation.y;shellGrp.add(pane);});}
   // seats (orange headrest covers, grey shells) — passengers face the nose (−z), towards the camera
   const shell=bas(0x3a3f4a),cushM=bas(0x2e3440),head=bas(0xff6600),arm=bas(0x23262c);
   const seatX=[0,1,2].map(k=>AIS/2+SW/2+k*SW);
@@ -6245,13 +6251,15 @@ function buildCabin(){
   const skins=[0xf2cfae,0xe8b48a,0xd8a176,0xb97f55,0x8d5a3b,0xf6d7b8],hairs=[0x2a1d14,0x5a3420,0x8a6a3a,0xc9a268,0x1c1411,0xd4d1cc,0x6b2f1a];
   const tops=[0x554596,0xc2562f,0x2f6f9e,0xb0506f,0x3f7d6e,0x6c7a4a,0xe8e2d6,0x20242a,0xe8a838],styles=['short','ponytail','long','curly','bald','short'];
   const pick=a=>a[Math.floor(Math.random()*a.length)];
+  cabin.userData.seatPl=[];cabin.userData.shellPl=[];for(let z=ZC-L/2+PITCH/2;z<ZC+L/2;z+=PITCH)cabin.userData.shellPl.push(new T.Matrix4().makeTranslation(0,0,z));
+  cabin.userData.shellGrp=shellGrp;cabin.userData.seatGrp=seatGrp;
   for(let r=0;r<ROWS;r++){const z=Z0+r*PITCH;
-    [-1,1].forEach(side=>{for(let s=0;s<3;s++){const x=side*seatX[s];cabin.add(makeSeat(x,z));
-      if(taken.has(x.toFixed(2)+'_'+z.toFixed(2))||Math.random()>0.55)continue;
+    [-1,1].forEach(side=>{cabin.userData.seatPl.push(new T.Matrix4().makeTranslation(side*(AIS/2+1.5*SW),0,z));for(let s=0;s<3;s++){const x=side*seatX[s];seatGrp.add(makeSeat(x,z));
+      if(taken.has(x.toFixed(2)+'_'+z.toFixed(2))||r<2||Math.random()>0.32)continue;      // fewer strangers (they sit behind the depth of field)
       const hs=pick(styles),def={h:2.05+Math.random()*0.35,skin:pick(skins),hair:hs==='bald'?0xcfccc6:pick(hairs),hairStyle:hs,top:{type:Math.random()<0.5?'tee':'tank',col:pick(tops)},bottom:{type:'shorts',col:pick([0x2f3e5a,0xd6c197,0x3a3a3a])},shoes:{type:'trainer',col:0xffffff},beard:hs==='short'&&Math.random()<0.4};
       const pp=makePerson(def,{lo:true});pp.pose='sit';pp.seatH=cabin.userData.seatH;animPerson(pp,1,true);
       const baked=bakePerson(pp);baked.position.set(x,0,z-0.06);baked.rotation.y=Math.PI;cabin.add(baked);}});}
-  mergeStatic(cabin);
+  mergeStatic(shellGrp);mergeStatic(seatGrp);mergeStatic(cabin,new Set([shellGrp,seatGrp]));
   cabin.add(new T.HemisphereLight(0xfff8ee,0x6a6258,0.55));
   const cdl=new T.DirectionalLight(0xfff2de,0.7);cdl.position.set(0.8,3,-4);cdl.target.position.set(0,0.6,6);cabin.add(cdl);cabin.add(cdl.target);
   cabin.userData.Z0=Z0;
@@ -6326,6 +6334,17 @@ function finTex(bounds,stbd){const [mnx,mxx,mny,mxy]=bounds,W=512,H=Math.round(5
   const draw=()=>{c.clearRect(0,0,W,H);c.save();c.fillStyle='#ffffff';c.font='900 120px Fraunces, "Arial Black", Georgia, sans-serif';c.textAlign='center';c.textBaseline='middle';
     c.translate(W*(stbd?0.34:0.66),H*0.5);c.rotate(stbd?0.66:-0.66);const mw=c.measureText('easyJet').width;c.scale(W*0.6/mw,W*0.6/mw);c.fillText('easyJet',0,0);c.restore();};
   draw();const t=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding;if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{draw();t.needsUpdate=true;});return t;}
+// a lofted airfoil surface: stations [[span x, LE z, TE z, thickness ratio, height y]] → closed wing (front = +z)
+function airfoilLoft(stations,camber,P){P=P||22;const ring=[];
+  for(let k=0;k<=P;k++){const a=Math.PI*k/P,xc=(1-Math.cos(a))/2;ring.push(xc);}     // cosine spacing LE→TE
+  const pos=[],idx=[],prof=(xc,up,t)=>{const yt=5*t*(0.2969*Math.sqrt(xc)-0.126*xc-0.3516*xc*xc+0.2843*xc**3-0.1036*xc**4),yc=camber*(xc<0.4?(0.8*xc-xc*xc)/0.16:((0.2+0.8*xc)-xc*xc)/0.36)*0.4;return yc+(up?yt:-yt);};
+  stations.forEach(([x,le,te,t,y])=>{const c=le-te;
+    for(let k=P;k>=0;k--)pos.push(x,y+prof(ring[k],true,t)*c,le-ring[k]*c);          // upper surface TE→LE
+    for(let k=1;k<=P;k++)pos.push(x,y+prof(ring[k],false,t)*c,le-ring[k]*c);});        // lower surface LE→TE
+  const n=2*P+1;for(let i=0;i<stations.length-1;i++)for(let k=0;k<n-1;k++){const a=i*n+k,b=a+n;idx.push(a,b,a+1,a+1,b,b+1);}
+  const last=(stations.length-1)*n,c0=pos.length/3;const tip=stations[stations.length-1];pos.push(tip[0]+0.02,tip[4],(tip[1]+tip[2])/2);
+  for(let k=0;k<n-1;k++)idx.push(last+k,c0,last+k+1);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;}
 let _a320Tex=null;const _a320Fin=[null,null];
 function airliner(opts){opts=opts||{};const g=new T.Group(),{L,R,noseL,tailL}=A320,z0=-L/2,z1=L/2;
   if(!_a320Tex)_a320Tex=a320Livery();
@@ -6344,9 +6363,9 @@ function airliner(opts){opts=opts||{};const g=new T.Group(),{L,R,noseL,tailL}=A3
   // ---- wings: kinked swept planform, tapered thickness, dihedral, sharklets, flap-track fairings ----
   const wz=2.4;
   const planPts=[[1.6,3.4+wz],[17.4,-4.6+wz],[17.4,-6.1+wz],[6.4,-3.6+wz],[1.6,-3.6+wz]];
-  const ws=new T.Shape();planPts.forEach((p,i)=>i?ws.lineTo(p[0],-p[1]):ws.moveTo(p[0],-p[1]));ws.closePath();
-  const wg=new T.ExtrudeGeometry(ws,{depth:1,bevelEnabled:true,bevelThickness:0.08,bevelSize:0.12,bevelSegments:3,curveSegments:4});wg.rotateX(-Math.PI/2);
-  {const p=wg.attributes.position;for(let k=0;k<p.count;k++){const x=p.getX(k),th=0.62*(1-0.7*Math.max(0,x-1.6)/15.8);p.setY(k,(p.getY(k)-0.5)*th);}wg.computeVertexNormals();}
+  // airfoil sections along the span (leading/trailing edges from the planform above; 13% thick at the root, 10% at the tip)
+  const leZ=x=>3.4+wz+(x-1.6)/15.8*(-8.0),teZ=x=>x<6.4?-3.6+wz:-3.6+wz+(x-6.4)/11.0*(-2.5);
+  const wg=airfoilLoft([0.6,1.6,3.2,4.8,6.4,8.5,11,13.5,15.6,17.4].map(x=>[x,leZ(Math.max(1.6,x)),teZ(Math.max(1.6,x)),0.13-0.03*Math.max(0,x-1.6)/15.8,0]),0.025,24);
   [1,-1].forEach(s=>{const wing=new T.Group();wing.scale.x=s;wing.position.set(0,-1.12,0);wing.rotation.z=s*0.089;g.add(wing);
     const w=new T.Mesh(wg,greyW);w.castShadow=true;wing.add(w);
     const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(1.5,0);sh.lineTo(1.35,2.4);sh.lineTo(0.85,2.4);sh.closePath();
@@ -6359,13 +6378,16 @@ function airliner(opts){opts=opts||{};const g=new T.Group(),{L,R,noseL,tailL}=A3
     const eng=new T.Group();eng.position.set(5.75,-1.42,5.4+wz*0.2);wing.add(eng);eng.rotation.z=-s*0.0;
     const nac=new T.Mesh(ng,orange);nac.castShadow=true;eng.add(nac);
     const lip=new T.Mesh(new T.TorusGeometry(1.03,0.09,10,28),metal);eng.add(lip);
-    const fan=new T.Mesh(new T.CircleGeometry(1.0,28),dark);fan.position.z=-0.25;eng.add(fan);
+    const fan=new T.Mesh(new T.CircleGeometry(1.0,28),dark);fan.position.z=-0.42;eng.add(fan);
+    {const fb=new T.Group();fb.position.z=-0.3;const bm=new T.MeshStandardMaterial({color:0x5b6068,roughness:0.35,metalness:0.85});
+     for(let k=0;k<20;k++){const b=new T.Mesh(new T.BoxGeometry(0.17,0.72,0.03),bm);const a=k/20*Math.PI*2;b.position.set(Math.sin(a)*0.58,Math.cos(a)*0.58,0);b.rotation.set(0,0,-a);b.rotateY(0.62);fb.add(b);}
+     eng.add(fb);mergeStatic(fb);}
     const sp=new T.Mesh(new T.ConeGeometry(0.28,0.55,16),metal);sp.rotation.x=Math.PI/2;sp.position.z=-0.05;eng.add(sp);
     const plug=new T.Mesh(new T.ConeGeometry(0.5,1.5,18),dark);plug.rotation.x=-Math.PI/2;plug.position.z=-5.1;eng.add(plug);
-    const py=new T.Mesh(new T.BoxGeometry(0.34,1.0,4.3),white);py.position.set(0,1.05,-2.6);py.rotation.x=0.08;eng.add(py);});
+    const pyG=new T.BoxGeometry(0.34,1.0,4.3,1,1,4);{const p=pyG.attributes.position;for(let k=0;k<p.count;k++){const z=p.getZ(k),u=(z+2.15)/4.3;p.setX(k,p.getX(k)*(0.55+0.45*Math.sin(Math.PI*Math.min(1,u*1.2))));if(p.getY(k)<0&&u>0.85)p.setY(k,p.getY(k)+0.35*(u-0.85)/0.15);}pyG.computeVertexNormals();}
+    const py=new T.Mesh(pyG,white);py.position.set(0,1.05,-2.6);py.rotation.x=0.08;eng.add(py);});
   // ---- tailplane + fin (with dorsal fillet) ----
-  const stS=new T.Shape();[[0.3,-13.2],[6.3,-16.9],[6.3,-18.3],[0.3,-17.2]].forEach((p,i)=>i?stS.lineTo(p[0],-p[1]):stS.moveTo(p[0],-p[1]));stS.closePath();
-  const stG=new T.ExtrudeGeometry(stS,{depth:0.28,bevelEnabled:true,bevelThickness:0.05,bevelSize:0.06,bevelSegments:2});stG.rotateX(-Math.PI/2);stG.translate(0,-0.14,0);
+  const stG=airfoilLoft([0,0.3,2.3,4.3,6.3].map(x=>[x,-13.2-(Math.max(0.3,x)-0.3)/6*3.7,-17.2-(Math.max(0.3,x)-0.3)/6*1.1,0.1-0.02*x/6.3,0]),0,18);
   [1,-1].forEach(s=>{const st=new T.Mesh(stG,greyW);st.scale.x=s;st.position.y=0.95;st.rotation.z=s*0.1;st.castShadow=true;g.add(st);});
   const finPts=[[-10.0,0],[-18.9,0],[-19.4,5.9],[-17.3,5.9],[-13.4,1.3]];
   const fs=new T.Shape();finPts.forEach((p,i)=>i?fs.lineTo(-p[0],p[1]):fs.moveTo(-p[0],p[1]));fs.closePath();
@@ -6459,6 +6481,7 @@ function updateWingview(){
   cam.position.set(x-hx*back+sx*side,y+up,z-hz*back+sz*side);
   cam.lookAt(x+hx*55-sx*6,y-22,z+hz*55-sz*6);
   if(wingview.userData.seaN)wingview.userData.seaN.offset.x=t*0.002;
+  introFocus.on=true;introFocus.k=0.3;introFocus.p.copy(ac.position);
 }
 
 // ===================== INTRO SHOT 3: landing on runway 02 at Jerez (OpenStreetMap layout) =====================
@@ -6520,6 +6543,7 @@ function updateLanding(){
   scene.fog.density=0.00035;ac.position.set(0,y,z);ac.rotation.order='YXZ';ac.rotation.set(-pitch,Math.PI,0);
   landing.userData.smoke.forEach((s,i)=>{const age=t-td-i*0.05;if(age<0||age>2){s.material.opacity=0;return;}s.position.set((i%2?1:-1)*2.5,0.8+age*1.5,z+age*8);s.scale.set(4+age*8,2+age*4,1);s.material.opacity=0.55*(1-age/2);});
   cam.position.set(-30,2.2,-14);cam.lookAt(ac.position.x*0.4,Math.max(2,y*0.7+1),z*0.7-4);
+  introFocus.on=true;introFocus.k=0.55;introFocus.p.copy(ac.position);
 }
 
 // ===================== FAMILY CHARACTERS =====================
@@ -6788,6 +6812,8 @@ function bindSkin(p,gl){
     else{o.material.side=/Skirt/.test(o.name)?T.DoubleSide:T.FrontSide;if(!o.material.emissiveMap&&o.material.map){o.material.emissiveMap=o.material.map;o.material.emissive.setScalar(0.05);}}
     p.root.add(m);m.updateMatrix();m.bind(new T.Skeleton(bones,invs),m.matrix.clone().multiply(Qm));made.push(m);});
   const body=made.find(m=>m.morphTargetDictionary)||made[0];
+  // distance detail: the full body and the hair cards up close, the decimated body (painted hair) further away
+  p.lodHi=made.filter(m=>m.name==='Body'||m.name==='Hair');p.lodLo=made.filter(m=>m.name==='BodyLOD');p.lodLo.forEach(m=>m.visible=false);p.lodNear=true;
   p.skin=body;p.morph=body.morphTargetDictionary?{blink:body.morphTargetDictionary.blink,smile:body.morphTargetDictionary.smile}:null;p.smileV=0;
   // hide the hand-built figure; rebuild hats, glasses and earrings on the new head
   p.oldMeshes.forEach(m=>m.visible=false);p.face.visible=false;p.eyes=[];
@@ -6803,8 +6829,11 @@ function placePerson(p,x,z,yaw,y){p.root.position.set(x,y||0,z);if(yaw!=null)p.r
 
 // ---- procedural animation ----
 const _TAU=Math.PI*2;
+const _lodV=new T.Vector3();
 function animPerson(p,dt,snapNow){
   const j=p.j;p.t+=dt;const t=p.t;
+  if(p.lodLo&&p.lodLo.length){p.root.getWorldPosition(_lodV);const d=cam.position.distanceTo(_lodV),near=p.lodNear?d<19:d<16;
+    if(near!==p.lodNear){p.lodNear=near;p.lodHi.forEach(m=>m.visible=near);p.lodLo.forEach(m=>m.visible=!near);}}
   const rp=p.root.position,ddx=rp.x-p.lx,ddz=rp.z-p.lz;p.lx=rp.x;p.lz=rp.z;
   let inst=dt>0?Math.hypot(ddx,ddz)/dt:0;if(inst>30)inst=0;
   p.spd+=(inst-p.spd)*Math.min(1,dt*8);
@@ -7093,6 +7122,7 @@ function updateCabin(){
   // slow dolly down the aisle from a front 3/4 angle, gentle float
   cam.position.set(0.5-0.7*ease, 2.3+0.04*Math.sin(t*0.6), -3.4+1.0*ease);
   cam.lookAt(-0.1,1.1,7);
+  introFocus.on=true;introFocus.k=0.9;introFocus.p.set(0.2,1.45,(cabin.userData.Z0||1)+0.4);
 }
 // boxes the follow camera must stay out of (villa + outbuildings)
 const CAM_BLOCKERS=[[-10.7,0,16.5,10.7,9.1,27.5],[-14.4,0,4.8,-10.6,3.3,8.3],[26.8,0,-15.2,33.2,3.4,-10.8]];
@@ -7724,7 +7754,7 @@ function updateFX(dt){for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt;cons
   else{f.v.y-=9.8*dt;f.o.position.addScaledVector(f.v,dt);f.o.material.opacity=0.9*(1-u);}}}
 
 // ---- script runner ----
-let scriptCam=null,lastScriptCam=null,camBlend=0;const camFollow=new T.Vector3(),_camLook=new T.Vector3(),_lookF=new T.Vector3();
+let scriptCam=null,lastScriptCam=null,camBlend=0;const introFocus={on:false,p:new T.Vector3(),k:0.8};const camFollow=new T.Vector3(),_camLook=new T.Vector3(),_lookF=new T.Vector3();
 function runScript(steps){playerAnim={type:'script',steps,i:0,t:0,init:false};}
 const kidOk=()=>kid&&!todsAsleep&&kid.minder==='player'&&kid.p.root.visible;
 function kidHold(h){if(kidOk())kid.hold=h;}

@@ -404,7 +404,16 @@ def export(name, objs, J, info, path):
         md = ob.modifiers.new('Armature', 'ARMATURE'); md.object = ao; ob.parent = ao
         return ob
     b = objs['body']
-    mesh_obj('Body', b['V'], b['F'], W=b['W'], uv={'FT': b['FT'], 'UV': b['UV']}, img=b['img'], shapes=b['shape'], rough=0.62)
+    body = mesh_obj('Body', b['V'], b['F'], W=b['W'], uv={'FT': b['FT'], 'UV': b['UV']}, img=b['img'], shapes=b['shape'], rough=0.62)
+    # a light copy for distance (no morphs, no hair cards needed: the painted scalp carries the hair): collapse-decimated
+    lod = body.copy(); lod.data = body.data.copy(); lod.name = 'BodyLOD'; lod.data.name = 'BodyLOD'; sc.collection.objects.link(lod)
+    if lod.data.shape_keys: lod.shape_key_clear()
+    for md in list(lod.modifiers): lod.modifiers.remove(md)
+    dec = lod.modifiers.new('Dec', 'DECIMATE'); dec.decimate_type = 'COLLAPSE'; dec.ratio = 0.22; dec.use_collapse_triangulate = True
+    bpy.context.view_layer.objects.active = lod
+    with bpy.context.temp_override(object=lod, active_object=lod, selected_objects=[lod]):
+        bpy.ops.object.modifier_apply(modifier='Dec')
+    am = lod.modifiers.new('Armature', 'ARMATURE'); am.object = ao; lod.parent = ao
     h = objs['hair']
     if len(h['V']): mesh_obj('Hair', h['V'], h['F'], W=h['W'], uv={'UVv': h['UV']}, img=h['img'], normals=h['N'], rough=0.62)
     if 'skirt' in objs:

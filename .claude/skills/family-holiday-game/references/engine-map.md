@@ -151,6 +151,9 @@ Replace or delete these with the features they belong to.
   - **Outfits and looks** live in `art/people/people_spec.py` (mirroring `FAMILY`): gender, age in years, muscle,
     weight, height, colours, hair style (`short|ponytail|long|curly|bald|tuft`), `top/bottom/shoes`, socks,
     moustache, cheeks, dress hem. Change it there and re-run `art/people/build.sh <id>`; keep `FAMILY` in step.
+  - **Distance detail:** each glb also carries `BodyLOD` (the body collapse-decimated to ~22%, no morphs). `animPerson`
+    shows `Body`+`Hair` within ~16–19 units of the camera (with hysteresis) and only `BodyLOD` beyond; the painted scalp
+    carries the hair at that range (37k → 6k triangles a person).
   - The hand-built figure is still what crowds (`lo`) use and what any new person gets until it has a glb.
 - **Props in hands:** `PROP_BUILD` holds builders (`cone`, `paddle`, `spatula`, `jug`, `bottle`, `spade`).
   `setProp(p,name,left)` attaches and shows one, and `setProp(p,null)` hides it. Add new ones (bauble, snowball,
@@ -223,6 +226,12 @@ Replace or delete these with the features they belong to.
   - **City (`buildGeoSev`):** walls carry raw (along-wall, height) UVs and `sevFacadeMat()` picks bays from a 2×2 atlas
     (`sevAtlas`: shutters + iron balcony, glazed cierro + geraniums, panelled door, window behind a reja) on vertex-tinted
     whites and ochres; roofs carry uv (−1,−1); windows light at night with `houseNight`.
+- **The intro's kit:** `loadCabinModels()` (at start-up, so it is ready before the intro) instances `CabinShell` (one 0.76 m
+  row section: sidewalls with window reveals and blinds, bins, service strip, LED coves, carpet, floor-path lights) down
+  the cabin and `CabinSeats` (a triple unit) at every row; the hand-built cabin stays as the fallback. The airliner's
+  wings and tailplane are `airfoilLoft()` sections (cambered, 13%→10% thick) and its engines have fan blades.
+  `introFocus` gives each intro shot its depth of field (cabin: the family's row, strong; wing view and landing: the
+  aircraft, gentle).
 - **`buildTerminal()`:** Jerez arrivals hall and kerb. `terminal.userData.car` leads to `getincar`.
 - **The intro:** `buildCabin()` (a 3D cabin with the family), `airliner()` (an easyJet A320neo), `buildWingview()`
   (a flyover of the real coast from `GEO_F`) and `buildLanding()` (runway 02 at Jerez from `GEO_X`).
