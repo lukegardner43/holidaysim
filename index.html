@@ -4226,7 +4226,7 @@ FolBatch.prototype.bush=function(cx,cy,cz,rx,ry,rz,n,tile,size,sway,R){R=R||Math
     const nl=Math.hypot(a,b+0.35,c)||1,t=0.78+R()*0.32,k=size*(0.75+R()*0.5);
     this.card(cx+a*rx,cy+b*ry,cz+c*rz,k,k,tile,R()*6.28,R()*6.28,R()*6.28,a/nl,(b+0.35)/nl,c/nl,sway*(0.5+b*0.5),sway*(0.6+b*0.5),[t,t*(0.96+R()*0.08),t]);}};
 // upright grass tuft: a few crossed cards from one base
-FolBatch.prototype.tuft=function(x,z,h,R){R=R||Math.random;const n=3,t=0.8+R()*0.3;for(let k=0;k<n;k++)this.card(x,0.02,z,h*1.1,h,FOL.grass,(R()-0.5)*0.25,k*Math.PI/n+R(),0,0,1,0,0,1.2,[t,t,t*0.95],true);};
+FolBatch.prototype.tuft=function(x,z,h,R,tint){R=R||Math.random;tint=tint||[1,1,0.95];const n=3,t=0.8+R()*0.3;for(let k=0;k<n;k++)this.card(x,0.02,z,h*1.1,h,FOL.grass,(R()-0.5)*0.25,k*Math.PI/n+R(),0,0,1,0,0,1.2,[t*tint[0],t*tint[1],t*tint[2]],true);};
 FolBatch.prototype.mesh=function(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(this.N,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(this.U,2));g.setAttribute('color',new T.Float32BufferAttribute(this.C,3));g.setAttribute('aSway',new T.Float32BufferAttribute(this.S,1));g.setIndex(this.I);
   g.computeBoundingSphere();const m=new T.Mesh(g,foliageMat);m.castShadow=true;m.receiveShadow=true;return m;};
@@ -4243,6 +4243,20 @@ function lobeCanopy(seed){const parts=[],L=[[0,0.15,0,0.62],[0.55,0,0.1,0.48],[-
   L.forEach((l,i)=>{const g=new T.IcosahedronGeometry(1,1).toNonIndexed();g.scale(l[3],l[3]*0.55,l[3]);g.translate(l[0],l[1],l[2]);parts.push(g);});
   let n=0;parts.forEach(g=>n+=g.attributes.position.count);const P=new Float32Array(n*3);let o=0;parts.forEach(g=>{P.set(g.attributes.position.array,o);o+=g.attributes.position.array.length;});
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));return organic(g,0.12,seed);}
+const GLSL_NOISE='float gHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+
+  'float gNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gHash(i),gHash(i+vec2(1.0,0.0)),f.x),mix(gHash(i+vec2(0.0,1.0)),gHash(i+vec2(1.0,1.0)),f.x),f.y);}\n';
+const _gwV=sh=>{sh.vertexShader='varying vec3 vGw;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGw=(modelMatrix*vec4(transformed,1.0)).xyz;');};
+// lawn: patchy colour so it isn't one flat green, and an irregular fade into the scrub at its far edges
+function lawnPatch(m){m.onBeforeCompile=sh=>{_gwV(sh);sh.fragmentShader='varying vec3 vGw;\n'+GLSL_NOISE+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+
+  '{float n1=gNoise(vGw.xz*0.045)*0.65+gNoise(vGw.xz*0.17)*0.35;diffuseColor.rgb*=mix(vec3(0.9,0.95,0.8),vec3(1.07,1.04,0.97),n1);\n'+
+  'float e=max(abs(vGw.x)-54.0,vGw.z-46.0)+(gNoise(vGw.xz*0.22)-0.5)*7.0+(gNoise(vGw.xz*1.3)-0.5)*1.6;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.56,0.5,0.34),smoothstep(-0.4,0.8,e));}');};
+  m.customProgramCacheKey=()=>'lawn';m.needsUpdate=true;}
+// beach: damper towards the sea and a wavy, glossy wet line that runs up and back with the swash
+function beachPatch(m){m.onBeforeCompile=sh=>{sh.uniforms.uT=waterT;_gwV(sh);sh.fragmentShader='uniform float uT;\nvarying vec3 vGw;\n'+GLSL_NOISE+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+
+  'float bWl=-42.6+0.9*sin(uT*0.55+vGw.x*0.05)+0.45*sin(uT*1.25+vGw.x*0.17)+(gNoise(vGw.xz*0.6)-0.5)*0.7;\n'+
+  'float bWet=smoothstep(bWl+0.6,bWl-0.5,vGw.z);float bDamp=smoothstep(-36.5,-41.5,vGw.z+(gNoise(vGw.xz*0.3)-0.5)*2.0)*0.6;\n'+
+  'diffuseColor.rgb*=mix(vec3(1.0),vec3(0.5,0.43,0.34),max(bWet,bDamp));').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.38,bWet);');};
+  m.customProgramCacheKey=()=>'beach';m.needsUpdate=true;}
 const canopyMat=(()=>{const m=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:0.95});
   m.onBeforeCompile=sh=>{sh.uniforms.uT=waterT;sh.uniforms.leafMap={value:foliageT};
     sh.vertexShader='uniform float uT;\nvarying vec3 vCw;\nvarying vec3 vCn;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+
@@ -5218,7 +5232,7 @@ function buildVillaWorld(){
     const h=new T.Path();h.moveTo(-8,-8.25);h.lineTo(-8,-1.75);h.lineTo(8,-1.75);h.lineTo(8,-8.25);h.closePath();sh.holes.push(h);
     const g=new T.ShapeGeometry(sh);g.rotateX(-Math.PI/2);return g;};
   const lt=rep(grassT,0.217,0.219);
-  const lawn=new T.Mesh(holed(-60,60,-12,52),new T.MeshStandardMaterial({map:lt,bumpMap:lt,bumpScale:0.04,roughness:0.9}));lawn.position.y=0.02;lawn.receiveShadow=true;world.add(lawn);
+  const lawn=new T.Mesh(holed(-60,60,-12,52),new T.MeshStandardMaterial({map:lt,bumpMap:lt,bumpScale:0.04,roughness:0.9}));lawn.position.y=0.02;lawn.receiveShadow=true;world.add(lawn);lawnPatch(lawn.material);
   // ---- promenade (tiled) + low wall + La Barrosa-style navy lamps ----
   const pt=rep(tileT,27,1);
   const prom=new T.Mesh(new T.PlaneGeometry(220,8),new T.MeshStandardMaterial({map:pt,bumpMap:pt,bumpScale:0.03,roughness:0.85}));prom.rotation.x=-Math.PI/2;prom.position.set(0,0.03,-15);prom.receiveShadow=true;world.add(prom);
@@ -5243,9 +5257,9 @@ function buildVillaWorld(){
   world.userData.lampLights=lampLights;
   // ---- golden beach + wet sand + foam ----
   const bt=rep(sandT,210,4.5);
-  const beach=new T.Mesh(new T.PlaneGeometry(1400,30),new T.MeshStandardMaterial({map:bt,bumpMap:bt,bumpScale:0.06,roughness:0.95}));beach.rotation.x=-Math.PI/2;beach.position.set(0,0.025,-32);beach.receiveShadow=true;world.add(beach);
+  const beach=new T.Mesh(new T.PlaneGeometry(1400,30),new T.MeshStandardMaterial({map:bt,bumpMap:bt,bumpScale:0.06,roughness:0.95}));beach.rotation.x=-Math.PI/2;beach.position.set(0,0.025,-32);beach.receiveShadow=true;world.add(beach);beachPatch(beach.material);
   const wt=rep(sandT,210,1.2);
-  const wet=new T.Mesh(new T.PlaneGeometry(1400,8),new T.MeshStandardMaterial({map:wt,color:0xb59d72,bumpMap:wt,bumpScale:0.02,roughness:0.55,metalness:0.08}));wet.rotation.x=-Math.PI/2;wet.position.set(0,0.035,-43);wet.receiveShadow=true;world.add(wet);
+  const wet=new T.Mesh(new T.PlaneGeometry(1400,8),new T.MeshStandardMaterial({map:wt,color:0xb59d72,bumpMap:wt,bumpScale:0.02,roughness:0.55,metalness:0.08}));wet.rotation.x=-Math.PI/2;wet.position.set(0,0.035,-43);wet.receiveShadow=true;wet.visible=false;world.add(wet);   // the beach shader draws the wet sand now
   const foam=new T.Mesh(new T.PlaneGeometry(1400,2.6),new T.MeshStandardMaterial({color:0xffffff,roughness:0.6,transparent:true,opacity:0.85}));foam.rotation.x=-Math.PI/2;foam.position.set(0,0.05,-45.6);world.add(foam);
   // shore breaking wave crests (animated in update loop)
   const waveCrests=[];
@@ -5474,6 +5488,8 @@ function buildVillaWorld(){
      const soil=new T.Mesh(new T.CircleGeometry(0.36,16),mat(0x4a3526));soil.rotation.x=-Math.PI/2;soil.position.set(x,0.57,z);world.add(soil);
      FB.bush(x,0.88,z,0.5,0.32,0.5,55,FOL.geranium,0.34,0.5,R);solids.push({x,z,rx:0.45,rz:0.45});};
    [[-11.2,15.2],[-11.2,10.4],[15.6,15.6],[22.4,15.6],[12.2,10.6]].forEach(q=>pot(q[0],q[1]));
+   // marram grass in loose clumps along the back of the beach
+   for(let i=0;i<150;i++){const x=-90+R()*180,z=-20.6-R()*3.2;if(Math.abs(x+8)<6&&z<-22)continue;const k=1+Math.floor(R()*3);for(let j=0;j<k;j++)FB.tuft(x+(R()-0.5)*0.9,z+(R()-0.5)*0.6,0.55+R()*0.5,R,[1.35,1.18,0.72]);}
    world.userData.folR=R;}
 
   // ===== tall palm cluster (like the brochure) =====

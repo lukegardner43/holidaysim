@@ -306,6 +306,9 @@ Hand-built meshes stay as the fallback; detailed models are modelled in Forma an
 - **Tree canopies (`organic`, `lobeCanopy`, `canopyMat`):** instanced neighbourhood and forest trees get noise-pushed
   silhouettes and vertex-colour shading (dark undersides) at no triangle cost, a world-projected leaf texture and a
   gentle sway; near-pass umbrella crowns use six lobes. Palm fronds sway via `frondSway`.
+- **Ground (`lawnPatch`, `beachPatch`, `GLSL_NOISE`):** world-space value noise gives the lawn patchy colour and an
+  irregular fade into the scrub at its far edges; the beach darkens and warms towards the sea and a wavy, glossier swash
+  line runs up and back with time (the old flat wet-sand plane is hidden). Dune grass: pale `FolBatch.tuft()` clumps.
 - **Generated models:** `art/tools/gen_villafront.py` writes `VillaFront.forma` from the villa layout numbers
   (game units ÷ 1.31; game −z = Forma +y). Re-run it if the villa massing moves.
 - **Pill:** `#assetPill` shows "Loading 3D details d/n" while models stream in; hidden on the title and intro.
