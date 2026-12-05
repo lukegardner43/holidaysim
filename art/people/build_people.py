@@ -300,8 +300,8 @@ def person(name, spec, base, skel, mhw):
     # hair cards over everything (their own mesh: alpha-textured strands)
     _, hdist, _, Ey_, k_ = hair_field(spec, E, top_y)
     scalp_f = [i for i in body_f if min((W[v, jidx['head']] + W[v, jidx['neck']]) for v in F[i]) > 0.6]
-    HV, HN, HUV, HF, HW = hair.grow(spec, Vb, F, scalp_f, hdist, Hc, top_y, Ey_, k_, jidx, J, extra)
-    objs_hair = dict(V=HV, N=HN, UV=HUV, F=HF, W=HW, img=hair.strand_texture(spec['hair'], curly=st == 'curly'))
+    HV, HN, HUV, HF, HW, HR = hair.grow(spec, Vb, F, scalp_f, hdist, Hc, top_y, Ey_, k_, jidx, J, extra)
+    objs_hair = dict(V=HV, N=HN, UV=HUV, F=HF, W=HW, R=HR, img=hair.strand_texture(spec['hair'], curly=st == 'curly'))
     BV = np.concatenate(PV); BW = np.concatenate(PW); BUV = np.concatenate(PUV)
     shapes = {k: np.r_[d, np.zeros((len(BV) - len(d), 3))] for k, d in expr.items()}
     objs = {'body': dict(V=BV, F=PF, FT=PFT, UV=BUV, W=BW, img=img, shape=shapes), 'hair': objs_hair}
@@ -351,7 +351,7 @@ def export(name, objs, J, info, path):
         if p and p in used: arm.edit_bones[j].parent = arm.edit_bones[p]
     bpy.ops.object.mode_set(mode='OBJECT')
     jidx = {j: i for i, j in enumerate(mh.GAME_JOINTS)}
-    def mesh_obj(oname, V, Fs, W=None, uv=None, img=None, colors=None, shapes=None, joint=None, rough=0.6, normals=None):
+    def mesh_obj(oname, V, Fs, W=None, uv=None, img=None, colors=None, shapes=None, joint=None, rough=0.6, normals=None, share=None):
         me = bpy.data.meshes.new(oname); vids = sorted({v for f in Fs for v in f}) if uv is not None and 'FT' in uv else None
         if vids is not None:
             remap = {v: k for k, v in enumerate(vids)}; Vb = to_b(V[vids]); faces = [[remap[v] for v in f] for f in Fs]
@@ -361,8 +361,9 @@ def export(name, objs, J, info, path):
         for p in me.polygons: p.use_smooth = True
         if normals is not None: me.normals_split_custom_set_from_vertices([tuple(float(c) for c in n) for n in to_b(normals[vids])])
         ob = bpy.data.objects.new(oname, me); sc.collection.objects.link(ob)
-        mat = bpy.data.materials.new(oname + '_mat'); mat.use_nodes = True; bsdf = mat.node_tree.nodes['Principled BSDF']
-        bsdf.inputs['Roughness'].default_value = rough; mat.use_backface_culling = oname not in ('Skirt', 'Hair')
+        if share is not None: img = None; colors = None                        # reuse another mesh's material (one texture in the file)
+        mat = share.data.materials[0] if share is not None else bpy.data.materials.new(oname + '_mat'); mat.use_nodes = True; bsdf = mat.node_tree.nodes['Principled BSDF']
+        bsdf.inputs['Roughness'].default_value = rough; mat.use_backface_culling = oname not in ('Skirt', 'Hair', 'HairLOD')
         if uv is not None:
             ul = me.uv_layers.new(name='UVMap')
             if 'FT' in uv:
@@ -405,17 +406,23 @@ def export(name, objs, J, info, path):
         return ob
     b = objs['body']
     body = mesh_obj('Body', b['V'], b['F'], W=b['W'], uv={'FT': b['FT'], 'UV': b['UV']}, img=b['img'], shapes=b['shape'], rough=0.62)
-    # a light copy for distance (no morphs, no hair cards needed: the painted scalp carries the hair): collapse-decimated
-    lod = body.copy(); lod.data = body.data.copy(); lod.name = 'BodyLOD'; lod.data.name = 'BodyLOD'; sc.collection.objects.link(lod)
-    if lod.data.shape_keys: lod.shape_key_clear()
-    for md in list(lod.modifiers): lod.modifiers.remove(md)
-    dec = lod.modifiers.new('Dec', 'DECIMATE'); dec.decimate_type = 'COLLAPSE'; dec.ratio = 0.22; dec.use_collapse_triangulate = True
-    bpy.context.view_layer.objects.active = lod
-    with bpy.context.temp_override(object=lod, active_object=lod, selected_objects=[lod]):
-        bpy.ops.object.modifier_apply(modifier='Dec')
-    am = lod.modifiers.new('Armature', 'ARMATURE'); am.object = ao; lod.parent = ao
+    # lighter copies without morphs, collapse-decimated: BodyMid (~12k tris, with the light hair cards) for the usual
+    # game camera, BodyLOD (~6k, the painted scalp carries the hair) for distance
+    def decimated(name, ratio):
+        lod = body.copy(); lod.data = body.data.copy(); lod.name = name; lod.data.name = name; sc.collection.objects.link(lod)
+        if lod.data.shape_keys: lod.shape_key_clear()
+        for md in list(lod.modifiers): lod.modifiers.remove(md)
+        dec = lod.modifiers.new('Dec', 'DECIMATE'); dec.decimate_type = 'COLLAPSE'; dec.ratio = ratio; dec.use_collapse_triangulate = True
+        bpy.context.view_layer.objects.active = lod
+        with bpy.context.temp_override(object=lod, active_object=lod, selected_objects=[lod]):
+            bpy.ops.object.modifier_apply(modifier='Dec')
+        am = lod.modifiers.new('Armature', 'ARMATURE'); am.object = ao; lod.parent = ao
+    decimated('BodyMid', 0.44); decimated('BodyLOD', 0.22)
     h = objs['hair']
-    if len(h['V']): mesh_obj('Hair', h['V'], h['F'], W=h['W'], uv={'UVv': h['UV']}, img=h['img'], normals=h['N'], rough=0.62)
+    if len(h['V']):
+        hob = mesh_obj('Hair', h['V'], h['F'], W=h['W'], uv={'UVv': h['UV']}, img=h['img'], normals=h['N'], rough=0.62)
+        LV, LN, LUV, LF, LW = hair.lod(h['V'], h['N'], h['UV'], h['W'], h['R'])
+        if len(LV): mesh_obj('HairLOD', LV, LF, W=LW, uv={'UVv': LUV}, normals=LN, share=hob)
     if 'skirt' in objs:
         s = objs['skirt']; mesh_obj('Skirt', s['V'], s['F'], uv={'UVv': s['UVv']}, img=s['img'], joint='skirt', rough=0.8)
     ao['villa'] = json.dumps(info)

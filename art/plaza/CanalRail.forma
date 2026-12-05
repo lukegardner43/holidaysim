@@ -1,5 +1,5 @@
 # Plaza de España canal balustrade, one 1.83 m section: blue-tiled pedestal, white ceramic balusters, tiled rails.
-# package: --collision none
+# package: --lods 0.45 --min-lod-tris 100 --collision none
 # Section is centred on the origin along x (pedestal at x=-0.915, the next section supplies the other). Metres, Z-up.
 def white(x) = x | mat("ceramic_white", color=(0.88, 0.86, 0.8), roughness=0.3)
 def blue(x) = x | mat("ceramic_blue", color=(0.02, 0.09, 0.36), roughness=0.3)

@@ -70,14 +70,14 @@ class Envelope:
 
 # ------------------------------------------------------------------ cards
 class Cards:
-    def __init__(self): self.V, self.N, self.UV, self.F, self.J = [], [], [], [], []
+    def __init__(self): self.V, self.N, self.UV, self.F, self.J, self.R = [], [], [], [], [], []
     def ribbon(self, pts, nrm, width, col, joint, taper=0.55, flip=False):
         """a strip along pts (≥2) lying across the surface normals nrm; one texture column, root at v=1."""
         P = np.asarray(pts, float); Nn = np.asarray(nrm, float); n = len(P)
         if n < 2: return
         T = np.gradient(P, axis=0); T /= np.maximum(np.linalg.norm(T, axis=1), 1e-9)[:, None]
         B = np.cross(Nn, T); B /= np.maximum(np.linalg.norm(B, axis=1), 1e-9)[:, None]
-        o = len(self.V); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; L = L / max(L[-1], 1e-9)
+        o = len(self.V); self.R.append((o, n)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; L = L / max(L[-1], 1e-9)
         for i in range(n):
             w = width * (1 - taper * L[i] ** 1.5) * 0.5
             for s in (-1, 1):
@@ -189,4 +189,21 @@ def grow(spec, Vs, F, scalp_f, dist, centre, top_y, Ey, k, jidx, J, extra=None, 
     for i, j in enumerate(C.J):
         if isinstance(j, tuple): Wt[i, jidx['head']] = 1 - j[1]; Wt[i, jidx['spine']] = j[1]
         else: Wt[i, j] = 1
-    return np.array(C.V), np.array(C.N), np.array(C.UV), C.F, Wt
+    return np.array(C.V), np.array(C.N), np.array(C.UV), C.F, Wt, C.R
+
+def lod(V, N, UV, W, R, keep=3, widen=1.75, step=2):
+    """a light set of cards for the middle distance: every `keep`-th ribbon, `widen`ed, with every `step`-th point
+    along it (always the tip). Same texture and weights; returns V, N, UV, faces, W like grow()."""
+    oV, oN, oUV, oW, oF = [], [], [], [], []
+    for r, (o, n) in enumerate(R):
+        if r % keep: continue
+        ids = list(range(0, n, step)); ids = ids if ids[-1] == n - 1 else ids + [n - 1]
+        if len(ids) < 2: continue
+        b = len(oV)
+        for i in ids:
+            a0, a1 = o + 2 * i, o + 2 * i + 1; m = (V[a0] + V[a1]) / 2; h = (V[a1] - V[a0]) / 2 * widen
+            for a, sg in ((a0, -1), (a1, 1)):
+                oV.append(m + h * sg); oN.append(N[a]); oUV.append(UV[a]); oW.append(W[a])
+        for i in range(len(ids) - 1):
+            q = b + 2 * i; oF.append([q, q + 2, q + 3, q + 1])
+    return np.array(oV), np.array(oN), np.array(oUV), oF, np.array(oW)

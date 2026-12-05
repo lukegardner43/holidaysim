@@ -122,8 +122,9 @@ function init(){
   if(Q.cascade&&!/[?&]nocascade\b/.test(location.search)&&installCascades()){sun.shadow.normalBias=0.02;
     sunFar=new T.DirectionalLight(0xffffff,0);sunFar.castShadow=true;sunFar.shadow.mapSize.set(Q.shadow,Q.shadow);
     sunFar.shadow.camera.near=1;sunFar.shadow.camera.far=320;sunFar.shadow.bias=-0.0006;sunFar.shadow.normalBias=0.09;
-    sunFar.shadow.camera.layers.set(1);sunFar.shadow.autoUpdate=false;
+    sunFar.shadow.camera.layers.set(1);sunFar.shadow.autoUpdate=false;sun.shadow.camera.layers.set(2);
     scene.add(sunFar);scene.add(sunFar.target);}
+  else{sun.shadow.camera.layers.set(2);if(QUALITY!=='low')sun.shadow.camera.layers.enable(1);}   // one map (proxies live on layers 1–2 only); Low: the near casters only
 
   buildVillaWorld();upgradeWater();
   buildPlaza();
@@ -142,7 +143,7 @@ function init(){
   const td=$('tods');FAMILY_ORDER.forEach(id=>{const sp=document.createElement('span');sp.className='tod';sp.textContent=FAMILY[id].emoji;sp.title=FAMILY[id].name;sp.dataset.id=id;td.appendChild(sp);});
   buildPicker();
   linearizeScene();
-  postGlassFix();farCasters(scene);
+  postGlassFix();scene.traverse(o=>{if(o.isInstancedMesh&&!o.frustumCulled&&o!==undefined&&o.count>0&&!o.userData.noFit)fitInstBounds(o);});farCasters(scene);nearCasters(scene);
   applyTime();refreshEnv(true);
   warmUp();
   loadCabinModels();loadVillaModels();setTimeout(loadPlazaModels,8000);     // the Seville models stream in behind the villa's
@@ -181,15 +182,25 @@ function radialTex(w,h,blobs,rgb){const A=new Float32Array(w*h);
   const d=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++){d[i*4]=rgb[0];d[i*4+1]=rgb[1];d[i*4+2]=rgb[2];d[i*4+3]=Math.round(A[i]*255);}
   const t=new T.DataTexture(d,w,h,T.RGBAFormat);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;}
 function _speck(c,s,n,amp,dot){for(let i=0;i<n;i++){const a=(Math.random()*amp)/255;c.fillStyle=Math.random()>0.5?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';c.fillRect(Math.random()*s,Math.random()*s,dot,dot);}}
+// texture memory on lighter tiers: redraw an image at most max pixels on its long side (same layout, fewer texels)
+function capTexture(t,max){const im=t&&t.image;if(!im||!im.width||Math.max(im.width,im.height)<=max)return;const k=max/Math.max(im.width,im.height),cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);t.image=cv;t.needsUpdate=true;}
 function mkTex(draw,rx,ry){const s=256,cv=document.createElement('canvas');cv.width=cv.height=s;const c=cv.getContext('2d');draw(c,s);const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t;}
 // plain standard materials (no texture maps) merge across colours: the colour moves into vertex colours, and
 // roughness/metalness snap to 0.05 steps, so a whole scene of single-colour boxes costs a handful of draw calls
 const plainMat=m=>m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial&&!m.map&&!m.bumpMap&&!m.normalMap&&!m.emissiveMap&&!m.alphaMap&&!m.aoMap&&!m.roughnessMap&&!m.metalnessMap&&!m.vertexColors&&m.onBeforeCompile===T.Material.prototype.onBeforeCompile&&m.opacity===1&&(!m.emissive||m.emissive.getHex()===0);
 const q05=v=>Math.round(v*20)/20;
-const foldSig=m=>['fold',q05(m.roughness),q05(m.metalness),m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.side,m.flatShading,m.envMapIntensity,m.fog,m.depthWrite,m.polygonOffset].join('|');
+const foldSig=m=>['fold',m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.side,m.flatShading,m.envMapIntensity,m.fog,m.depthWrite,m.polygonOffset].join('|');
 const _foldMats={};let _linDone=false;
+// folded plain materials carry roughness and metalness per vertex (attribute rm), so every plain finish shares one draw call
+function rmMat(m){m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec2 rm;\nvarying vec2 vRM;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRM=rm;');
+    sh.fragmentShader='varying vec2 vRM;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*vRM.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=metalness*vRM.y;');};
+  m.customProgramCacheKey=()=>'foldRM';return m;}
 // merge static opaque meshes that share a material into one draw call each (keeps world transforms, geometry groups, mirrored parts)
-const matSig=m=>[m.type,m.color&&m.color.getHexString(),m.roughness,m.metalness,m.map&&m.map.uuid,m.bumpMap&&m.bumpMap.uuid,m.bumpScale,m.normalMap&&m.normalMap.uuid,m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.emissiveMap&&m.emissiveMap.uuid,m.side,m.flatShading,m.clearcoat,m.envMapIntensity,m.alphaTest,m.fog,m.depthWrite,m.polygonOffset].join('|');
+// textures compare by image + sampling (clones of one canvas with the same repeat merge), materials by shader hook too
+const _imgIds=new WeakMap();let _imgN=0;const imgId=im=>{if(!im||typeof im!=='object')return 'x';if(!_imgIds.has(im))_imgIds.set(im,++_imgN);return _imgIds.get(im);};
+const texSig=t=>t?[imgId(t.image),t.repeat.x,t.repeat.y,t.offset.x,t.offset.y,t.rotation,t.wrapS,t.wrapT,t.encoding,t.flipY,t.magFilter,t.minFilter,t.anisotropy].join(','):'';
+const matSig=m=>[m.type,m.customProgramCacheKey(),m.color&&m.color.getHexString(),m.roughness,m.metalness,texSig(m.map),texSig(m.bumpMap),m.bumpScale,texSig(m.normalMap),m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,texSig(m.emissiveMap),m.side,m.flatShading,m.clearcoat,m.envMapIntensity,m.alphaTest,m.fog,m.depthWrite,m.polygonOffset].join('|');
 function mergeStatic(root,skip){
   root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(root.matrixWorld).invert();
   const buckets=new Map(),victims=[];
@@ -202,24 +213,40 @@ function mergeStatic(root,skip){
       if(!buckets.has(key))buckets.set(key,{mat,fold,cast:o.castShadow,recv:o.receiveShadow,parts:[]});
       // vertex colours are stored so that linearizeScene()'s pow(2.2) lands exactly on the material's linear colour
       let col=null;if(fold){col=mat.color.clone();if(!_linDone){if(!_matLin.has(mat))col.convertSRGBToLinear();col.r=Math.pow(col.r,1/2.2);col.g=Math.pow(col.g,1/2.2);col.b=Math.pow(col.b,1/2.2);}}
-      buckets.get(key).parts.push({g:ng,m4,col,start:gr.start,count:Math.min(gr.count,ng.attributes.position.count-gr.start)});});
+      buckets.get(key).parts.push({g:ng,m4,col,rm:[mat.roughness,mat.metalness],start:gr.start,count:Math.min(gr.count,ng.attributes.position.count-gr.start)});});
     victims.push(o);});
   const v=new T.Vector3(),nm=new T.Matrix3();
   buckets.forEach((b,k)=>{b.key2=k;let n=0;b.parts.forEach(q=>n+=q.count-q.count%3);
-    const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),C=b.fold?new Float32Array(n*3):null;let o=0;
+    const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),C=b.fold?new Float32Array(n*3):null,RM=b.fold?new Float32Array(n*2):null;let o=0;
     b.parts.forEach(q=>{nm.getNormalMatrix(q.m4);const flip=q.m4.determinant()<0,pa=q.g.attributes.position,na=q.g.attributes.normal,ua=q.g.attributes.uv;
       for(let t=q.start;t+2<q.start+q.count;t+=3){const ord=flip?[0,2,1]:[0,1,2];for(const k of ord){const i=t+k;
         v.fromBufferAttribute(pa,i).applyMatrix4(q.m4);P[o*3]=v.x;P[o*3+1]=v.y;P[o*3+2]=v.z;
         v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();N[o*3]=v.x;N[o*3+1]=v.y;N[o*3+2]=v.z;
-        if(ua){U[o*2]=ua.getX(i);U[o*2+1]=ua.getY(i);}if(C){C[o*3]=q.col.r;C[o*3+1]=q.col.g;C[o*3+2]=q.col.b;}o++;}}});
+        if(ua){U[o*2]=ua.getX(i);U[o*2+1]=ua.getY(i);}if(C){C[o*3]=q.col.r;C[o*3+1]=q.col.g;C[o*3+2]=q.col.b;RM[o*2]=q.rm[0];RM[o*2+1]=q.rm[1];}o++;}}});
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));
-    let bm=b.mat;if(C){g.setAttribute('color',new T.BufferAttribute(C,3));if(_linDone)g.userData.lin=true;
-      bm=_foldMats[b.key2]||(_foldMats[b.key2]=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:q05(b.mat.roughness),metalness:q05(b.mat.metalness),
+    let bm=b.mat;if(C){g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('rm',new T.BufferAttribute(RM,2));if(_linDone)g.userData.lin=true;
+      bm=_foldMats[b.key2]||(_foldMats[b.key2]=rmMat(new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,metalness:1,
         emissive:b.mat.emissive?b.mat.emissive.clone():0,emissiveIntensity:b.mat.emissiveIntensity,side:b.mat.side,flatShading:b.mat.flatShading,envMapIntensity:b.mat.envMapIntensity,
-        fog:b.mat.fog,depthWrite:b.mat.depthWrite,polygonOffset:b.mat.polygonOffset,polygonOffsetFactor:b.mat.polygonOffsetFactor,polygonOffsetUnits:b.mat.polygonOffsetUnits}));}
-    const me=new T.Mesh(g,bm);me.castShadow=b.cast;me.receiveShadow=b.recv;root.add(me);});
+        fog:b.mat.fog,depthWrite:b.mat.depthWrite,polygonOffset:b.mat.polygonOffset,polygonOffsetFactor:b.mat.polygonOffsetFactor,polygonOffsetUnits:b.mat.polygonOffsetUnits})));}
+    const me=new T.Mesh(g,bm);me.castShadow=b.cast;me.receiveShadow=b.recv;me.userData.mergedRoot=root;root.add(me);});
   victims.forEach(o=>o.parent&&o.parent.remove(o));
   return victims.length;}
+// shadow proxies: shadows need no materials, so a scene's (or a model's) static casters fold into one mesh per face
+// side that only the shadow cameras see (layers 1 + 2, never the camera's layer 0); the originals stop casting.
+// Alpha-cut and transparent surfaces keep casting themselves (their cut-outs need the texture).
+const proxyOk=o=>{const m=o.material;return o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.castShadow&&!Array.isArray(m)&&!(m.alphaTest>0)&&!m.transparent&&!m.alphaMap&&!o.userData.shadowProxy;};
+function buildShadowProxy(root,meshes){root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(root.matrixWorld).invert(),M=new T.Matrix4(),v=new T.Vector3(),sides={},out=[];
+  meshes.forEach(o=>{(sides[o.material.side]=sides[o.material.side]||[]).push(o);});
+  Object.entries(sides).forEach(([side,list])=>{const P=[];
+    list.forEach(o=>{const g=o.geometry,p=g.attributes.position,kp=kq(p),idx=g.index,cnt=idx?idx.count:p.count;M.multiplyMatrices(inv,o.matrixWorld);const flip=M.determinant()<0;
+      for(let t=0;t+2<cnt;t+=3)for(const k of (flip?[0,2,1]:[0,1,2])){const i=idx?idx.getX(t+k):t+k;v.set(p.getX(i)*kp,p.getY(i)*kp,p.getZ(i)*kp).applyMatrix4(M);P.push(v.x,v.y,v.z);}
+      o.castShadow=false;});
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.computeBoundingSphere();
+    const pm=new T.Mesh(g,new T.MeshBasicMaterial({side:+side}));pm.name='shadowProxy';pm.castShadow=true;pm.receiveShadow=false;pm.userData.shadowProxy=true;pm.userData.noFit=true;
+    pm.layers.set(1);pm.layers.enable(2);root.add(pm);out.push(pm);});
+  return out;}
+// a scene root's own static merge (mergeStatic(root)): everything it produced that casts
+function sceneShadowProxy(root){return buildShadowProxy(root,root.children.filter(o=>o.userData.mergedRoot===root&&proxyOk(o)));}
 const mkTexG=(d,rx,ry)=>mkTex(d,rx,ry);
 function rep(t,x,y){const c=t.clone();c.needsUpdate=true;c.repeat.set(x,y);return c;}
 const sandT=mkTex((c,s)=>{c.fillStyle='#e7d2a0';c.fillRect(0,0,s,s);_speck(c,s,4200,55,2);_speck(c,s,600,85,3);},1,1);
@@ -259,7 +286,7 @@ const frondT=(()=>{const cv=document.createElement('canvas');cv.width=128;cv.hei
 const frondGeo=(()=>{const g=new T.PlaneGeometry(1.5,4.4,1,8);g.translate(0,2.2,0);g.rotateX(Math.PI/2);
   const p=g.attributes.position;for(let i=0;i<p.count;i++){const d=p.getZ(i);p.setY(i,p.getY(i)-d*d*0.075);}
   g.computeVertexNormals();return g;})();
-const frondMat=new T.MeshStandardMaterial({map:frondT,transparent:true,alphaTest:0.35,side:T.DoubleSide,roughness:0.9});
+const frondMat=new T.MeshStandardMaterial({map:frondT,transparent:false,alphaTest:0.35,side:T.DoubleSide,roughness:0.9});
 // fronds sway in the breeze, more towards the tips (frond geometry runs along local z)
 const frondSway=sh=>{sh.uniforms.uT=waterT;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',
   '#include <begin_vertex>\n{vec4 fw=modelMatrix*vec4(0.0,0.0,0.0,1.0);float tip=clamp(transformed.z/4.4,0.0,1.0);float ph=uT*1.3+fw.x*0.21+fw.z*0.17;'+
@@ -478,7 +505,12 @@ function buildGeoVilla(){
     {const hg=hts[ri][ai]/2;if(c!=='a'&&c!=='i'){if(hg>10)cc.lerp(MTN_G,Math.min(0.6,(hg-10)/40));if(hg>70)cc.lerp(MTN_R,Math.min(0.5,(hg-70)/160));}
      if(c!=='a')cc.lerp(HAZE,Math.min(0.55,1-Math.exp(-Math.pow(r/3800,1.5))));}
     colr[k*3]=cc.r;colr[k*3+1]=cc.g;colr[k*3+2]=cc.b;}}
-  const idx=[];for(let ri=0;ri<NR-1;ri++)for(let ai=0;ai<NA;ai++){const a0=ri*NA+ai,a1=ri*NA+(ai+1)%NA,b0=(ri+1)*NA+ai,b1=(ri+1)*NA+(ai+1)%NA;idx.push(a0,a1,b0,a1,b1,b0);}
+  // far rings take every other angular step (half the triangles where a cell is a few pixels); the first coarse row fans in
+  const coarseR=QUALITY==='low'?300:1500,crs=ri=>NA%2===0&&RR[ri]>coarseR;
+  const idx=[];for(let ri=0;ri<NR-1;ri++){const id=(r,a)=>r*NA+(a%NA);
+    if(!crs(ri+1)){for(let ai=0;ai<NA;ai++){const a0=id(ri,ai),a1=id(ri,ai+1),b0=id(ri+1,ai),b1=id(ri+1,ai+1);idx.push(a0,a1,b0,a1,b1,b0);}continue;}
+    for(let ai=0;ai<NA;ai+=2){const a0=id(ri,ai),a1=id(ri,ai+1),a2=id(ri,ai+2),b0=id(ri+1,ai),b2=id(ri+1,ai+2);
+      if(crs(ri))idx.push(a0,a2,b0,a2,b2,b0);else idx.push(a0,a1,b0,a1,a2,b2,a1,b2,b0);}}
   const tg=new T.BufferGeometry();tg.setAttribute('position',new T.BufferAttribute(pos,3));tg.setAttribute('color',new T.BufferAttribute(colr,3));tg.setAttribute('uv',new T.BufferAttribute(uv,2));
   tg.setIndex(idx);tg.computeVertexNormals();
   const gd=groundDetail.clone();gd.needsUpdate=true;gd.repeat.set(1,1);
@@ -493,7 +525,7 @@ function buildGeoVilla(){
   // ---- villas along the real streets: varied storeys, L-wings, roofs, colours, façades, walls, pools and trees ----
   const vb=b64u8(G.villas),dv=new DataView(vb.buffer),NV=vb.length/9;
   const V=[];for(let i=0;i<NV;i++){const o=i*9;V.push({x:dv.getInt16(o,true)/10,z:dv.getInt16(o+2,true)/10,w:dv.getUint8(o+4)/10,d:dv.getUint8(o+5)/10,h:dv.getUint8(o+6)/10,rot:dv.getUint8(o+7)/255*Math.PI*2,st:dv.getUint8(o+8)});}
-  const mk=(geo,m,n,shadow)=>{const cap=Math.max(1,n),im=new T.InstancedMesh(geo,m,cap);im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);im.count=0;im.castShadow=!!shadow;im.receiveShadow=true;im.frustumCulled=false;world.add(im);return im;};
+  const mk=(geo,m,n,shadow,nm)=>{const cap=Math.max(1,n),im=new T.InstancedMesh(geo,m,cap);im.name=nm||'';im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);im.count=0;im.castShadow=!!shadow;im.receiveShadow=true;im.frustumCulled=false;world.add(im);return im;};
   // façade atlas per style: [upper window | ground window] over [front door | plain wall]; one tile = one bay x one storey
   const bayAtlas=(style,mask)=>{const S=256,cv=document.createElement('canvas');cv.width=cv.height=S*2;const c0=cv.getContext('2d');
     // mask mode: every fill is black except glass (white), so lit windows can glow at night
@@ -523,15 +555,16 @@ function buildGeoVilla(){
     const t=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t;};
   const texC=[bayAtlas(0),bayAtlas(1),bayAtlas(2)],maskC=[bayAtlas(0,true),bayAtlas(1,true),bayAtlas(2,true)];
   // unit body box: u runs 0..1 across each wall, v counts storeys; aFace marks x walls (0), z walls (1) and top/bottom (2)
-  const bodyG=(storeys)=>{const g=new T.BoxGeometry(1,1,1).translate(0,0.5,0),uv=g.attributes.uv,af=new Float32Array(24);
-    for(let f=0;f<6;f++)for(let k=0;k<4;k++){const i=f*4+k;af[i]=f<2?0:f<4?2:1;if(f===2||f===3){uv.setXY(i,0.5,0.5);continue;}uv.setXY(i,uv.getX(i),uv.getY(i)*storeys);}
+  const bodyG=()=>{   // one storey of atlas per unit height; the instance's storey count (aSt) scales it in the shader
+    const g=new T.BoxGeometry(1,1,1).translate(0,0.5,0),uv=g.attributes.uv,af=new Float32Array(24);
+    for(let f=0;f<6;f++)for(let k=0;k<4;k++){const i=f*4+k;af[i]=f<2?0:f<4?2:1;if(f===2||f===3){uv.setXY(i,0.5,0.5);continue;}uv.setXY(i,uv.getX(i),uv.getY(i));}
     g.setAttribute('aFace',new T.BufferAttribute(af,1));return g;};
   // the shader picks how many window bays each wall gets from the house's own width (instance scale), with one front door
   const bayMat=(t,gm)=>{const m=new T.MeshStandardMaterial({map:t,roughness:0.85});m.userData.glassMap=gm;
     m.onBeforeCompile=sh=>{sh.uniforms.glassMap={value:gm};sh.uniforms.uNight=houseNight;
-      sh.vertexShader='attribute float aFace;\nvarying vec2 vBay;\nvarying float vBays;\nvarying float vFace;\nvarying float vSeed;\n'+sh.vertexShader.replace('#include <uv_vertex>',
+      sh.vertexShader='attribute float aFace;\nattribute float aSt;\nvarying vec2 vBay;\nvarying float vBays;\nvarying float vFace;\nvarying float vSeed;\n'+sh.vertexShader.replace('#include <uv_vertex>',
       '#include <uv_vertex>\n#ifdef USE_INSTANCING\nfloat bSx=length(instanceMatrix[0].xyz),bSz=length(instanceMatrix[2].xyz);\n#else\nfloat bSx=1.0,bSz=1.0;\n#endif\n'+
-      'vBays=max(1.0,floor((aFace<0.5?bSz:bSx)/4.4+0.5));vBay=vec2(uv.x*vBays,uv.y);vFace=aFace;\n'+
+      'vBays=max(1.0,floor((aFace<0.5?bSz:bSx)/4.4+0.5));vBay=vec2(uv.x*vBays,uv.y*aSt);vFace=aFace;\n'+
       '#ifdef USE_INSTANCING\nvSeed=floor(fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453)*251.0);\n#else\nvSeed=7.0;\n#endif\n');
      sh.fragmentShader='varying vec2 vBay;\nvarying float vBays;\nvarying float vFace;\nvarying float vSeed;\nuniform sampler2D glassMap;\nuniform float uNight;\n'+sh.fragmentShader.replace('#include <map_fragment>',
       'vec2 bC=floor(vBay),bF=fract(vBay);float bT=vFace>1.5?3.0:(bC.y<0.5?((vFace>0.5&&abs(bC.x-floor(vBays*0.5))<0.5)?2.0:1.0):0.0);\n'+
@@ -548,12 +581,15 @@ function buildGeoVilla(){
   const GROUND=[0x7fa653,0x6f9848,0x8aae5c,0xd9cdb0,0xcbbf9e,0xb9774e,0x9aad6a];
   const hipG=new T.ConeGeometry(0.72,1,4,1).rotateY(Math.PI/4).translate(0,0.5,0),slabG=new T.BoxGeometry(1,1,1).translate(0,0.5,0);
   const cyprG=organic(new T.ConeGeometry(1,1,8,3).translate(0,0.5,0),0.1,3.1),trunkG=new T.CylinderGeometry(0.5,0.7,1,5,1,true).translate(0,0.5,0),crownG=organic(new T.IcosahedronGeometry(1,0),0.15,1.7),crownNearG=lobeCanopy(2.3),roundG=organic(new T.IcosahedronGeometry(1,1),0.14,5.3);
+  // far pass (beyond 260): the same shapes with a fraction of the triangles (budget: ~1.5M on screen)
+  const cyprFarG=organic(new T.ConeGeometry(1,1,5,1,true).translate(0,0.5,0),0.1,3.1),trunkFarG=new T.CylinderGeometry(0.5,0.7,1,3,1,true).translate(0,0.5,0),roundFarG=organic(new T.IcosahedronGeometry(1,0),0.14,5.3),topG=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0,1,0);
   const plain=new T.MeshStandardMaterial({color:0xffffff,roughness:0.9}),poolM=new T.MeshStandardMaterial({color:0x3fb8d6,roughness:0.08,metalness:0.2});
   [0,1].forEach(pass=>{const list=V.filter(v=>(Math.hypot(v.x,v.z-VZ)<260)===(pass===0)),shadow=pass===0,N=list.length;
-    const bodies={};[1,2,3].forEach(s=>texC.forEach((t,ti)=>{bodies[s+'_'+ti]=mk(bodyG(s),bayMat(t,maskC[ti]),N*2,shadow);}));
-    const hips=mk(hipG,plain,N*2,shadow),slabs=mk(slabG,plain,N*3,shadow);(world.userData.geoRoofs=world.userData.geoRoofs||{hips:[],slabs:[]});world.userData.geoRoofs.hips.push(hips);world.userData.geoRoofs.slabs.push(slabs);const pools=mk(slabG,poolM,N,false),grounds=mk(slabG,plain,N,false);
-    const walls=pass===0?mk(slabG,plain,N*4,false):null,cypr=mk(cyprG,canopyMat,N*2,shadow),trunks=mk(trunkG,plain,N*2,shadow),crowns=mk(pass===0?crownNearG:crownG,canopyMat,N*2,shadow),rounds=mk(roundG,canopyMat,N*2,shadow);
+    const bodies=texC.map((t,ti)=>{const g=bodyG(),cap=Math.max(1,N*3);g.setAttribute('aSt',new T.InstancedBufferAttribute(new Float32Array(cap).fill(1),1));return mk(g,bayMat(t,maskC[ti]),cap,shadow,'vBody'+pass);});
+    const hips=mk(hipG,plain,N*2,shadow,'vHip'+pass),slabs=mk(slabG,plain,N*3,shadow,'vSlab'+pass);(world.userData.geoRoofs=world.userData.geoRoofs||{hips:[],slabs:[]});world.userData.geoRoofs.hips.push(hips);world.userData.geoRoofs.slabs.push(slabs);const pools=mk(pass?topG:slabG,poolM,N,false,'vPool'+pass),grounds=mk(pass?topG:slabG,plain,N,false,'vGround'+pass);
+    const walls=pass===0?mk(slabG,plain,N*4,false,'vWall'):null,cypr=mk(pass?cyprFarG:cyprG,canopyMat,N*2,shadow,'vCypr'+pass),trunks=mk(pass?trunkFarG:trunkG,plain,N*2,shadow,'vTrunk'+pass),crowns=mk(pass===0?crownNearG:crownG,canopyMat,N*2,shadow,'vCrown'+pass),rounds=mk(pass?roundFarG:roundG,canopyMat,N*2,shadow,'vRound'+pass);
     const put=(im,px,py,pz,ry,sx,sy,sz,c)=>{dm.position.set(px,py,pz);dm.rotation.set(0,ry,0);dm.scale.set(sx,sy,sz);dm.updateMatrix();const k=im.count++;im.setMatrixAt(k,dm.matrix);if(c!=null){col.setHex(c);im.setColorAt(k,col);}};
+    const putB=(ti,st,...a)=>{const im=bodies[ti],k=im.count;put(im,...a);im.geometry.attributes.aSt.setX(k,st);};
     const Y=new T.Vector3(0,1,0),off=(v,ry,a,b)=>{const o=new T.Vector3(a,0,b).applyAxisAngle(Y,ry);return [v.x+o.x,v.z+o.z];};
     list.forEach(v=>{const s=v.h/6.7,y=terrainY(v.x,v.z),ry=v.rot+(R()-0.5)*0.22,wall=pick(WALLS),ti=R()<0.3?2:(R()<0.5?0:1);
       const storeys=R()<0.3?1:(R()<0.9||v.w<17?2:3),H=storeys*3.2*s,W=v.w*(0.75+R()*0.45),D=v.d*(0.75+R()*0.4);
@@ -561,14 +597,14 @@ function buildGeoVilla(){
       const PW=W*1.7,PD=D*2.2;const [gx,gz]=off(v,ry,0,D*0.35);put(grounds,gx,y+0.02,gz,ry,PW,0.06,PD,pick(GROUND));
       if(walls){const wc=R()<0.7?0xf4f0e6:0xe9dcc4,wh=1.3*s;[[0,PD/2,PW,0.18],[0,-PD/2,PW,0.18],[PW/2,0,0.18,PD],[-PW/2,0,0.18,PD]].forEach(q=>{const [wx,wz]=off({x:gx,z:gz},ry,q[0],q[1]);put(walls,wx,y,wz,ry,q[2]*1.0+0.05,wh,q[3]+0.05,wc);});}
       // main block
-      put(bodies[storeys+'_'+ti],v.x,y,v.z,ry,W,H,D,wall);
+      putB(ti,storeys,v.x,y,v.z,ry,W,H,D,wall);
       const roofType=R();
       if(roofType<0.42){if(D>W)put(hips,v.x,y+H,v.z,ry+Math.PI/2,D*1.04,W*0.32,W*1.04,pick(TERRA));else put(hips,v.x,y+H,v.z,ry,W*1.04,D*0.32,D*1.04,pick(TERRA));}
       else{put(slabs,v.x,y+H,v.z,ry,W+0.3,0.55*s,D+0.3,R()<0.5?0xf2eee6:0xe2dbcf);
-        if(roofType>0.8){const [tx,tz]=off(v,ry,W*0.25,-D*0.2);put(bodies['1_'+ti],tx,y+H,tz,ry,W*0.35,2.8*s,D*0.4,wall);put(slabs,tx,y+H+2.8*s,tz,ry,W*0.37,0.4*s,D*0.42,0xe6e0d6);}}
+        if(roofType>0.8){const [tx,tz]=off(v,ry,W*0.25,-D*0.2);putB(ti,1,tx,y+H,tz,ry,W*0.35,2.8*s,D*0.4,wall);put(slabs,tx,y+H+2.8*s,tz,ry,W*0.37,0.4*s,D*0.42,0xe6e0d6);}}
       // L-shaped wing
       if(R()<0.5){const ws=R()<0.5?1:Math.min(storeys,2),ww=W*(0.4+R()*0.2),wd=D*(0.55+R()*0.35),side=R()<0.5?-1:1;const [wx,wz]=off(v,ry,side*(W/2+ww/2-0.2),D*0.2);const wh=ws*3.2*s;
-        put(bodies[ws+'_'+ti],wx,y,wz,ry,ww,wh,wd,wall);
+        putB(ti,ws,wx,y,wz,ry,ww,wh,wd,wall);
         if(roofType<0.42){if(wd>ww)put(hips,wx,y+wh,wz,ry+Math.PI/2,wd*1.05,ww*0.32,ww*1.05,pick(TERRA));else put(hips,wx,y+wh,wz,ry,ww*1.05,wd*0.32,wd*1.05,pick(TERRA));}else put(slabs,wx,y+wh,wz,ry,ww+0.3,0.5*s,wd+0.3,0xefebe3);}
       // pool in front
       if(R()<0.65){const [px,pz]=off(v,ry,(R()-0.5)*W*0.4,D*0.5+D*0.45);put(pools,px,y+0.05,pz,ry,W*(0.35+R()*0.25),0.1,D*(0.25+R()*0.12));}
@@ -577,6 +613,11 @@ function buildGeoVilla(){
         if(kind<0.35){const h=(7+R()*5)*s;put(trunks,tx,y,tz,0,0.28*s,h,0.28*s,0x8a7458);put(crowns,tx,y+h,tz,R()*3,2.3*s,0.7*s,2.3*s,0x4f7a38);}
         else if(kind<0.65){const h=(6+R()*5)*s;put(cypr,tx,y,tz,0,0.8*s,h,0.8*s,0x2f4a2a);}
         else{put(trunks,tx,y,tz,0,0.18*s,1.4*s,0.18*s,0x6e5238);put(rounds,tx,y+1.4*s+1.2*s,tz,R()*3,1.5*s,1.25*s,1.5*s,R()<0.5?0x4d7a34:0x5e8a3e);}}});
+    // Low tier: beyond 260 the garden trees, lawns and pools go (a few pixels each; the houses and cypresses stay)
+    if(pass===1&&QUALITY==='low')[trunks,crowns,rounds,pools,grounds].forEach(im=>{im.visible=false;im.count=0;});
+    // the house bodies cast through one shadow-only box set (shadow layers only), not one set per façade texture
+    if(shadow){const prox=mk(slabG,plain,bodies.reduce((a,b)=>a+b.count,0),true,'vBodyShadow');prox.receiveShadow=false;prox.userData.shadowProxy=true;prox.layers.set(1);const M4=new T.Matrix4();
+      bodies.forEach(im=>{for(let i=0;i<im.count;i++){im.getMatrixAt(i,M4);prox.setMatrixAt(prox.count++,M4);}im.castShadow=false;});}
   });
 
   // ---- stone pines on the real forests (plus garden trees in the urbanizaciones) ----
@@ -586,16 +627,17 @@ function buildGeoVilla(){
       const sp=spac*sz;let n=Math.min(c==='d'?3:1.2,area/(sp*sp));
       while(n>0){if(n<1&&geoRng()>n)break;n-=1;const a=(ai+geoRng())/NA*Math.PI*2,rr=r+geoRng()*dr,x=rr*Math.sin(a),z=VZ-rr*Math.cos(a);
         if(Math.abs(x)<66&&z>-50&&z<60)continue;if(z<-40&&near(x,z))continue;pines.push({x,z,s:sizeAt(x,z)*(0.8+geoRng()*0.5)});}}}
-  const trunkGeo=new T.CylinderGeometry(0.1,0.16,1,4,1,true).translate(0,0.5,0),crownGeo=new T.SphereGeometry(1,8,4);
+  const trunkGeo=new T.CylinderGeometry(0.1,0.16,1,4,1,true).translate(0,0.5,0),trunkGeoFar=new T.CylinderGeometry(0.1,0.16,1,3,1,true).translate(0,0.5,0),crownGeo=new T.IcosahedronGeometry(1,0);
   const pos2=crownGeo.attributes.position;for(let k=0;k<pos2.count;k++){const y=pos2.getY(k);pos2.setY(k,y>0?y*0.42:y*0.18);}
   const crownFar=organic(crownGeo,0.13,7.7),crownNear=lobeCanopy(9.1);
   const trunkM=new T.MeshStandardMaterial({color:0x6e5238,roughness:1}),crownM=canopyMat;
   [0,1].forEach(pass=>{const list=pines.filter(p=>(Math.hypot(p.x,p.z-VZ)<240)===(pass===0));
-    const tr=mk(trunkGeo,trunkM,list.length,pass===0),cr=mk(pass===0?crownNear:crownFar,crownM,list.length,pass===0);tr.count=cr.count=list.length;
+    const tr=mk(pass?trunkGeoFar:trunkGeo,trunkM,list.length,pass===0,'pTrunk'+pass),cr=mk(pass===0?crownNear:crownFar,crownM,list.length,pass===0,'pCrown'+pass);tr.count=cr.count=list.length;
     list.forEach((p,i)=>{const y=terrainY(p.x,p.z),h=13*p.s,w=5*p.s;dm.rotation.set(0,geoRng()*6,0);
       dm.position.set(p.x,y,p.z);dm.scale.set(w*0.9,h*0.82,w*0.9);dm.updateMatrix();tr.setMatrixAt(i,dm.matrix);
       dm.position.set(p.x+(geoRng()-0.5)*w*0.3,y+h*0.84,p.z+(geoRng()-0.5)*w*0.3);dm.scale.set(w,w*1.1,w*(0.85+geoRng()*0.3));dm.updateMatrix();cr.setMatrixAt(i,dm.matrix);
       col.setHSL(0.24+geoRng()*0.05,0.38+geoRng()*0.15,0.22+geoRng()*0.08);cr.setColorAt(i,col);});});
+  if(QUALITY==='low')world.children.forEach(o=>{if(o.name==='pTrunk1'){o.visible=false;o.count=0;}});   // far pine trunks hide under their crowns
   world.userData.pineCount=pines.length;
 
   // ---- real OSM buildings (hotel strip at Novo Sancti Petri etc.) ----
@@ -663,7 +705,11 @@ function prepModel(root){
     set.forEach(({o,i})=>{par.remove(o);lod.addLevel(o,i===0?0:(i===1?28:70)*Q.lod);});par.add(lod);});   // switch distances in world units
   root.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;
     if(m&&m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>0.01)m.userData.glow=true;});
-  dressModel(root);farCasters(root);const g=new T.Group();root.scale.setScalar(1);g.add(root);g.scale.setScalar(UNIT);g.userData.model=true;return g;}
+  dressModel(root);farCasters(root);nearCasters(root);
+  {const ms=[];root.traverse(o=>{if(!o.isMesh||!o.castShadow)return;const lv=lodLevelOf(o);let top=0;if(lv>=0){for(let q=o;q.parent;q=q.parent)if(q.parent.isLOD){top=q.parent.levels.length-1;break;}}
+     const use=lv<0||lv===Math.min(1,top);if(use&&proxyOk(o))ms.push(o);else if(lv>=0&&proxyOk(o))o.castShadow=false;});
+   if(ms.length>1)buildShadowProxy(root,ms);}
+  const g=new T.Group();root.scale.setScalar(1);g.add(root);g.scale.setScalar(UNIT);g.userData.model=true;return g;}
 function loadModel(path){if(_models[path])return _models[path];
   const L=_gltf||(T.GLTFLoader?(_gltf=new T.GLTFLoader()):null);if(L&&window.MeshoptDecoder&&!L.meshoptDecoder)L.setMeshoptDecoder(window.MeshoptDecoder);
   _models[path]=(!L||location.protocol==='file:')?Promise.reject(new Error('models load over http(s) only')):new Promise((res,rej)=>{_modelLoad.n++;modelHud();
@@ -672,23 +718,41 @@ function loadModel(path){if(_models[path])return _models[path];
 // run fn(model) when the model is ready; on failure keep the hand-built version and just note it
 function withModel(path,fn){loadModel(path).then(m=>{try{fn(m);}catch(e){console.warn('model swap failed:',path,e);}},e=>console.info('model kept hand-built:',path,'('+(e&&e.message||e)+')'));}
 // many copies of one model as InstancedMeshes (one draw call per material): mats are placements (position + turn) in
-// parent units; the model's metres are scaled by UNIT here; only each LOD chain's first level is used
+// parent units; the model's metres are scaled by UNIT here. Pieces outside a LOD chain are always drawn; with a
+// packager LOD1, each placement switches between LOD0 and LOD1 meshes by its distance (updateInstLod)
+const INST_LOD=[];
 function instanceModel(m,mats,parent,sc){sc=sc||UNIT;m.updateMatrixWorld(true);const inv=new T.Matrix4().copy(m.matrixWorld).invert(),out=[],M=new T.Matrix4(),S=new T.Matrix4().makeScale(sc,sc,sc);
-  const inst=(geo,mat,L)=>{const im=new T.InstancedMesh(geo,mat,mats.length);mats.forEach((P,i)=>{M.multiplyMatrices(P,S);if(L)M.multiply(L);im.setMatrixAt(i,M);});
-    im.castShadow=im.receiveShadow=true;im.frustumCulled=false;parent.add(im);out.push(im);};
-  // untextured, non-glowing materials fold into one vertex-coloured mesh per finish (gloss/matte × metal) to save draw calls
-  const B={},v=new T.Vector3(),w=new T.Vector3();
-  m.traverse(o=>{if(!o.isMesh)return;if(o.parent&&o.parent.isLOD&&o.parent.levels[0].object!==o)return;
-    const L=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),mt=o.material;
-    if(mt.map||mt.userData.glow||mt.transparent||Array.isArray(mt)){inst(o.geometry,mt,L);return;}
-    const k=(mt.roughness<0.5?'g':'m')+(mt.metalness>0.3?'M':''),b=B[k]||(B[k]={P:[],N:[],C:[],r:0,mt:0,n:0});
-    const g=o.geometry,p=g.attributes.position,n=g.attributes.normal,kp=kq(p),kn=kq(n),idx=g.index,cnt=idx?idx.count:p.count,nm=new T.Matrix3().getNormalMatrix(L),c=mt.color;
-    for(let q=0;q<cnt;q++){const i=idx?idx.getX(q):q;v.set(p.getX(i)*kp,p.getY(i)*kp,p.getZ(i)*kp).applyMatrix4(L);w.set(n.getX(i)*kn,n.getY(i)*kn,n.getZ(i)*kn).applyMatrix3(nm).normalize();
-      b.P.push(v.x,v.y,v.z);b.N.push(w.x,w.y,w.z);b.C.push(c.r,c.g,c.b);}
-    b.r+=mt.roughness*cnt;b.mt+=mt.metalness*cnt;b.n+=cnt;});
-  Object.values(B).forEach(b=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.N,3));
-    g.setAttribute('color',new T.Float32BufferAttribute(b.C,3));g.computeBoundingSphere();inst(g,new T.MeshStandardMaterial({vertexColors:true,roughness:b.r/b.n,metalness:b.mt/b.n}),null);});
+  const lvOf=lodLevelOf;let hasL1=false;m.traverse(o=>{if(o.isMesh&&lvOf(o)===1)hasL1=true;});
+  const inst=(geo,mat,L,lv,cast)=>{const im=new T.InstancedMesh(geo,mat,mats.length);mats.forEach((P,i)=>{M.multiplyMatrices(P,S);if(L)M.multiply(L);im.setMatrixAt(i,M);});
+    im.castShadow=cast!==false;im.receiveShadow=true;fitInstBounds(im);if(im.castShadow){im.layers.enable(1);if(im.userData.boundR<45)im.layers.enable(2);}im.userData.lodLv=lv;parent.add(im);out.push(im);return im;};
+  m.traverse(o=>{if(!o.userData.shadowProxy)return;const im=inst(o.geometry,o.material,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),-1,true);im.receiveShadow=false;const r=im.userData.boundR;im.layers.set(1);if(r<45)im.layers.enable(2);im.userData.shadowProxy=true;});
+  (hasL1?[-1,0,1]:[-1,0]).forEach(lv=>{
+    // untextured, non-glowing materials fold into one vertex-coloured mesh per finish (gloss/matte × metal) to save draw calls
+    const B={},v=new T.Vector3(),w=new T.Vector3();
+    m.traverse(o=>{if(!o.isMesh||o.userData.shadowProxy||lvOf(o)!==lv)return;
+      const L=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),mt=o.material;
+      if(mt.map||mt.userData.glow||mt.transparent||Array.isArray(mt)){inst(o.geometry,mt,L,lv,o.castShadow);return;}
+      const k=(mt.roughness<0.5?'g':'m')+(mt.metalness>0.3?'M':'')+(o.castShadow?'c':''),b=B[k]||(B[k]={P:[],N:[],C:[],r:0,mt:0,n:0,cast:o.castShadow});
+      const g=o.geometry,p=g.attributes.position,n=g.attributes.normal,kp=kq(p),kn=kq(n),idx=g.index,cnt=idx?idx.count:p.count,nm=new T.Matrix3().getNormalMatrix(L),c=mt.color;
+      for(let q=0;q<cnt;q++){const i=idx?idx.getX(q):q;v.set(p.getX(i)*kp,p.getY(i)*kp,p.getZ(i)*kp).applyMatrix4(L);w.set(n.getX(i)*kn,n.getY(i)*kn,n.getZ(i)*kn).applyMatrix3(nm).normalize();
+        b.P.push(v.x,v.y,v.z);b.N.push(w.x,w.y,w.z);b.C.push(c.r,c.g,c.b);}
+      b.r+=mt.roughness*cnt;b.mt+=mt.metalness*cnt;b.n+=cnt;});
+    Object.values(B).forEach(b=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.N,3));
+      g.setAttribute('color',new T.Float32BufferAttribute(b.C,3));g.computeBoundingSphere();inst(g,new T.MeshStandardMaterial({vertexColors:true,roughness:b.r/b.n,metalness:b.mt/b.n}),null,lv,b.cast);});});
+  if(hasL1){parent.updateMatrixWorld(true);const ctr=mats.map(P=>new T.Vector3().setFromMatrixPosition(P).applyMatrix4(parent.matrixWorld)),ws=new T.Vector3();parent.matrixWorld.decompose(new T.Vector3(),new T.Quaternion(),ws);
+    const ms=new T.Vector3().setFromMatrixScale(m.matrixWorld).x,R=new T.Box3().setFromObject(m).getBoundingSphere(new T.Sphere()).radius/ms*sc*ws.x,lv=[0,1].map(l=>out.filter(im=>im.userData.lodLv===l));
+    lv.flat().forEach(im=>{im.userData.all=im.instanceMatrix.array.slice();im.instanceMatrix.setUsage(T.DynamicDrawUsage);});
+    INST_LOD.push({parent,ctr,lv,D:Math.max(28,R*1.6),near:new Uint8Array(mats.length),last:null});updateInstLod(true);}
   return out;}
+// per placement: LOD0 within D (scaled by the quality tier), LOD1 beyond; rewritten only when the camera has moved
+const _ilP=new T.Vector3();
+function updateInstLod(force){if(!INST_LOD.length)return;cam.getWorldPosition(_ilP);
+  INST_LOD.forEach(S=>{let vis=true;for(let q=S.parent;q;q=q.parent)if(!q.visible){vis=false;break;}if(!vis&&!force)return;
+    if(!force&&S.last&&S.last.distanceToSquared(_ilP)<1)return;(S.last=S.last||new T.Vector3()).copy(_ilP);
+    const D=S.D*Q.lod;let ch=force;S.ctr.forEach((c,i)=>{const d=c.distanceTo(_ilP),n=S.near[i]?d<D*1.1:d<D;if(n!==!!S.near[i]){S.near[i]=n?1:0;ch=true;}});if(!ch)return;
+    S.lv.forEach((ims,l)=>ims.forEach(im=>{const A=im.instanceMatrix.array,all=im.userData.all;let k=0;
+      for(let i=0;i<S.near.length;i++)if(S.near[i]===(l===0?1:0)){A.set(all.subarray(i*16,i*16+16),k*16);k++;}
+      im.count=k;im.visible=k>0;im.instanceMatrix.needsUpdate=true;}));});}
 // swappable hand-built groups (each merged on its own so it can be hidden when its model arrives)
 const SWAP={};function swapReg(k,g){(SWAP[k]=SWAP[k]||[]).push(g);}
 // lights and windows in models: emissive strength follows the night blend (day value → night value)
@@ -750,8 +814,10 @@ function dressModel(root){root.updateMatrixWorld(true);const inv=new T.Matrix4()
     if(!done.has(o.geometry)){done.add(o.geometry);boxUV(o.geometry,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),d[2]);}
     if(!m.map){m.map=d[1];m.bumpMap=d[1];m.bumpScale=d[3];if(d[4])m.color.setRGB(1,1,1);m.needsUpdate=true;}});}
 // a model's meshes as one plain float geometry in its own units (for InstancedMesh), with a per-material vertex shade
+// a mesh's level in its packager LOD chain (-1 outside any chain); a level can be a Group of meshes, one per material
+function lodLevelOf(o){for(let q=o;q.parent;q=q.parent)if(q.parent.isLOD)return q.parent.levels.findIndex(l=>l.object===q);return -1;}
 function bakeModelGeo(m,shade){const root=m.children[0];root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(root.matrixWorld).invert(),P=[],N=[],C=[],v=new T.Vector3(),w=new T.Vector3();
-  root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,M=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),nm=new T.Matrix3().getNormalMatrix(M),p=g.attributes.position,n=g.attributes.normal,
+  root.traverse(o=>{if(!o.isMesh||o.userData.shadowProxy||lodLevelOf(o)>0)return;const g=o.geometry,M=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),nm=new T.Matrix3().getNormalMatrix(M),p=g.attributes.position,n=g.attributes.normal,
     kp=kq(p),kn=kq(n),idx=g.index,cnt=idx?idx.count:p.count,c=shade(o.material&&o.material.name||'');
     for(let k=0;k<cnt;k++){const i=idx?idx.getX(k):k;v.set(p.getX(i)*kp,p.getY(i)*kp,p.getZ(i)*kp).applyMatrix4(M);w.set(n.getX(i)*kn,n.getY(i)*kn,n.getZ(i)*kn).applyMatrix3(nm).normalize();
       P.push(v.x,v.y,v.z);N.push(w.x,w.y,w.z);C.push(c,c,c);}});
@@ -768,7 +834,11 @@ const roofTileMat=(()=>{const m=new T.MeshStandardMaterial({map:houseTileT,verte
    sh.fragmentShader='varying vec2 vRoofUv;\n'+sh.fragmentShader.replace('#include <map_fragment>','vec4 texelColor=mapTexelToLinear(texture2D(map,vRoofUv));diffuseColor*=texelColor;');};
   m.customProgramCacheKey=()=>'roofTiles';return m;})();
 function swapIn(kind,path,rotY){const L=SWAP[kind];if(!L||!L.length)return;
-  withModel(path,m=>{L.forEach(g=>{g.children.forEach(c=>c.visible=false);const inst=m.clone();if(rotY)inst.rotation.y=rotY;g.add(inst);g.userData.swapped=true;regGlow(inst);});});}
+  // every copy of a model in one scene root becomes one instanced set per material (with its LOD switching and shadow proxy)
+  withModel(path,m=>{const roots=new Map();L.forEach(g=>{g.children.forEach(c=>c.visible=false);g.userData.swapped=true;let r=g;while(r.parent&&r.parent.type!=='Scene')r=r.parent;
+      if(!roots.has(r))roots.set(r,[]);roots.get(r).push(g);});
+    roots.forEach((gs,r)=>{r.updateMatrixWorld(true);const inv=new T.Matrix4().copy(r.matrixWorld).invert(),RY=new T.Matrix4().makeRotationY(rotY||0);
+      instanceModel(m,gs.map(g=>new T.Matrix4().multiplyMatrices(inv,g.matrixWorld).multiply(RY)),r).forEach(im=>regGlow(im));});});}
 // cabin kit (Forma, art/cabin/): a row-length shell section and the triple seat unit, instanced down the cabin
 function loadCabinModels(){if(!cabin||cabin.userData.modelsAsked)return;cabin.userData.modelsAsked=true;const U=cabin.userData;
   withModel('cabin/CabinShell.glb',m=>{const ims=instanceModel(m,U.shellPl,cabin);ims.forEach(im=>{im.castShadow=false;});U.shellGrp.visible=false;});
@@ -780,14 +850,14 @@ function loadPlazaModels(){if(!plaza||plaza.userData.modelsAsked)return;plaza.us
   withModel('plaza/CathedralHall.glb',m=>{const C=plaza.userData.cathedral;if(!C)return;instanceModel(m,C.pl,plaza,C.sc);C.g.visible=false;C.low.visible=true;});
   [['bridge','CanalBridge'],['rail','CanalRail'],['bench','ProvinceBench'],['lamp','PlazaLamp'],['tower','PlazaTower'],['cpav','CentralPavilion'],['spav','SidePavilion'],['fountain','PlazaFountain']].forEach(([k,f])=>withModel('plaza/'+f+'.glb',m=>{const K=plaza.userData.kit[k];
     const ims=instanceModel(m,K.pl,plaza);K.g.visible=false;if(k==='lamp')ims.forEach(im=>regGlow(im));
-    if(k==='fountain'&&plaza.userData.spray)plaza.userData.spray.position.y=14.6;}));}     // the spray falls from the model's top bowl
+    if(k==='fountain'&&plaza.userData.fall){plaza.userData.fall.g.visible=true;if(plaza.userData.spray)plaza.userData.spray.visible=false;}}));}     // the model's own falling water replaces the cone
 function loadVillaModels(){
   withModel('villa/PromenadeLamp.glb',m=>{world.userData.lampPosts.forEach(lg=>{lg.children.forEach(c=>c.visible=false);const inst=m.clone();inst.rotation.y=-Math.PI/2;lg.add(inst);regGlow(inst);});});
   withModel('villa/VillaFront.glb',m=>{const v=m.clone(),P=world.userData.villaPos||[0,22];v.position.set(P[0],0,P[1]);world.add(v);regGlow(v);world.userData.villaFront=v;});
   // neighbour villas: Forma roof units replace the instanced pyramids and plain slabs (near pass only; far roofs are a few pixels)
   const GR=world.userData.geoRoofs;if(GR){
-    withModel('villa/HipRoof.glb',m=>{const g=bakeModelGeo(m,n=>/cap/.test(n)?0.8:/chimney/.test(n)?1.15:1);GR.hips.slice(0,1).forEach(im=>{im.geometry=g;im.material=roofTileMat;});});
-    withModel('villa/ParapetRoof.glb',m=>{const g=bakeModelGeo(m,n=>/coping/.test(n)?0.85:1);GR.slabs.slice(0,1).forEach(im=>{im.geometry=g;});});}
+    withModel('villa/HipRoof.glb',m=>{const g=bakeModelGeo(m,n=>/cap/.test(n)?0.8:/chimney/.test(n)?1.15:1);GR.hips.slice(0,1).forEach(im=>{im.geometry=g;im.material=roofTileMat;fitInstBounds(im);});});
+    withModel('villa/ParapetRoof.glb',m=>{const g=bakeModelGeo(m,n=>/coping/.test(n)?0.85:1);GR.slabs.slice(0,1).forEach(im=>{im.geometry=g;fitInstBounds(im);});});}
   // rental cars (villa, Seville, airport): each keeps its own clear-coated paint colour
   withModel('villa/RentalCar.glb',m=>{(SWAP.car||[]).forEach(g=>{g.children.forEach(c=>c.visible=false);const inst=m.clone();
     const paint=new T.MeshPhysicalMaterial({color:new T.Color(g.userData.carCol).convertSRGBToLinear(),roughness:0.3,metalness:0.55,clearcoat:1,clearcoatRoughness:0.07});paint.name='car_paint';
@@ -920,7 +990,7 @@ function postResize(){if(!PP)return;const v=renderer.getDrawingBufferSize(new T.
 const _ppV=new T.Vector3(),_ppP=new T.Vector3();
 function ppPass(mat,target){PP.quad.material=mat;renderer.setRenderTarget(target);renderer.render(PP.qs,PP.oc);}
 function drawFrame(){
-  renderer.info.reset();updateShadowFit();
+  renderer.info.reset();updateInstLod();updateShadowFit();
   if(!PP){renderer.render(scene,cam);return;}
   const exp=renderer.toneMappingExposure,M=PP.mips,n=M.length;
   renderer.setRenderTarget(PP.rt);renderer.render(scene,cam);
@@ -969,9 +1039,9 @@ function installCascades(){
   const dirLine='directLight.color *= all( bvec2( directLight.visible, receiveShadow ) ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
   const casc='float sCasc = csShadow();';
   const fn='\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1\nfloat csShadow(){vec4 cN=vDirectionalShadowCoord[ 0 ];vec2 eN=abs(cN.xy/cN.w-0.5);float tN=smoothstep(0.4,0.48,max(eN.x,eN.y));\n'+
-    'float sN=1.0,sF=1.0;if(tN<1.0)sN=getShadow(directionalShadowMap[ 0 ],directionalLightShadows[ 0 ].shadowMapSize,directionalLightShadows[ 0 ].shadowBias,directionalLightShadows[ 0 ].shadowRadius,cN);\n'+
-    'if(tN>0.0)sF=getShadow(directionalShadowMap[ 1 ],directionalLightShadows[ 1 ].shadowMapSize,directionalLightShadows[ 1 ].shadowBias,directionalLightShadows[ 1 ].shadowRadius,vDirectionalShadowCoord[ 1 ]);\n'+
-    'return mix(sN,sF,tN);}\n#endif\n';
+    'float sN=1.0,sF=getShadow(directionalShadowMap[ 1 ],directionalLightShadows[ 1 ].shadowMapSize,directionalLightShadows[ 1 ].shadowBias,directionalLightShadows[ 1 ].shadowRadius,vDirectionalShadowCoord[ 1 ]);\n'+
+    'if(tN<1.0)sN=getShadow(directionalShadowMap[ 0 ],directionalLightShadows[ 0 ].shadowMapSize,directionalLightShadows[ 0 ].shadowBias,directionalLightShadows[ 0 ].shadowRadius,cN);\n'+
+    'return mix(min(sN,sF),sF,tN);}\n#endif\n';     // big instanced casters live only in the far map, so it darkens the near zone too
   const C=T.ShaderChunk;
   if(C.lights_fragment_begin.indexOf(dirLine)<0||C.shadowmap_pars_fragment.indexOf('#endif')<0)return false;
   C.lights_fragment_begin=C.lights_fragment_begin.replace(dirLine,
@@ -991,9 +1061,18 @@ function fitShadow(light,center,half){const d=_shDir;
   light.target.position.copy(_shC);light.position.copy(_shC).addScaledVector(d,140);light.target.updateMatrixWorld();
   const c=light.shadow.camera;if(c.right!==half){c.left=-half;c.right=half;c.top=half;c.bottom=-half;c.updateProjectionMatrix();}}
 // casters that also draw into the far shadow map: everything except people (their shadows stay in the sharp near map)
+// an InstancedMesh's bounds over all its instances (on a shallow geometry copy that shares the buffers), so it can be culled
+const _ib=new T.Box3(),_ibV=new T.Vector3(),_ibM=new T.Matrix4(),_ibS=new T.Vector3();
+function fitInstBounds(im){if(!im.isInstancedMesh||!im.count)return;const g=im.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere;_ib.makeEmpty();let rMax=0;
+  for(let i=0;i<im.count;i++){im.getMatrixAt(i,_ibM);_ibV.copy(bs.center).applyMatrix4(_ibM);_ib.expandByPoint(_ibV);_ibS.setFromMatrixScale(_ibM);rMax=Math.max(rMax,bs.radius*Math.max(_ibS.x,_ibS.y,_ibS.z));}
+  const g2=new T.BufferGeometry();g2.index=g.index;for(const k in g.attributes)g2.attributes[k]=g.attributes[k];g2.morphAttributes=g.morphAttributes;g2.groups=g.groups;
+  g2.boundingSphere=new T.Sphere();_ib.getBoundingSphere(g2.boundingSphere);g2.boundingSphere.radius=(g2.boundingSphere.radius+rMax)*1.1+1;
+  im.geometry=g2;im.frustumCulled=true;im.userData.boundR=g2.boundingSphere.radius;}
+// detailed casters (layer 2) draw into the near shadow cascade; sprawling instanced sets only into the far one
+function nearCasters(root){root.traverse(o=>{if(!o.isMesh||!o.castShadow)return;if(o.isInstancedMesh&&!(o.userData.boundR<45))return;o.layers.enable(2);});}
 function farCasters(root){root.traverse(o=>{if(!o.isMesh||!o.castShadow)return;for(let q=o;q;q=q.parent)if(q.userData.person)return;o.layers.enable(1);});}
 let _shFrame=0;const _shLast=new T.Vector3(1e9,0,0);
-function updateShadowFit(){if(!sunFar)return;
+function updateShadowFit(){if(!sunFar){if(QUALITY==='low'){sun.shadow.autoUpdate=false;if(++_shFrame%2===0)sun.shadow.needsUpdate=true;}return;}   // Low: the one map refreshes every other frame
   if(_shDir.angleTo(_lightV)>0.003)_shDir.copy(_lightV);
   cam.getWorldDirection(_shF);_shF.y=0;if(_shF.lengthSq()<1e-6)_shF.set(0,0,-1);_shF.normalize();
   const close=camBlend>0.5&&lastScriptCam;
@@ -1489,7 +1568,10 @@ function buildVillaWorld(){
   const jwt=rippleN.clone();jwt.needsUpdate=true;jwt.repeat.set(1.5,1.5);
   const jwat=new T.Mesh(new T.BoxGeometry(3.4,0.45,3.4),new T.MeshStandardMaterial({color:0x8fdcea,roughness:0.05,metalness:0.2,transparent:true,opacity:0.82,normalMap:jwt,normalScale:new T.Vector2(0.6,0.6)}));jwat.position.set(jx,0.78,jz);world.add(jwat);world.userData.jacTex=jwt;
   // bubbles
-  {const bg=new T.Group();for(let i=0;i<22;i++){const b=new T.Mesh(new T.SphereGeometry(0.05+Math.random()*0.05,6,5),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.7}));b.position.set(jx+(Math.random()-0.5)*3,1.0,jz+(Math.random()-0.5)*3);b.userData.ph=Math.random()*6;bg.add(b);}world.add(bg);world.userData.bubbles=bg;}
+  // bubbles: one instanced set; each rises, then shrinks away as it reaches the surface
+  {const bg=new T.InstancedMesh(new T.SphereGeometry(1,6,5),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.6,depthWrite:false}),22);
+   bg.userData.b=[...Array(22)].map(()=>({x:jx+(Math.random()-0.5)*3,z:jz+(Math.random()-0.5)*3,r:0.05+Math.random()*0.05,ph:Math.random()*6}));
+   bg.frustumCulled=false;bg.userData.noFit=true;const d=new T.Object3D();bg.userData.b.forEach((b,i)=>{d.position.set(b.x,0.8,b.z);d.scale.setScalar(b.r);d.updateMatrix();bg.setMatrixAt(i,d.matrix);});world.add(bg);world.userData.bubbles=bg;}
   solids.push({x:jx,z:jz,rx:2.2,rz:2.2});
   spots.push({x:jx,z:jz-3,r:3.5,id:'jacuzzi',label:'sink into the jacuzzi'});
   spots.push({x:-5,z:14,r:4.5,id:'stargaze',label:'stargaze from the terrace ⭐'});
@@ -1695,7 +1777,7 @@ function buildVillaWorld(){
 
   spots.push({x:0,z:-42,r:200,id:'sea',label:'paddle in the sea',shore:true});
   // bake the static villa props into shared-material batches (anything animated, toggled or collectible is left alone)
-  {const U=world.userData,skip=new Set([U.doorArrow,U.sea,U.car,U.castle,U.saunaDoor,U.bbqFx,U.paellaFx,U.lighthouse&&U.lighthouse.lant,...(U.birds||[]).map(b=>b.mesh),...(U.sailboats||[]).map(b=>b.mesh),...collectibles.map(c=>c.mesh),...(U.lampPosts||[]),...Object.values(SWAP).flat()]);mergeStatic(world,skip);}
+  {const U=world.userData,skip=new Set([U.doorArrow,U.sea,U.car,U.castle,U.saunaDoor,U.bbqFx,U.paellaFx,U.lighthouse&&U.lighthouse.lant,...(U.birds||[]).map(b=>b.mesh),...(U.sailboats||[]).map(b=>b.mesh),...collectibles.map(c=>c.mesh),...(U.lampPosts||[]),...Object.values(SWAP).flat()]);mergeStatic(world,skip);sceneShadowProxy(world);}
 }
 
   // boats: pointed hull lofted from U-shaped sections
@@ -1786,10 +1868,13 @@ function buildGeoSev(){
   {const palms=[],broad=[];G.green.forEach(g=>{const f=g.slice(1);let mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9;for(let i=0;i<f.length;i+=2){mnx=Math.min(mnx,f[i]);mxx=Math.max(mxx,f[i]);mnz=Math.min(mnz,f[i+1]);mxz=Math.max(mxz,f[i+1]);}
       const area=(mxx-mnx)*(mxz-mnz),n=Math.min(g[0]?1400:80,Math.round(area/(g[0]?110:260)));
       for(let k=0;k<n;k++){const x=mnx+Math.random()*(mxx-mnx),z=mnz+Math.random()*(mxz-mnz);if(!pip(x,z,f))continue;if(inPlaza(x,z))continue;(Math.random()<0.25?palms:broad).push({x,z,s:sAt(Math.hypot(x,z))});}});
-   const tk=new T.InstancedMesh(new T.CylinderGeometry(0.12,0.18,1,5).translate(0,0.5,0),mat(0x7a5c3e,{roughness:1}),broad.length+palms.length),cr=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:0.95}),broad.length);
-   const fr=new T.InstancedMesh(frondGeo,frondMat,palms.length*7);[tk,cr,fr].forEach(m=>{m.frustumCulled=false;m.castShadow=true;plaza.add(m);});let ti=0,fi=0;
+   const tk=new T.InstancedMesh(new T.CylinderGeometry(0.12,0.18,1,5,1,true).translate(0,0.5,0),mat(0x7a5c3e,{roughness:1}),broad.length+palms.length),crM=new T.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+   // crowns: 80 triangles round the plaza, 20 further out (the park runs on for a kilometre)
+   const nearT=t=>Math.hypot(t.x,t.z)<260,crN=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),crM,broad.filter(nearT).length||1),crF=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),crM,broad.length);crN.count=crF.count=0;
+   const fr=new T.InstancedMesh(frondGeo,frondMat,palms.length*7);[tk,crN,crF,fr].forEach(m=>{m.frustumCulled=false;m.castShadow=true;plaza.add(m);});let ti=0,fi=0;
+
    broad.forEach((t,i)=>{const h=(9+Math.random()*7)*t.s,w=(4+Math.random()*3)*t.s;dm.rotation.set(0,Math.random()*6,0);dm.position.set(t.x,0,t.z);dm.scale.set(w*0.35,h*0.55,w*0.35);dm.updateMatrix();tk.setMatrixAt(ti++,dm.matrix);
-     dm.position.set(t.x,h*0.7,t.z);dm.scale.set(w,w*0.8,w);dm.updateMatrix();cr.setMatrixAt(i,dm.matrix);const jac=Math.random()<0.18;col.setHSL(jac?0.72:0.25+Math.random()*0.06,jac?0.45:0.4,jac?0.55:0.24+Math.random()*0.08);cr.setColorAt(i,col);});
+     dm.position.set(t.x,h*0.7,t.z);dm.scale.set(w,w*0.8,w);dm.updateMatrix();const cr=nearT(t)?crN:crF,ci=cr.count++;cr.setMatrixAt(ci,dm.matrix);const jac=Math.random()<0.18;col.setHSL(jac?0.72:0.25+Math.random()*0.06,jac?0.45:0.4,jac?0.55:0.24+Math.random()*0.08);cr.setColorAt(ci,col);});
    palms.forEach(t=>{const h=(12+Math.random()*6)*t.s;dm.rotation.set(0,0,0);dm.position.set(t.x,0,t.z);dm.scale.set(t.s*2.2,h,t.s*2.2);dm.updateMatrix();tk.setMatrixAt(ti++,dm.matrix);
      for(let k=0;k<7;k++){dm.position.set(t.x,h,t.z);dm.rotation.set(-0.35+Math.random()*0.3,k/7*Math.PI*2,0);dm.scale.setScalar(t.s*1.3);dm.updateMatrix();fr.setMatrixAt(fi++,dm.matrix);}});}
   // ---- landmarks on their true bearings ----
@@ -2075,6 +2160,18 @@ function buildPlaza(){
   [[3.2,3.6,2.2],[2.2,2.6,4.6],[1.2,1.5,7.0]].forEach(q=>{const c=cyl(q[0],q[1],1.6,cream,24);c.position.set(0,q[2],0);kit.fountain.g.add(c);const bowl=new T.Mesh(new T.CylinderGeometry(q[0]*1.9,q[0]*1.2,0.5,28),mCream);bowl.position.set(0,q[2]+1.0,0);kit.fountain.g.add(bowl);});
   const fj=cyl(0.25,0.25,2.4,0x9fd8e8,8);fj.position.set(0,9.4,0);kit.fountain.g.add(fj);
   const spray=new T.Mesh(new T.ConeGeometry(4.2,6,24,1,true),new T.MeshStandardMaterial({color:0xe8f6ff,transparent:true,opacity:0.32,roughness:0.1,side:T.DoubleSide,depthWrite:false}));spray.rotation.x=Math.PI;spray.position.set(0,8.6,0);plaza.add(spray);plaza.userData.spray=spray;
+  // the Forma fountain's water: sheets falling off each bowl's rim and an umbrella from the finial, streak-textured and
+  // scrolling downward (metres from art/plaza/PlazaFountain.forma; shown when the model replaces the hand-built one)
+  {const cv=document.createElement('canvas');cv.width=64;cv.height=128;const c=cv.getContext('2d');
+   for(let i=0;i<90;i++){const x=Math.random()*64,w=0.5+Math.random()*1.8,y=Math.random()*128,h=18+Math.random()*70;c.fillStyle='rgba(255,255,255,'+(0.18+Math.random()*0.55).toFixed(2)+')';
+     for(const o of [0,-128])c.fillRect(x,y+o,w,h);}
+   const st=new T.CanvasTexture(cv);st.wrapS=st.wrapT=T.RepeatWrapping;st.repeat.set(10,1);
+   const wm=new T.MeshStandardMaterial({map:st,color:0xe6f6ff,transparent:true,opacity:0.8,roughness:0.12,depthWrite:false,side:T.DoubleSide,emissive:0x8fb8c8,emissiveIntensity:0.22});
+   const fall=new T.Group(),U=UNIT;fall.visible=false;plaza.add(fall);
+   [[0.1,1.75,11.85,10.35],[1.95,2.15,10.5,8.2],[3.32,3.62,8.45,5.25],[5.46,6.05,5.55,0.95]].forEach(([r0,r1,y0,y1])=>{const h=(y0-y1)*U,m=new T.Mesh(new T.CylinderGeometry(r0*U,r1*U,h,48,1,true),wm);
+     m.position.y=(y0+y1)/2*U;m.renderOrder=2;fall.add(m);});
+   const jet=new T.Mesh(new T.CylinderGeometry(0.03*U,0.1*U,0.8*U,10,1,true),wm);jet.position.y=(11.9+0.4)*U;fall.add(jet);
+   plaza.userData.fall={g:fall,tex:st};}
   // ---- rowing boats on the canal ----
   plaza.userData.canal={a:CA,b:CB,t0:T0,t1:T1};
   plaza.userData.boats=[0.1,0.3,0.5,0.7,0.9].map((f,i)=>{const b=boatHull(3.6,1.5,0.6,[0xf2efe6,0x2f6f9e,0xc2562f,0x3f7d6e,0xe8a838][i],0xffffff);const oar=cyl(0.04,0.04,3,0xb08a5a,5);oar.rotation.x=Math.PI/2;oar.position.y=0.6;b.add(oar);plaza.add(b);return {m:b,t:T0+f*(T1-T0),s:(i%2?1:-1)*0.004};});
@@ -2086,7 +2183,7 @@ function buildPlaza(){
   mergeStatic(bayGrp);Object.values(kit).forEach(k=>mergeStatic(k.g));
   const lmk=[plaza.userData.giralda&&plaza.userData.giralda.g,plaza.userData.cathedral&&plaza.userData.cathedral.g,plaza.userData.cathedral&&plaza.userData.cathedral.low].filter(Boolean);
   lmk.forEach(g=>{if(!g.isMesh)mergeStatic(g);});
-  mergeStatic(plaza,new Set(plaza.userData.boats.map(b=>b.m).concat([spray,car,bayGrp],Object.values(kit).map(k=>k.g),lmk)));
+  mergeStatic(plaza,new Set(plaza.userData.boats.map(b=>b.m).concat([spray,car,bayGrp],Object.values(kit).map(k=>k.g),lmk)));sceneShadowProxy(plaza);
   // ---- collision ----
   plazaSolids.push({x:0,z:0,rx:FR+0.6,rz:FR+0.6});
   const {ts:fsT}=arcT(FA+2,FB+2,Math.ceil(facLen/4.5));fsT.forEach(t=>{const p=E(FA+2,FB+2,t);plazaSolids.push({x:p.x,z:p.z,rx:3.2,rz:3.2});});
@@ -2289,7 +2386,7 @@ function buildTerminal(){
   [-11,-6,8,13].forEach(x=>{const t=tree(x,-28.5);t.scale.setScalar(1.1);terminal.add(t);});
   const taxi=new T.Mesh(new T.PlaneGeometry(2.4,0.8),new T.MeshBasicMaterial({map:signTex(240,80,'#1a1a1a',[{t:'🚕 TAXI  ·  🚗 P',s:30,y:42,b:true,c:'#ffd24a'}])}));taxi.position.set(-9,3.2,-27.6);terminal.add(taxi);
   const tpost=cyl(0.08,0.08,3,0x333333,6);tpost.position.set(-9,1.5,-27.65);terminal.add(tpost);
-  mergeStatic(terminal,new Set([terminal.userData.bags,terminal.userData.carMesh]));
+  mergeStatic(terminal,new Set([terminal.userData.bags,terminal.userData.carMesh]));sceneShadowProxy(terminal);
 }
 
 // ===================== AIRPLANE CABIN (3D intro scene) =====================
@@ -2342,7 +2439,7 @@ function buildCabin(){
       const hs=pick(styles),def={h:2.05+Math.random()*0.35,skin:pick(skins),hair:hs==='bald'?0xcfccc6:pick(hairs),hairStyle:hs,top:{type:Math.random()<0.5?'tee':'tank',col:pick(tops)},bottom:{type:'shorts',col:pick([0x2f3e5a,0xd6c197,0x3a3a3a])},shoes:{type:'trainer',col:0xffffff},beard:hs==='short'&&Math.random()<0.4};
       const pp=makePerson(def,{lo:true});pp.pose='sit';pp.seatH=cabin.userData.seatH;animPerson(pp,1,true);
       const baked=bakePerson(pp);baked.position.set(x,0,z-0.06);baked.rotation.y=Math.PI;cabin.add(baked);}});}
-  mergeStatic(shellGrp);mergeStatic(seatGrp);mergeStatic(cabin,new Set([shellGrp,seatGrp]));
+  mergeStatic(shellGrp);mergeStatic(seatGrp);mergeStatic(cabin,new Set([shellGrp,seatGrp]));sceneShadowProxy(cabin);
   cabin.add(new T.HemisphereLight(0xfff8ee,0x6a6258,0.55));
   const cdl=new T.DirectionalLight(0xfff2de,0.7);cdl.position.set(0.8,3,-4);cdl.target.position.set(0,0.6,6);cabin.add(cdl);cabin.add(cdl.target);
   cabin.userData.Z0=Z0;
@@ -2499,7 +2596,7 @@ const GEO_F={"land":[-7192,12330,-10222,19212,-1269,25328,34544,25328,34544,-124
 const GEO_X={"runway":[[0.0,0.0],[13.7,2304.0]],"terminal":[[[-519.2,1654.3],[-519.6,1592.1],[-528.2,1592.4],[-528.2,1566.0],[-529.1,1512.3],[-576.0,1512.6],[-575.8,1592.5],[-585.6,1592.6],[-584.8,1655.4],[-576.3,1655.3],[-576.2,1667.4],[-576.1,1675.0],[-574.9,1675.0],[-574.3,1737.7],[-573.6,1737.5],[-572.5,1737.4],[-528.0,1736.0],[-527.7,1730.1],[-528.2,1654.3]]],"apron":[[[-466.2,1713.9],[-347.6,1712.2],[-268.7,1712.2],[-255.9,1712.3],[-256.5,1619.6],[-258.2,1410.9],[-258.5,1331.3],[-467.8,1333.0],[-468.0,1388.5],[-468.4,1430.6],[-467.8,1474.1],[-467.1,1566.6],[-466.5,1654.0],[-466.7,1678.3]],[[-776.0,922.6],[-764.4,887.1],[-700.1,909.2],[-628.9,933.6],[-623.8,919.2],[-622.5,915.4],[-616.8,899.0],[-614.6,892.7],[-579.0,904.8],[-342.5,987.2],[-337.9,974.9],[-307.9,886.9],[-590.5,788.5],[-617.2,866.1],[-837.4,788.2],[-859.2,857.4],[-791.9,879.9],[-807.5,925.5],[-812.4,939.6],[-819.0,958.4],[-814.5,960.0],[-727.9,990.3],[-712.5,944.1]],[[-562.6,945.4],[-571.1,969.3],[-624.8,950.2],[-616.3,926.3],[-589.9,935.7]]],"bld":[[[-290.3,1860.0],[-274.3,1860.3],[-274.3,1890.9],[-290.0,1891.5]],[[-870.1,1624.8],[-857.1,1655.3],[-841.8,1648.8],[-854.8,1618.3]],[[-712.5,944.1],[-700.1,909.2],[-764.4,887.1],[-776.0,922.6]],[[-605.8,1400.6],[-596.0,1402.8],[-594.8,1397.5],[-604.6,1395.3]],[[490.9,1164.7],[488.4,1146.1],[508.0,1143.7],[510.3,1162.9]],[[-539.6,1505.4],[-539.5,1503.7],[-539.2,1497.7],[-535.8,1497.8],[-536.4,1505.5]],[[-563.4,1499.8],[-553.1,1500.0],[-552.9,1479.6],[-563.2,1479.4]],[[-578.8,1499.8],[-568.5,1499.7],[-568.7,1479.1],[-578.9,1479.2]],[[-554.1,1447.8],[-533.5,1448.2],[-533.2,1445.4],[-528.2,1445.5],[-528.5,1405.9],[-554.8,1406.4]],[[-519.6,1592.1],[-519.2,1654.3],[-502.8,1654.3],[-502.7,1591.9]],[[-963.2,1485.7],[-952.5,1487.8],[-952.6,1488.5],[-941.2,1490.5],[-939.9,1482.9],[-948.9,1481.4],[-947.6,1475.1],[-960.6,1472.5]],[[-765.5,1091.8],[-775.0,1088.7],[-779.6,1102.4],[-757.2,1109.8],[-756.1,1106.7],[-755.1,1107.0],[-748.0,1085.5],[-761.8,1080.9]],[[-748.0,1085.5],[-755.1,1107.0],[-740.8,1111.8],[-733.6,1090.2]],[[-584.8,1026.1],[-575.3,1029.4],[-565.4,1001.0],[-574.9,997.7]],[[-514.0,1136.8],[-506.8,1115.0],[-497.8,1118.1],[-499.4,1122.9],[-489.1,1126.5],[-481.6,1104.6],[-491.9,1101.1],[-493.9,1106.9],[-503.1,1103.8],[-494.3,1077.0],[-504.8,1073.5],[-513.7,1100.2],[-518.8,1098.5],[-522.5,1109.7],[-517.4,1111.5],[-526.8,1140.0],[-516.2,1143.5],[-511.6,1145.0],[-509.4,1138.3]],[[-600.3,1053.0],[-522.0,1079.2],[-518.3,1068.1],[-596.6,1041.9]],[[-526.5,1306.2],[-518.8,1308.7],[-515.5,1298.4],[-523.2,1296.0]],[[-534.6,1303.7],[-517.3,1252.0],[-528.6,1248.2],[-545.9,1299.9]],[[-664.6,1124.1],[-653.7,1128.1],[-665.4,1159.8],[-654.3,1163.8],[-651.0,1154.9],[-642.5,1158.0],[-639.1,1148.9],[-648.1,1145.6],[-639.4,1122.0],[-660.9,1114.1]],[[-652.8,1004.5],[-599.1,1020.1],[-590.6,990.7],[-644.3,975.2]],[[-624.8,1105.8],[-601.9,1040.3],[-618.3,1034.6],[-621.1,1042.6],[-617.8,1043.8],[-624.1,1061.6],[-630.1,1059.5],[-635.5,1074.8],[-629.1,1077.0],[-634.6,1092.6],[-639.3,1090.9],[-642.3,1099.6]],[[-403.6,1229.6],[-415.9,1225.4],[-421.2,1240.6],[-408.8,1244.8]],[[-646.3,1561.1],[-646.9,1516.2],[-636.7,1516.1],[-636.1,1561.0]],[[-646.5,1566.9],[-636.5,1566.8],[-636.1,1616.5],[-646.1,1616.6]],[[-630.7,1571.2],[-620.5,1571.2],[-620.4,1616.4],[-630.7,1616.4]],[[-661.7,1616.6],[-651.5,1616.6],[-651.8,1571.6],[-661.8,1571.6]],[[-661.8,1556.7],[-651.7,1556.4],[-652.0,1541.4],[-652.3,1526.5],[-662.5,1526.7]],[[-631.3,1526.4],[-621.1,1526.3],[-620.8,1556.2],[-631.0,1556.3]],[[-661.5,1631.7],[-651.7,1631.7],[-651.5,1666.7],[-661.4,1666.8]],[[-646.1,1631.7],[-636.2,1631.7],[-636.0,1666.7],[-645.9,1666.8]],[[-630.6,1631.3],[-620.7,1631.3],[-620.5,1666.3],[-630.4,1666.4]],[[-614.7,1689.0],[-609.2,1689.0],[-609.3,1737.0],[-614.8,1737.0]],[[-630.6,1679.3],[-620.7,1679.1],[-619.7,1748.3],[-629.6,1748.5]],[[-645.8,1680.1],[-636.1,1680.1],[-635.7,1750.1],[-645.4,1750.2]],[[-661.1,1744.2],[-651.0,1744.2],[-651.0,1679.9],[-661.2,1679.9]],[[-671.2,1727.4],[-666.8,1727.3],[-667.4,1672.0],[-671.8,1672.0]],[[-688.7,1745.7],[-682.2,1750.8],[-675.6,1742.4],[-682.0,1737.3]],[[-751.3,1562.9],[-741.1,1562.7],[-741.4,1540.5],[-751.5,1540.6]],[[-736.2,1562.5],[-726.0,1562.4],[-726.3,1540.2],[-736.4,1540.3]],[[-721.0,1562.4],[-710.9,1562.3],[-711.1,1540.0],[-721.3,1540.1]],[[-705.8,1562.6],[-695.7,1562.5],[-695.9,1540.3],[-706.0,1540.4]],[[-706.0,1567.3],[-696.2,1567.2],[-695.7,1617.6],[-705.4,1617.7]],[[-721.0,1567.4],[-711.3,1567.3],[-710.7,1617.7],[-720.5,1617.8]],[[-735.9,1567.7],[-726.1,1567.5],[-725.6,1618.0],[-735.3,1618.1]],[[-751.3,1567.5],[-741.6,1567.4],[-741.1,1617.9],[-750.8,1618.0]],[[-735.6,1634.2],[-725.8,1634.1],[-725.3,1684.6],[-735.0,1684.7]],[[-720.6,1634.3],[-710.8,1634.2],[-710.3,1684.6],[-720.0,1684.7]],[[-705.3,1634.3],[-695.6,1634.2],[-695.0,1684.7],[-704.8,1684.8]],[[-691.9,1548.6],[-691.7,1541.3],[-682.4,1541.5],[-682.6,1548.8]],[[-690.8,1567.3],[-685.7,1567.3],[-685.5,1615.5],[-690.4,1615.6]],[[-750.7,1628.2],[-750.8,1623.0],[-690.3,1622.3],[-690.3,1627.6]],[[-690.4,1615.6],[-690.3,1622.3],[-690.3,1627.6],[-689.7,1685.1],[-684.8,1685.0],[-685.5,1615.5]],[[-735.3,1690.2],[-725.4,1690.1],[-725.3,1719.9],[-730.3,1719.9],[-730.4,1702.6],[-735.2,1702.6]],[[-720.0,1724.8],[-715.2,1724.7],[-715.2,1727.4],[-709.9,1727.3],[-710.5,1690.0],[-720.5,1690.2]],[[-705.1,1690.6],[-695.6,1690.4],[-694.8,1734.7],[-700.2,1734.8],[-700.3,1732.5],[-704.4,1732.6]],[[-689.8,1729.5],[-684.8,1729.4],[-685.3,1690.0],[-690.3,1690.1]],[[-591.2,1673.3],[-588.9,1673.3],[-588.6,1697.8],[-590.8,1697.8]],[[-671.0,1586.6],[-671.0,1580.7],[-665.5,1580.7],[-665.6,1586.7]],[[-616.2,1531.2],[-612.6,1526.1],[-608.1,1529.2],[-611.7,1534.3]],[[-584.0,1737.8],[-578.6,1737.7],[-574.3,1737.7],[-574.9,1675.0],[-576.1,1675.0],[-576.2,1667.4],[-576.3,1655.3],[-584.8,1655.4],[-584.1,1729.8]],[[-578.6,1737.7],[-578.8,1757.3],[-582.3,1757.5],[-613.9,1757.4],[-614.6,1759.6],[-578.9,1759.8],[-578.4,1793.2],[-573.5,1793.1],[-573.8,1760.0],[-538.5,1759.6],[-538.6,1757.1],[-573.8,1757.4],[-573.6,1737.5],[-574.3,1737.7]]],"taxi":[[[-212.3,1619.6],[-172.6,1619.1],[-133.4,1618.6],[-88.0,1619.4],[-33.9,1618.3],[-19.0,1622.9],[-9.6,1628.5],[-0.6,1637.5],[6.3,1649.7],[10.7,1673.6]],[[-258.2,1410.9],[-251.6,1411.0],[-201.1,1410.8],[-173.1,1410.5],[-142.5,1410.1],[-86.7,1409.9],[-30.1,1409.7],[-19.8,1412.1],[-10.7,1417.2],[-2.8,1425.3],[6.0,1438.6],[9.2,1456.0]],[[13.3,2253.0],[11.3,2265.1],[7.2,2274.2],[3.1,2280.4],[-6.6,2288.9],[-15.7,2292.4],[-26.1,2293.9],[-81.5,2294.0],[-127.3,2294.9],[-139.1,2293.4],[-148.9,2289.9],[-158.9,2282.1],[-165.4,2273.2],[-168.2,2258.7],[-170.6,1870.4],[-172.3,1661.9],[-176.4,1645.3],[-184.3,1633.4],[-196.4,1624.2],[-212.3,1619.6],[-249.8,1619.8],[-256.5,1619.6],[-318.3,1620.4],[-329.9,1617.4],[-340.6,1611.1],[-351.8,1597.3],[-356.7,1582.3],[-357.2,1449.4],[-352.8,1435.9],[-343.3,1423.2],[-332.5,1415.4],[-318.9,1412.0],[-258.2,1410.9]],[[-827.4,804.8],[-759.6,828.7],[-592.1,887.7],[-575.0,893.7],[-337.9,974.9],[-330.8,977.4],[-290.0,990.6],[-224.5,1013.0],[-207.4,1018.6],[-199.7,1022.3],[-193.1,1026.2],[-187.1,1031.9],[-181.9,1038.9],[-178.7,1045.8],[-176.1,1054.4],[-174.0,1046.1],[-171.4,1039.3],[-167.5,1032.2],[-161.6,1025.7],[-152.6,1019.1],[-145.4,1015.9],[-136.9,1013.4],[-90.5,1013.0],[-37.0,1012.6],[-24.9,1016.3],[-15.7,1021.6],[-7.9,1027.3],[-1.1,1036.3],[3.0,1046.6],[6.1,1061.0]],[[-142.5,1410.1],[-154.2,1406.6],[-163.3,1400.0],[-170.1,1390.3],[-173.3,1379.9],[-176.1,1054.4],[-176.1,1014.1],[-176.0,977.9],[-178.2,593.5],[-179.3,394.8],[-181.7,55.5],[-180.5,46.8],[-177.4,38.0],[-171.6,28.9],[-163.8,22.2],[-156.2,17.4],[-146.3,14.0],[-137.4,12.8],[-97.5,13.2],[-44.0,12.2],[-32.9,13.5],[-21.7,18.1],[-14.4,23.2],[-8.2,30.4],[-2.4,43.5],[0.4,60.5]],[[-33.9,1618.3],[-18.9,1614.6],[-10.0,1608.6],[-2.1,1600.9],[6.7,1586.9],[10.1,1566.6]],[[-172.3,1661.9],[-168.9,1646.7],[-160.9,1633.9],[-148.4,1624.1],[-133.4,1618.6]],[[-575.0,893.7],[-579.0,904.8],[-588.4,931.4],[-589.9,935.7]],[[-172.3,1661.9],[-172.6,1619.1],[-172.8,1578.8],[-172.9,1441.0],[-173.1,1410.5],[-173.3,1379.9],[-176.5,1390.3],[-182.3,1399.5],[-190.8,1406.3],[-201.1,1410.8],[-190.2,1415.6],[-182.3,1422.0],[-176.4,1430.5],[-172.9,1441.0]],[[-224.5,1013.0],[-216.7,1013.7],[-205.5,1014.6],[-176.1,1014.1],[-136.9,1013.4]],[[-30.1,1409.7],[-18.3,1406.0],[-10.2,1401.9],[-2.7,1394.9],[1.0,1389.3],[4.0,1383.7],[7.1,1375.1],[8.1,1364.6]],[[5.6,891.5],[-1.1,827.0],[-14.4,763.4],[-29.9,715.2],[-49.5,668.3],[-105.5,569.8],[-152.8,489.9],[-168.3,452.3],[-175.2,425.7],[-179.3,394.8]],[[-172.9,1441.0],[-169.5,1429.7],[-163.2,1420.7],[-154.2,1413.9],[-142.5,1410.1]],[[-105.5,569.8],[-111.9,562.8],[-117.7,558.5],[-125.5,555.1],[-133.4,553.1],[-141.6,553.3],[-148.7,554.6],[-155.5,556.9],[-162.3,561.0],[-168.2,566.5],[-173.3,574.0],[-177.1,583.9],[-178.2,593.5]],[[-212.3,1619.6],[-197.3,1614.8],[-185.7,1605.9],[-177.2,1594.1],[-172.8,1578.8],[-168.0,1593.8],[-159.9,1605.3],[-148.0,1614.0],[-133.4,1618.6]],[[-216.7,1013.7],[-207.8,1012.4],[-201.3,1010.4],[-194.7,1006.9],[-188.4,1002.1],[-183.9,996.8],[-179.8,989.3],[-177.8,982.9],[-176.0,977.9],[-173.2,985.2],[-170.1,991.7],[-165.0,998.2],[-161.1,1002.1],[-155.9,1006.4],[-151.3,1008.9],[-145.3,1011.4],[-136.9,1013.4]],[[-290.0,990.6],[-281.3,1002.2],[-278.4,1022.9],[-277.7,1041.6],[-272.1,1053.0],[-261.8,1062.4],[-241.4,1074.3],[-231.6,1085.7],[-223.8,1100.9],[-223.0,1118.6],[-221.3,1378.1],[-218.7,1394.6],[-211.0,1404.7],[-201.1,1410.8]],[[-759.6,828.7],[-800.1,951.4]],[[-37.0,1012.6],[-26.8,1010.2],[-18.1,1006.0],[-9.0,998.1],[-3.1,991.2],[1.7,981.3],[5.8,963.9]]]};
 // aerial textures, tiled in real metres (uv = metres)
 function aerialTex(size,draw,tile){const cv=document.createElement('canvas');cv.width=cv.height=size;const c=cv.getContext('2d');let sd=1234;const rnd=()=>((sd=(sd*16807)%2147483647)/2147483647);draw(c,size,rnd);
-  const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=8;t.repeat.set(1/tile,1/tile);return t;}
+  const t=new T.CanvasTexture(cv);if(QUALITY==='low')capTexture(t,1024);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=8;t.repeat.set(1/tile,1/tile);return t;}
 // campiña: rectangular parcels from a rotated BSP split — stubble, ploughed earth, white albariza, vines, olives, sunflowers
 function fieldsTex(seed,palette,tile){return aerialTex(2048,(c,s,rnd)=>{
   c.fillStyle=palette[0];c.fillRect(0,0,s,s);
@@ -2889,14 +2986,17 @@ function bindSkin(p,gl){
   const made=[];gl.scene.updateMatrixWorld(true);
   src.forEach(o=>{// the file's own rest mapping (undoes meshopt's position quantization): mesh units → metres
     const Qm=new T.Matrix4().multiplyMatrices(o.skeleton.bones[0].matrixWorld,o.skeleton.boneInverses[0]).multiply(o.bindMatrix);const bones=o.skeleton.bones.map(b=>bone[b.name]||j.hips),invs=o.skeleton.bones.map(b=>inv(bone[b.name]?b.name:'hips'));
-    const m=new T.SkinnedMesh(o.geometry,o.material);m.name=o.name;m.scale.setScalar(U);m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;
+    const m=new T.SkinnedMesh(o.geometry,o.material);m.name=o.name;m.scale.setScalar(U);m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;m.layers.enable(2);
     if(o.morphTargetDictionary){m.morphTargetDictionary=o.morphTargetDictionary;m.morphTargetInfluences=new Array(o.morphTargetInfluences.length).fill(0);}
+    if(QUALITY==='low')capTexture(o.material.map,512);          // Low: people textures at half size (they are mostly seen at the middle distance)
     if(/Hair/.test(o.name))hairMat(o.material);
     else{o.material.side=/Skirt/.test(o.name)?T.DoubleSide:T.FrontSide;if(!o.material.emissiveMap&&o.material.map){o.material.emissiveMap=o.material.map;o.material.emissive.setScalar(0.05);}}
     p.root.add(m);m.updateMatrix();m.bind(new T.Skeleton(bones,invs),m.matrix.clone().multiply(Qm));made.push(m);});
   const body=made.find(m=>m.morphTargetDictionary)||made[0];
-  // distance detail: the full body and the hair cards up close, the decimated body (painted hair) further away
-  p.lodHi=made.filter(m=>m.name==='Body'||m.name==='Hair');p.lodLo=made.filter(m=>m.name==='BodyLOD');p.lodLo.forEach(m=>m.visible=false);p.lodNear=true;
+  // distance detail: full body (morphs) + hair cards up close, BodyMid + light cards at the usual game distance,
+  // BodyLOD (painted hair) further away; files without BodyMid use the full set in the middle
+  const by=(...n)=>made.filter(m=>n.includes(m.name)),hi=by('Body','Hair'),mid=by('BodyMid','HairLOD');
+  p.lodSets=[hi,mid.length?mid:hi,by('BodyLOD')];p.lodAll=[...new Set(p.lodSets.flat())];p.lodLv=-1;
   p.skin=body;p.morph=body.morphTargetDictionary?{blink:body.morphTargetDictionary.blink,smile:body.morphTargetDictionary.smile}:null;p.smileV=0;
   // hide the hand-built figure; rebuild hats, glasses and earrings on the new head
   p.oldMeshes.forEach(m=>m.visible=false);p.face.visible=false;p.eyes=[];
@@ -2910,13 +3010,15 @@ function bindSkin(p,gl){
 }
 function placePerson(p,x,z,yaw,y){p.root.position.set(x,y||0,z);if(yaw!=null)p.root.rotation.y=yaw;p.lx=x;p.lz=z;p.spd=0;}
 
+const _bubD=new T.Object3D();
 // ---- procedural animation ----
 const _TAU=Math.PI*2;
 const _lodV=new T.Vector3();
 function animPerson(p,dt,snapNow){
   const j=p.j;p.t+=dt;const t=p.t;
-  if(p.lodLo&&p.lodLo.length){p.root.getWorldPosition(_lodV);const d=cam.position.distanceTo(_lodV),near=p.lodNear?d<19:d<16;
-    if(near!==p.lodNear){p.lodNear=near;p.lodHi.forEach(m=>m.visible=near);p.lodLo.forEach(m=>m.visible=!near);}}
+  if(p.lodSets){p.root.getWorldPosition(_lodV);const d=cam.position.distanceTo(_lodV)/Q.lod,L=p.lodLv;   // ±12% bands stop flicker at the edges
+    let lv=d<(L===0?7.8:L<0?7:6.2)?0:d<(L===1||L===0?19:L<0?18:16)?1:2;if(!p.lodSets[2].length&&lv===2)lv=1;
+    if(lv!==L){p.lodLv=lv;const on=new Set(p.lodSets[lv]);p.lodAll.forEach(m=>m.visible=on.has(m));}}
   const rp=p.root.position,ddx=rp.x-p.lx,ddz=rp.z-p.lz;p.lx=rp.x;p.lz=rp.z;
   let inst=dt>0?Math.hypot(ddx,ddz)/dt:0;if(inst>30)inst=0;
   p.spd+=(inst-p.spd)*Math.min(1,dt*8);
@@ -3317,7 +3419,8 @@ function update(dt){
   if(scn==='terminal'&&terminal.userData.bags){const t=performance.now()*0.001;terminal.userData.bags.children.forEach(b=>{const a=(b.userData.ph+t*0.03)*Math.PI*2;b.position.set(-6+Math.cos(a)*8.6,0.62,9+Math.sin(a)*5.2);b.rotation.y=-a;});}
   if(scn==='plaza'&&plaza.userData.boats){const t=performance.now()*0.001;const C=plaza.userData.canal;plaza.userData.boats.forEach(b=>{b.t+=b.s*dt;if(b.t<C.t0+0.05)b.s=Math.abs(b.s);if(b.t>C.t1-0.05)b.s=-Math.abs(b.s);
       const x=C.a*Math.cos(b.t),z=C.b*Math.sin(b.t),tx=-C.a*Math.sin(b.t)*Math.sign(b.s),tz=C.b*Math.cos(b.t)*Math.sign(b.s);b.m.position.set(x,0.3+Math.sin(t*1.3+b.t*9)*0.04,z);b.m.rotation.y=Math.atan2(-tz,tx);});
-    const sp=plaza.userData.spray;if(sp){sp.scale.set(1+Math.sin(t*3)*0.05,1+Math.sin(t*2.3)*0.08,1+Math.sin(t*3)*0.05);}}
+    const sp=plaza.userData.spray;if(sp){sp.scale.set(1+Math.sin(t*3)*0.05,1+Math.sin(t*2.3)*0.08,1+Math.sin(t*3)*0.05);}
+    const fw=plaza.userData.fall;if(fw&&fw.g.visible)fw.tex.offset.y+=dt*1.7;}
   updateFX(dt);
   if(scn==='villa'&&vendor){vendor.lookAt=player.position;animPerson(vendor,dt);}
   // bedroom mobile
@@ -3407,7 +3510,7 @@ function updateEnv(dt){
   if(world.userData.poolTex){world.userData.poolTex.offset.set(now*0.02,Math.sin(now*0.5)*0.03);}
   if(world.userData.caustic){world.userData.caustic.offset.set(Math.sin(now*0.23)*0.12+now*0.01,Math.cos(now*0.19)*0.1);}
   if(world.userData.jacTex){world.userData.jacTex.offset.set(now*0.08,now*0.05);}
-  if(world.userData.bubbles){world.userData.bubbles.children.forEach(b=>{b.userData.ph+=dt*1.4;const f=b.userData.ph%1;b.position.y=0.62+f*0.42;b.material.opacity=0.75*(1-f);});}
+  if(world.userData.bubbles){const bg=world.userData.bubbles;bg.userData.b.forEach((b,i)=>{b.ph+=dt*1.4;const f=b.ph%1;_bubD.position.set(b.x,0.62+f*0.42,b.z);_bubD.scale.setScalar(b.r*Math.sqrt(1-f));_bubD.updateMatrix();bg.setMatrixAt(i,_bubD.matrix);});bg.instanceMatrix.needsUpdate=true;}
 }
 let _lastItinPeriod='';
 function updateItinerary(){
@@ -4144,7 +4247,7 @@ function updateSleeps(){const el=$('sleeps');if(!el)return;const now=new Date(),
   if(n<0){el.hidden=true;return;}el.hidden=false;$('sleepsN').textContent=n>0?n.toLocaleString():'🎉';$('sleepsT').textContent=n>1?'sleeps until Seville':n===1?'sleep until Seville!':'No more sleeps. Seville today!';}
 updateSleeps();setInterval(updateSleeps,60000);
 try{init();requestAnimationFrame(animate);}catch(err){document.getElementById('loadmsg').textContent='Error: '+err.message;console.error(err);}
-if(/[?&]debug\b/.test(location.search))window.VillaDebug={SND,get fam(){return fam;},get scene(){return scene;},get renderer(){return renderer;},setScene,setPlayerChar,playIntro,enterBedroom,exitBedroom,startPhoto,doAction,
+if(/[?&]debug\b/.test(location.search))window.VillaDebug={SND,get camera(){return cam;},get fam(){return fam;},get scene(){return scene;},get renderer(){return renderer;},setScene,setPlayerChar,playIntro,enterBedroom,exitBedroom,startPhoto,doAction,
   setTime:t=>{timeOfDay=t;applyTime();refreshEnv(true);},start:()=>{started=true;world.userData.lampPosts.forEach(l=>l.visible=true);$('title').classList.add('hidden');document.body.classList.remove('ontitle');setScene('villa');},
   tp:(x,z,yaw)=>{placePerson(playerP,x,z,yaw==null?Math.PI:yaw);playerYaw=player.rotation.y;cam.position.set(x-Math.sin(camYaw)*15,9,z-Math.cos(camYaw)*15);},
   view:(yaw,pitch)=>{camYaw=yaw;if(pitch!=null)camPitch=pitch;},sim:(secs)=>{const px=player.position.x,pz=player.position.z;for(let i=0;i<secs*20;i++){update(0.05);}return VillaDebug.state();},cam:(a)=>{debugCam=a;},postSet:o=>{if(PP)Object.keys(o).forEach(k=>{PP.dbg[k]=o[k];});},post:()=>PP?{on:true,hdr:PP.hdr,samples:PP.samples,w:PP.rt.width,h:PP.rt.height,scale:renderScale}:{on:false},models:()=>({load:{..._modelLoad},loaded:Object.keys(_models),glow:NIGHT_GLOW.length,swapped:Object.keys(SWAP).filter(k=>SWAP[k].some(g=>g.userData.swapped))}),info:()=>renderer.info.render,stats:()=>{const r={};const walk=(o,tag)=>{if(!o.visible)return;if(o.isMesh){const k=tag+':'+(o.isInstancedMesh?'inst':(Array.isArray(o.material)?'arr':(o.material.transparent?'transp':(o.geometry.attributes.color?'vcol':'mesh'))));r[k]=(r[k]||0)+1;}o.children.forEach(c=>walk(c,tag));};scene.children.forEach(c=>walk(c,c===world?'world':c===skyGroup?'sky':(c.userData.person?'person':'other')));return r;},handT:()=>{const h=handTarget();return h?(h.give?'give:':'take:')+h.n.id:null;},doHand,state:()=>({scn,timeOfDay,vibes,kid:kid.minder,npcs:npcs.map(n=>n.id+':'+n.state+':'+(n.hauntId||''))})};
