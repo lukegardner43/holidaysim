@@ -98,6 +98,22 @@ promenade lamps plus entrance lights. Prefer emissive meshes and additive glow s
 - **Time rules.** Activities hidden by time rules (stars, sunset, bedtime) need matching itinerary text
   so the player knows when to come back.
 
+## Skinned people
+
+- **MakeHuman weights overlap.** Face bones' weights can total more than 1; normalise per vertex (`mh.game_weights`)
+  or the re-pose pushes nose and eyelid vertices off the face as slivers.
+- **Morph defaults.** Shape-key values export as glTF default weights; the engine zeroes influences on bind. Check
+  previews with blink/smile at 0 before judging the eyes.
+- **Hair is the scalp, pushed out.** A separate hair shell leaves a jagged, differently-shaded edge at the hairline;
+  displacing the scalp vertices themselves (and painting the hairline analytically per texel) has no seam.
+- **Texel budget.** MakeHuman's own eye and helper UV islands are a few texels wide; eyes get their own azimuthal disc
+  in the free top-right of the atlas (`EYE_UV`), long hair and ponytails a strand swatch (`HAIR_UV`).
+- **Bake per texel, not per vertex.** Clothing edges, brows, lips and hairlines come out stepped when they come from
+  vertex masks; evaluate them on the sample's 3D position (2×2 supersampled) instead.
+- **r128 skinning.** Bones can be plain Groups (the Skeleton only reads `matrixWorld`); pass explicit bone inverses
+  from the rest joints so the bind works whatever pose the person is in when the file arrives. Skinned meshes keep
+  `frustumCulled=false` (poses move them outside the rest bounds).
+
 ## Testing in the cloud
 
 - **Slow headless rendering.** SwiftShader renders at about 1–2 fps. Advance game time with `VillaDebug.sim()`

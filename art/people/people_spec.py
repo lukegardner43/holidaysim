@@ -1,0 +1,17 @@
+"""The family (and the ice-cream vendor), mirroring FAMILY in src/game.js: shape, colours, outfit, hair."""
+PEOPLE = {
+    'mum':     dict(gender=0.0, years=40, muscle=0.5, weight=0.45, h=2.24, skin=0xf0c39a, hair=0x5a3420, style='ponytail', brows=0x4a2c1a, lips=0xc26a60, iris=0x6b4a2c,
+                    top=dict(type='dress', col=0xe0654f, pat='dots', pat2=0xfff3e2, hem=0.62), shoes=dict(type='sandal', col=0xb07a48)),
+    'dad':     dict(gender=1.0, years=42, muscle=0.58, weight=0.5, h=2.42, skin=0xe9b68b, hair=0x3a281a, style='short', brows=0x2e2016, lips=0xb06a5e, iris=0x4a6a7a,
+                    top=dict(type='tee', col=0x2c4f7c), bottom=dict(type='shorts', col=0xf08a3c, pat='hibiscus', pat2=0xffe7b8), shoes=dict(type='slider', col=0x23262b)),
+    'nana':    dict(gender=0.0, years=68, muscle=0.4, weight=0.62, h=2.08, skin=0xf2cead, hair=0xe8e5df, style='curly', brows=0xb3aca3, lips=0xc07a78, iris=0x5a7a8a, cheeks=True,
+                    top=dict(type='dress', col=0x8f78c2, pat='floral', pat2=0xfbeaff, sleeves=True, hem=0.78), shoes=dict(type='flat', col=0xf1ece2)),
+    'papa':    dict(gender=1.0, years=70, muscle=0.42, weight=0.68, h=2.2, skin=0xe6b289, hair=0xd4d1cc, style='bald', moustache=True, brows=0xb3aca3, lips=0xa86a5e, iris=0x5a6a5a,
+                    top=dict(type='polo', col=0x9cc4de), bottom=dict(type='shorts', col=0xd6c197), shoes=dict(type='sandal', col=0x5e4128), socks=0xf7f7f2),
+    'auntie':  dict(gender=0.0, years=33, muscle=0.52, weight=0.42, h=2.2, skin=0xd8a176, hair=0x1c1411, style='long', brows=0x1c1411, lips=0xb05a58, iris=0x3a2a1c,
+                    top=dict(type='tank', col=0x17b3a6), bottom=dict(type='shorts', col=0xf7f2e8), shoes=dict(type='trainer', col=0xffffff)),
+    'toddler': dict(gender=0.5, years=2.5, h=1.2, skin=0xf6d2b2, hair=0xc9a268, style='tuft', brows=0xb08a58, lips=0xd88880, iris=0x4a6a8a, cheeks=True,
+                    top=dict(type='tee', col=0xffd23f, pat='stripes', pat2=0x2f7fbf), bottom=dict(type='shorts', col=0x2f6f9e), shoes=dict(type='bare')),
+    'vendor':  dict(gender=1.0, years=30, muscle=0.55, weight=0.48, h=2.28, skin=0xd9a47c, hair=0x2a1d14, style='short', brows=0x2a1d14, lips=0xa8645a, iris=0x3a2a1c,
+                    top=dict(type='tee', col=0xe05a4a, pat='stripes', pat2=0xfbf6ec), bottom=dict(type='shorts', col=0x2f3e5a), shoes=dict(type='trainer', col=0xffffff)),
+}

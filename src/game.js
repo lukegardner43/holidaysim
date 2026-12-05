@@ -2633,28 +2633,33 @@ function makePerson(def,opts){
       add(face,sp,hairM,x*sk[0]*1.0,y*sk[1]*1.02+0.02*r,z*sk[2]*1.0,0.21*r,0.21*r,0.21*r,false);}}}
   else if(hs==='bald'){const f=add(face,gc('fringe',()=>new T.TorusGeometry(1,0.16,8,20,1.1*Math.PI)),hairM,0,-0.04*r,-0.04*r,sk[0]*0.93,sk[2]*0.93,sk[1]*0.93);f.rotation.set(Math.PI/2,0,0.95*Math.PI);}
   else if(hs==='tuft'){cap(0.5*Math.PI,0.3,1.03);add(face,sp,hairM,0.1*r,0.98*r,0.3*r,0.16*r,0.24*r,0.13*r).rotation.z=-0.6;}
-  // --- hats ---
-  if(def.hat){const hm=mc('hat'+def.hatCol,()=>new T.MeshStandardMaterial({color:lin(def.hatCol),roughness:0.9,side:T.DoubleSide}));const hat=grp(face,0,0,0);
-    if(def.hat==='panama'){add(hat,gc('pcrown',()=>new T.CylinderGeometry(0.8,0.92,0.52,18)),hm,0,0.7*r,0,r,r,r);
-      add(hat,gc('pband',()=>new T.CylinderGeometry(0.93,0.93,0.14,18)),stdM(0x2a2622,0.8),0,0.52*r,0,r,r,r);
-      add(hat,gc('pbrim',()=>new T.CylinderGeometry(1.7,1.7,0.035,26)),hm,0,0.46*r,0,r,r,r);hat.rotation.x=-0.12;}
-    else if(def.hat==='sunhat'){add(hat,sp,hm,0,0.5*r,0,0.93*r,0.6*r,0.93*r);
-      add(hat,latheGeo('sunbrim',[[0.85,0.02],[1.4,-0.06],[2.05,-0.24]],24),hm,0,0.45*r,0,r,r,r);
-      add(hat,gc('ribbon',()=>new T.TorusGeometry(0.93,0.07,6,20)),stdM(0x9b6fcf,0.7),0,0.5*r,0,r,r,r).rotation.x=Math.PI/2;hat.rotation.x=-0.1;}
-    else if(def.hat==='bucket'){add(hat,gc('bcrown',()=>new T.CylinderGeometry(0.8,0.96,0.5,18)),hm,0,0.62*r,0,r,r,r);
-      add(hat,gc('bbrim',()=>new T.CylinderGeometry(0.97,1.38,0.28,20,1,true)),hm,0,0.28*r,0,r,r,r);hat.rotation.x=-0.1;}}
-  // --- glasses & jewellery ---
-  function specs(kind,gy,gz,parent){const g=grp(parent||face,0,gy,gz);
-    const fm=stdM(def.glassCol||0x1a1a1a,0.35,{metalness:0.3});
-    [1,-1].forEach(s=>{if(kind==='round'){const rg=add(g,gc('rim',()=>new T.TorusGeometry(1,0.13,6,18)),fm,s*0.34*r,0,0,0.16*r,0.16*r,0.16*r,false);rg.rotation.y=s*0.3;
-        const ln=add(g,gc('lens',()=>new T.CircleGeometry(1,16)),mc('lensM',()=>new T.MeshStandardMaterial({color:0xcfe8ff,transparent:true,opacity:0.2,roughness:0.05,metalness:0.2})),s*0.34*r,0,0,0.15*r,0.15*r,1,false);ln.rotation.y=s*0.3;}
-      else{const ln=add(g,sp,mc('sunlens',()=>new T.MeshStandardMaterial({color:0x111418,roughness:0.08,metalness:0.6})),s*0.33*r,0,0,0.19*r,0.14*r,0.05*r,false);ln.rotation.set(0,s*0.3,s*0.15);}
-      const tm=add(g,CUBE,fm,s*0.55*r,0.02*r,-0.45*r,0.025*r,0.025*r,0.9*r,false);tm.rotation.y=-s*0.12;});
-    add(g,CUBE,fm,0,0.03*r,0.03*r,0.2*r,0.025*r,0.025*r,false);return g;}
-  if(!lo&&def.glasses==='round')specs('round',ch?-0.04*r:0.06*r,sk[2]*0.99);
-  if(!lo&&def.glasses==='sun')specs('sun',0.06*r,sk[2]*0.99);
-  if(!lo&&def.sunnies==='head'){const g=specs('sun',0.78*r,0.52*r);g.rotation.x=-1.0;g.scale.setScalar(1.04);}
-  if(!lo&&def.earrings)[1,-1].forEach(s=>add(face,gc('hoop',()=>new T.TorusGeometry(1,0.22,6,14)),mc('gold',()=>new T.MeshStandardMaterial({color:lin(0xe8c25a),roughness:0.3,metalness:1})),s*sk[0]*0.98,-0.36*r,0.02*r,0.08*r,0.08*r,0.08*r,false).rotation.y=Math.PI/2);
+  // --- hats, glasses, earrings: built against a head of radius rr (sk = its x/y/z radii) on anchor group fg;
+  //     A moves them for a differently shaped head (the skinned family): hat:[dy,dz], spec:[y,z], sun:[y,z], ear:[x,y,z] ---
+  function accessorize(fg,rr,sk,A){A=A||{};const r=rr,out=[];
+    function specs(kind,gy,gz,parent){const g=grp(parent||fg,0,gy,gz);
+      const fm=stdM(def.glassCol||0x1a1a1a,0.35,{metalness:0.3});
+      [1,-1].forEach(s=>{if(kind==='round'){const rg=add(g,gc('rim',()=>new T.TorusGeometry(1,0.13,6,18)),fm,s*0.34*r,0,0,0.16*r,0.16*r,0.16*r,false);rg.rotation.y=s*0.3;
+          const ln=add(g,gc('lens',()=>new T.CircleGeometry(1,16)),mc('lensM',()=>new T.MeshStandardMaterial({color:0xcfe8ff,transparent:true,opacity:0.2,roughness:0.05,metalness:0.2})),s*0.34*r,0,0,0.15*r,0.15*r,1,false);ln.rotation.y=s*0.3;}
+        else{const ln=add(g,sp,mc('sunlens',()=>new T.MeshStandardMaterial({color:0x111418,roughness:0.08,metalness:0.6})),s*0.33*r,0,0,0.19*r,0.14*r,0.05*r,false);ln.rotation.set(0,s*0.3,s*0.15);}
+        const tm=add(g,CUBE,fm,s*0.55*r,0.02*r,-0.45*r,0.025*r,0.025*r,0.9*r,false);tm.rotation.y=-s*0.12;});
+      add(g,CUBE,fm,0,0.03*r,0.03*r,0.2*r,0.025*r,0.025*r,false);out.push(g);return g;}
+    if(def.hat){const hm=mc('hat'+def.hatCol,()=>new T.MeshStandardMaterial({color:lin(def.hatCol),roughness:0.9,side:T.DoubleSide}));const hat=grp(fg,0,0,0);out.push(hat);
+      if(A.hat)hat.position.set(0,A.hat[0],A.hat[1]);
+      if(def.hat==='panama'){add(hat,gc('pcrown',()=>new T.CylinderGeometry(0.8,0.92,0.52,18)),hm,0,0.7*r,0,r,r,r);
+        add(hat,gc('pband',()=>new T.CylinderGeometry(0.93,0.93,0.14,18)),stdM(0x2a2622,0.8),0,0.52*r,0,r,r,r);
+        add(hat,gc('pbrim',()=>new T.CylinderGeometry(1.7,1.7,0.035,26)),hm,0,0.46*r,0,r,r,r);hat.rotation.x=-0.12;}
+      else if(def.hat==='sunhat'){add(hat,sp,hm,0,0.5*r,0,0.93*r,0.6*r,0.93*r);
+        add(hat,latheGeo('sunbrim',[[0.85,0.02],[1.4,-0.06],[2.05,-0.24]],24),hm,0,0.45*r,0,r,r,r);
+        add(hat,gc('ribbon',()=>new T.TorusGeometry(0.93,0.07,6,20)),stdM(0x9b6fcf,0.7),0,0.5*r,0,r,r,r).rotation.x=Math.PI/2;hat.rotation.x=-0.1;}
+      else if(def.hat==='bucket'){add(hat,gc('bcrown',()=>new T.CylinderGeometry(0.8,0.96,0.5,18)),hm,0,0.62*r,0,r,r,r);
+        add(hat,gc('bbrim',()=>new T.CylinderGeometry(0.97,1.38,0.28,20,1,true)),hm,0,0.28*r,0,r,r,r);hat.rotation.x=-0.1;}}
+    const sp_=A.spec||[ch?-0.04*r:0.06*r,sk[2]*0.99];
+    if(!lo&&def.glasses==='round')specs('round',sp_[0],sp_[1]);
+    if(!lo&&def.glasses==='sun')specs('sun',A.spec?sp_[0]:0.06*r,sp_[1]);
+    if(!lo&&def.sunnies==='head'){const su=A.sun||[0.78*r,0.52*r];const g=specs('sun',su[0],su[1]);g.rotation.x=-1.0;g.scale.setScalar(1.04);}
+    if(!lo&&def.earrings)[1,-1].forEach(s=>{const e=A.ear||[sk[0]*0.98,-0.36*r,0.02*r];const m=add(fg,gc('hoop',()=>new T.TorusGeometry(1,0.22,6,14)),mc('gold',()=>new T.MeshStandardMaterial({color:lin(0xe8c25a),roughness:0.3,metalness:1})),s*e[0],e[1],e[2],0.08*r,0.08*r,0.08*r,false);m.rotation.y=Math.PI/2;out.push(m);});
+    return out;}
+  accessorize(face,r,sk);
 
   // --- arms ---
   const sleeves=(def.top.type==='tee'||def.top.type==='polo'||def.top.sleeves);
@@ -2680,6 +2685,7 @@ function makePerson(def,opts){
         if(st.type==='slider')add(A,sp,stdM(sc,0.8),0,-fa*0.45,fl*0.55,fw*1.08,fh*0.6,fl*0.36);
         else{add(A,sp,stdM(sc,0.8),0,-fa*0.45,fl*0.7,fw*0.95,fh*0.45,fl*0.12);add(A,sp,stdM(sc,0.8),0,-fa*0.3,fl*0.25,fw*0.93,fh*0.5,fl*0.1);}}}});
 
+  const oldMeshes=[];root.traverse(o=>{if(o.isMesh)oldMeshes.push(o);});   // the hand-built figure (hidden if a skinned one arrives)
   // --- props held in the right hand ---
   const props={};
   if(!lo&&!ch){const g=grp(rHa,0,-handL*0.55,wrR*1.6);
@@ -2694,11 +2700,56 @@ function makePerson(def,opts){
   const blob=new T.Mesh(blobGeo,blobMat);blob.scale.set(H*0.36,1,H*0.36);blob.position.y=0.04;blob.renderOrder=1;root.add(blob);
   root.traverse(o=>{if(o.isMesh)o.receiveShadow=false;});
 
-  const p={def,root,body,torso,skirt,pony,eyes,props,blob,H,legL,thighL,shinL,torsoL,thR,r,depth:F.depth,child:ch,
+  const p={def,root,body,torso,skirt,pony,eyes,props,blob,H,legL,thighL,shinL,torsoL,thR,r,depth:F.depth,child:ch,face,oldMeshes,accessorize,
     j:{hips,spine,neck,head,lSh,rSh,lEl,rEl,lHa,rHa,lHip,rHip,lKn,rKn,lAn,rAn},
     t:Math.random()*10,ph:0,spd:0,lx:0,lz:0,pose:'auto',seatH:0.6,py:0,read:false,blink:1+Math.random()*3,lookY:0,lookT:0,lookAt:null,eyesClosed:false,stoop:def.stoop||0};
   root.userData.person=p;
   return p;
+}
+// ---- skinned people: MakeHuman-based bodies (art/people/) bound to the same joints the animation drives ----
+// Each glb holds one skinned mesh (skin, clothes, hair, eyes, teeth on one texture; blink + smile morphs), an
+// optional skirt, and the rest-pose joints in metres. The joint groups move to those joints, the mesh binds to the
+// groups themselves (bones = groups), and the hand-built figure is hidden. If the file can't load, nothing changes.
+const PEOPLE_ON=!/[?&]oldfolk/.test(location.search);
+function loadPersonModel(path){if(_models[path])return _models[path];
+  const L=_gltf||(T.GLTFLoader?(_gltf=new T.GLTFLoader()):null);if(L&&window.MeshoptDecoder&&!L.meshoptDecoder)L.setMeshoptDecoder(window.MeshoptDecoder);
+  _models[path]=(!L||location.protocol==='file:')?Promise.reject(new Error('models load over http(s) only')):new Promise((res,rej)=>{_modelLoad.n++;modelHud();
+    L.load(ASSET_BASE+path,gl=>{_modelLoad.done++;modelHud();res(gl);},undefined,e=>{_modelLoad.done++;modelHud();rej(e);});});
+  return _models[path];}
+function skinPerson(p,name){if(!PEOPLE_ON||p.skin)return;
+  loadPersonModel('people/'+name+'.glb').then(gl=>{try{bindSkin(p,gl);}catch(e){console.warn('person kept hand-built:',name,e);}},e=>console.info('person kept hand-built:',name,'('+(e&&e.message||e)+')'));}
+const SKIN_PARENT={spine:'hips',neck:'spine',head:'neck',lSh:'spine',lEl:'lSh',lHa:'lEl',rSh:'spine',rEl:'rSh',rHa:'rEl',lHip:'hips',lKn:'lHip',lAn:'lKn',rHip:'hips',rKn:'rHip',rAn:'rKn'};
+function bindSkin(p,gl){
+  let info=null;const src=[];
+  gl.scene.traverse(o=>{if(o.userData&&o.userData.villa)info=JSON.parse(o.userData.villa);if(o.isSkinnedMesh)src.push(o);});
+  if(!info||!src.length)throw new Error('no skinned body in file');
+  const U=UNIT,J=n=>new T.Vector3().fromArray(info.joints[n]||info.joints.hips).multiplyScalar(U),j=p.j;
+  // move the joints to this body's joints (rest pose: no rotations, body at the origin)
+  j.hips.position.copy(J('hips'));for(const n in SKIN_PARENT)j[n].position.copy(J(n).sub(J(SKIN_PARENT[n])));
+  p.legL=J('hips').y;p.thighL=J('lKn').distanceTo(J('lHip'));p.shinL=J('lAn').distanceTo(J('lKn'));p.torsoL=J('neck').y-J('hips').y;
+  const rest={},bone={};for(const n in j)bone[n]=j[n];
+  if(p.skirt)bone.skirt=p.skirt;
+  if(info.joints.pony){const pg=new T.Group();pg.position.copy(J('pony').sub(J('head')));j.head.add(pg);
+    const pb=new T.Group();pb.rotation.x=-0.35;pg.add(pb);p.pony=pg;bone.pony=pb;}           // animPerson rests the pony group at 0.35
+  const inv=n=>new T.Matrix4().makeTranslation(...J(info.joints[n]?n:'hips').negate().toArray());
+  const made=[];gl.scene.updateMatrixWorld(true);
+  src.forEach(o=>{// the file's own rest mapping (undoes meshopt's position quantization): mesh units → metres
+    const Qm=new T.Matrix4().multiplyMatrices(o.skeleton.bones[0].matrixWorld,o.skeleton.boneInverses[0]).multiply(o.bindMatrix);const bones=o.skeleton.bones.map(b=>bone[b.name]||j.hips),invs=o.skeleton.bones.map(b=>inv(bone[b.name]?b.name:'hips'));
+    const m=new T.SkinnedMesh(o.geometry,o.material);m.name=o.name;m.scale.setScalar(U);m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;
+    if(o.morphTargetDictionary){m.morphTargetDictionary=o.morphTargetDictionary;m.morphTargetInfluences=new Array(o.morphTargetInfluences.length).fill(0);}
+    o.material.side=/Skirt/.test(o.name)?T.DoubleSide:T.FrontSide;if(!o.material.emissiveMap&&o.material.map){o.material.emissiveMap=o.material.map;o.material.emissive.setScalar(0.05);}
+    p.root.add(m);m.updateMatrix();m.bind(new T.Skeleton(bones,invs),m.matrix.clone().multiply(Qm));made.push(m);});
+  const body=made.find(m=>m.morphTargetDictionary)||made[0];
+  p.skin=body;p.morph=body.morphTargetDictionary?{blink:body.morphTargetDictionary.blink,smile:body.morphTargetDictionary.smile}:null;p.smileV=0;
+  // hide the hand-built figure; rebuild hats, glasses and earrings on the new head
+  p.oldMeshes.forEach(m=>m.visible=false);p.face.visible=false;p.eyes=[];
+  const e0=new T.Vector3().fromArray(info.eyes[0]),e1=new T.Vector3().fromArray(info.eyes[1]),C=new T.Vector3().fromArray(info.centre);
+  const rr=(e0.x-e1.x)/0.68*U,sk=[0.94*rr,rr,0.98*rr],eyeY=(e0.y+e1.y)/2,F0=new T.Vector3(0,eyeY,C.z).multiplyScalar(U);
+  const fg=new T.Group();fg.position.copy(F0).sub(J('head'));j.head.add(fg);
+  const top=info.top*U,hatTop={panama:0.96,sunhat:1.1,bucket:0.87}[p.def.hat]||1,ear=info.ears?info.ears[0]:[0.075,eyeY-0.045,C.z];
+  p.accessorize(fg,rr,sk,{hat:[top+0.006*U-F0.y-hatTop*rr,0],spec:[0,((e0.z+(info.eyeR||0.017))+0.011)*U-F0.z],
+    sun:[(eyeY+0.082*(info.top-eyeY)/0.115)*U-F0.y,0.086*(info.top-eyeY)/0.115*U],ear:[ear[0]*U+0.004*U,(ear[1]+0.002)*U-F0.y,ear[2]*U-F0.z]});
+  p.face2=fg;
 }
 function placePerson(p,x,z,yaw,y){p.root.position.set(x,y||0,z);if(yaw!=null)p.root.rotation.y=yaw;p.lx=x;p.lz=z;p.spd=0;}
 
@@ -2710,7 +2761,7 @@ function animPerson(p,dt,snapNow){
   let inst=dt>0?Math.hypot(ddx,ddz)/dt:0;if(inst>30)inst=0;
   p.spd+=(inst-p.spd)*Math.min(1,dt*8);
   const k=snapNow?1:Math.min(1,dt*12);
-  const pose=p.pose;
+  const pose=p.forcePose||p.pose;     // forcePose: debug pose gallery
   let bx=0,by=0,bz=0,brx=0,bry=0,brz=0,hipsZ=0,skirtX=0,showBlob=true,closed=p.eyesClosed,snapArms=false;
   const sp=[p.stoop,0,0],nk=[0,0,0],hd=[0,0,0];
   let lsh=[0,0,0.07],rsh=[0,0,-0.07],lel=[-0.12,0,0],rel=[-0.12,0,0];
@@ -2721,7 +2772,7 @@ function animPerson(p,dt,snapNow){
   let w=0;
   const idleLayer=(amt)=>{hipsZ+=Math.sin(t*0.7)*0.03*amt;lsh[0]+=Math.sin(t*1.1)*0.03*amt;rsh[0]+=Math.sin(t*1.1+1)*0.03*amt;
     p.lookT-=dt;if(p.lookT<0){p.lookT=2+Math.random()*4;p.lookY=Math.random()<0.35?0:(Math.random()-0.5)*1.2;}
-    let ly=p.lookY;if(p.lookAt){const dx=p.lookAt.x-rp.x,dz=p.lookAt.z-rp.z;if(dx*dx+dz*dz<400){let a=Math.atan2(dx,dz)-p.root.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)<1.9)ly=Math.max(-1.1,Math.min(1.1,a));}}
+    let ly=p.lookY;const LA=p.forceLook!==undefined?p.forceLook:p.lookAt;if(LA){const dx=LA.x-rp.x,dz=LA.z-rp.z;if(dx*dx+dz*dz<400){let a=Math.atan2(dx,dz)-p.root.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)<1.9)ly=Math.max(-1.1,Math.min(1.1,a));}}
     hd[1]+=ly*0.6*amt;nk[1]+=ly*0.4*amt;};
   switch(pose){
     case 'sit':case 'read':{by=seatBy();lhp=[-1.5,0,0.06];rhp=[-1.5,0,-0.06];lkn=[1.45,0,0];rkn=[1.45,0,0];lan=[0.05,0,0];ran=[0.05,0,0];
@@ -2801,6 +2852,9 @@ function animPerson(p,dt,snapNow){
   // blink
   p.blink-=dt;let ey=1;if(closed)ey=0.12;else if(p.blink<0.13){ey=0.15;if(p.blink<0)p.blink=1.8+Math.random()*3.5;}
   for(const e of p.eyes){e.scale.y=ey;e.userData.hl.visible=ey>0.5;}
+  if(p.morph){const I=p.skin.morphTargetInfluences,sm=pose==='laugh'?1:pose==='cheer'?0.9:pose==='dance'||pose==='wave'?0.65:(pose==='sleep'||pose==='swim')?0:(p.smileBase!=null?p.smileBase:0.25);
+    p.smileV+=(sm-p.smileV)*Math.min(1,dt*3);if(p.morph.smile!=null)I[p.morph.smile]=p.smileV;
+    if(p.morph.blink!=null)I[p.morph.blink]=pose==='laugh'?0.55:Math.min(1,Math.max(0,(1-ey)/0.88));}
   // props
   if(p.props.glass)p.props.glass.visible=(pose==='drink'||((pose==='soak'||pose==='dance')&&p.def.prop==='glass'));
   if(p.props.book)p.props.book.visible=(pose==='read'||p.read);
@@ -3336,7 +3390,7 @@ function applyTime(){
 // ===================== FAMILY: roles, AI, interactions =====================
 function buildFamily(){
   buildVendor();
-  FAMILY_ORDER.forEach(id=>{const def=FAMILY[id];const p=makePerson(def);scene.add(p.root);
+  FAMILY_ORDER.forEach(id=>{const def=FAMILY[id];const p=makePerson(def);scene.add(p.root);skinPerson(p,id);
     fam[id]={id,def,p,mood:48,state:'idle',path:[],haunt:null,stayT:0,lastHaunt:null,talkI:0,react:0,tw:null};});
   kid=fam.toddler;kid.minder='player';kid.untilAbs=0;kid.hop=0;kid.t=0;
   setPlayerChar('mum');
@@ -3542,6 +3596,7 @@ function familyReact(act){
 let famBonusDay=0;
 function updateMoods(dt){
   ADULTS.forEach(id=>{fam[id].mood=Math.max(0,fam[id].mood-dt*0.2);});
+  FAMILY_ORDER.forEach(id=>{const f=fam[id];f.p.smileBase=0.08+0.62*Math.min(1,Math.max(0,(f.mood-30)/55));});
   let happy=0;FAMILY_ORDER.forEach(id=>{if(fam[id].mood>55)happy++;});
   vibes=Math.min(100,vibes+happy/6*0.05*dt);
   if(happy===6&&famBonusDay!==day){famBonusDay=day;addV(5);toast('💛 The whole family is happy — holiday magic!');}
@@ -3721,7 +3776,7 @@ function scriptPickup(kind){if(playerAnim)return;runScript([{pose:kind==='orange
 // ---- the chiringuito's ice-cream seller ----
 let vendor=null;
 function buildVendor(){vendor=makePerson({h:2.28,skin:0xd9a47c,hair:0x2a1d14,hairStyle:'short',top:{type:'tee',col:0xe05a4a,pat:'stripes',pat2:0xfbf6ec},bottom:{type:'shorts',col:0x2f3e5a},shoes:{type:'trainer',col:0xffffff},hat:'bucket',hatCol:0xf2efe6});
-  world.add(vendor.root);placePerson(vendor,33.7,-15.8,-2.0);vendor.lookAt=null;solids.push({x:33.7,z:-15.8,rx:0.4,rz:0.4});}
+  world.add(vendor.root);placePerson(vendor,33.7,-15.8,-2.0);skinPerson(vendor,'vendor');vendor.lookAt=null;solids.push({x:33.7,z:-15.8,rx:0.4,rz:0.4});}
 
 function enterBedroom(){
   bedtimeEntry=!todsAsleep; // remember if we came in to put them down vs. to wake them

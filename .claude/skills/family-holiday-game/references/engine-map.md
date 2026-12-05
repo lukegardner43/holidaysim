@@ -132,6 +132,21 @@ Replace or delete these with the features they belong to.
   `animPerson` (e.g. `decorate`, `throw`, `sledge`, `unwrap`, `carve`). Copy a close pose and change its
   shoulder, elbow, hip and knee angles (`lsh/rsh/lel/rel/lhp/rhp/lkn/rkn`, spine `sp`, head `hd`, body offsets
   `by/bz`, root pitch `brx`). `legY(th,kn)` helps kneeling poses touch the ground.
+- **Skinned family (`skinPerson`, `bindSkin`; art/people/):** the family and the vendor are MakeHuman (CC0) bodies
+  built by `art/people/build.sh` → `assets/people/<id>.glb`: one skinned mesh per person (skin, clothes, hair, eyes and
+  teeth on one 1024² texture baked from 3D masks; `blink` and `smile` morph targets), an optional `Skirt`, and the rest
+  joints in metres in the `Rig` node's `villa` extra (with eyes, eye radius, ear lobes, skull centre, head top).
+  `makePerson()` still builds the hand-built figure; `skinPerson(p,id)` loads the glb and `bindSkin()` moves the joint
+  groups to the body's joints, binds the mesh to the groups themselves (bones = `p.j.*`, `p.skirt`, a child of `p.pony`
+  that cancels its 0.35 rest tilt), updates `legL/thighL/shinL/torsoL`, hides `p.oldMeshes`, and rebuilds hats, glasses
+  and earrings with `p.accessorize(group, r, sk, {hat,spec,sun,ear})` on an eye-level anchor. Blink and smile run
+  in `animPerson` (`p.morph`; `p.smileBase` follows mood). Load failure, `file://` or `?oldfolk` keep the hand-built
+  figures. Bind the compressed file with its own rest mapping (`bones[0].matrixWorld × boneInverses[0] × bindMatrix`):
+  meshopt quantises positions and hides the scale in the inverse bind matrices.
+  - **Outfits and looks** live in `art/people/people_spec.py` (mirroring `FAMILY`): gender, age in years, muscle,
+    weight, height, colours, hair style (`short|ponytail|long|curly|bald|tuft`), `top/bottom/shoes`, socks,
+    moustache, cheeks, dress hem. Change it there and re-run `art/people/build.sh <id>`; keep `FAMILY` in step.
+  - The hand-built figure is still what crowds (`lo`) use and what any new person gets until it has a glb.
 - **Props in hands:** `PROP_BUILD` holds builders (`cone`, `paddle`, `spatula`, `jug`, `bottle`, `spade`).
   `setProp(p,name,left)` attaches and shows one, and `setProp(p,null)` hides it. Add new ones (bauble, snowball,
   present, mug, carving knife) as small groups hanging along −y from the hand.
@@ -256,6 +271,7 @@ Open `index.html?debug` to get `window.VillaDebug`:
   counts meshes per group. `info()` gives renderer stats. `fam` holds the family entries.
 - **Other:** `enterBedroom()`, `exitBedroom()`, `startPhoto()`, `playIntro()`, `handT()`, `doHand()`.
 - **Post:** `post()` returns `{on,hdr,samples,w,h,scale}`; `postSet({bloom,uSat,uWarm,uVig,ao,haze,shaft,dof,uView})` overrides values (`uView` 1 shows the AO buffer, 2 the shafts; `null` restores). Add `&nopost` to the URL for before/after shots.
+- **Poses:** set `fam[id].p.forcePose='sit'` (any pose) to hold a pose whatever the AI or title wants; `null` releases it.
 - **Models:** `models()` returns `{load:{n,done}, loaded:[paths], lampGlass}`. Wait on `load.done>=load.n` before screenshots.
 - **Sound:** `SND` is the sound module, with `tap()`, `dbg.music`/`dbg.amb` multipliers and `state()`.
 
