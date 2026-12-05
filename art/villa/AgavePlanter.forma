@@ -1,0 +1,15 @@
+# Agave in a dark concrete planter: a cube planter with soil and a rosette of thick, pointed, blue-green leaves in three tiers.
+# package: --lods 0.5 --collision none
+# Planter 0.76 m cube; agave about 1.1 m across. Origin on the ground at the centre. Metres, Z-up, linear colours.
+def concrete(x) = x | mat("planter_concrete", color=(0.042, 0.045, 0.05), roughness=0.9)
+def soil(x) = x | mat("soil", color=(0.06, 0.035, 0.02), roughness=1.0)
+def leafc(x) = x | mat("agave_leaf", color=(0.18, 0.3, 0.26), roughness=0.6)
+planter = concrete(box(0.76, 0.76, 0.76, z0=0) | cut(box(0.68, 0.68, 0.3, z0=0.66))) | bevel(all, 0.01) | unwrap()
+dirt = soil(box(0.68, 0.68, 0.04, z0=0.68)) | unwrap()
+_leaf = cone(0.085, 0.005, 0.72, segs=6) | scale(1, 0.36, 1)
+_outerleaf = leafc(_leaf | rot(68, 0, 0) | move(0, 0.06, 0)) | flat()
+_midleaf = leafc(_leaf | scale(1, 1, 0.9) | rot(44, 0, 0) | move(0, 0.04, 0)) | flat()
+_innerleaf = leafc(_leaf | scale(0.8, 0.8, 0.8) | rot(18, 0, 0) | move(0, 0.02, 0)) | flat()
+outer = inst(_outerleaf, at=[(0, 0, 0.72) for k in range(11)], rot=[(0, 0, k * 32.73) for k in range(11)], name="outer")
+middle = inst(_midleaf, at=[(0, 0, 0.72) for k in range(8)], rot=[(0, 0, 16 + k * 45) for k in range(8)], name="middle")
+inner = inst(_innerleaf, at=[(0, 0, 0.72) for k in range(5)], rot=[(0, 0, 33 + k * 72) for k in range(5)], name="inner")

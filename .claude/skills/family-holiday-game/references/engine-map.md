@@ -298,6 +298,14 @@ Hand-built meshes stay as the fallback; detailed models are modelled in Forma an
   Forma `HipRoof`/`ParapetRoof` units (`bakeModelGeo` turns a model into one float geometry for an InstancedMesh; hip
   roofs get the ridge along the longer side and tile UVs from the instance scale). Far-pass roofs stay simple.
   Hash per-pixel randomness only from whole numbers: an interpolated varying differs by tiny amounts across a triangle.
+- **Foliage cards (`FolBatch`, `foliageMat`, `foliageT`):** a JS-rasterised 512² atlas (no canvas alpha, so no iPhone
+  speckle) with four tiles, `FOL.leaf|bougain|grass|geranium`. `FolBatch.card()`, `.bush()` (cards filling an ellipsoid)
+  and `.tuft()` add cards whose normals point out from the cluster (soft, rounded lighting) and whose `aSway` weight
+  drives the wind; `.mesh()` makes one draw call. Villa Escape's bougainvillea, geraniums, orange-tree canopies and
+  palm-base grasses are all one batch. Under post the cards use sharpened alpha-to-coverage like the palm fronds.
+- **Tree canopies (`organic`, `lobeCanopy`, `canopyMat`):** instanced neighbourhood and forest trees get noise-pushed
+  silhouettes and vertex-colour shading (dark undersides) at no triangle cost, a world-projected leaf texture and a
+  gentle sway; near-pass umbrella crowns use six lobes. Palm fronds sway via `frondSway`.
 - **Generated models:** `art/tools/gen_villafront.py` writes `VillaFront.forma` from the villa layout numbers
   (game units ÷ 1.31; game −z = Forma +y). Re-run it if the villa massing moves.
 - **Pill:** `#assetPill` shows "Loading 3D details d/n" while models stream in; hidden on the title and intro.

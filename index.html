@@ -4177,6 +4177,83 @@ const frondGeo=(()=>{const g=new T.PlaneGeometry(1.5,4.4,1,8);g.translate(0,2.2,
   const p=g.attributes.position;for(let i=0;i<p.count;i++){const d=p.getZ(i);p.setY(i,p.getY(i)-d*d*0.075);}
   g.computeVertexNormals();return g;})();
 const frondMat=new T.MeshStandardMaterial({map:frondT,transparent:true,alphaTest:0.35,side:T.DoubleSide,roughness:0.9});
+// fronds sway in the breeze, more towards the tips (frond geometry runs along local z)
+const frondSway=sh=>{sh.uniforms.uT=waterT;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+  '#include <begin_vertex>\n{vec4 fw=modelMatrix*vec4(0.0,0.0,0.0,1.0);float tip=clamp(transformed.z/4.4,0.0,1.0);float ph=uT*1.3+fw.x*0.21+fw.z*0.17;'+
+  'transformed.y+=sin(ph+tip*1.8)*0.16*tip*tip;transformed.x+=cos(ph*0.7)*0.08*tip*tip;}');};
+frondMat.onBeforeCompile=frondSway;frondMat.customProgramCacheKey=()=>'frond';
+// ---- foliage cards: a JS-drawn atlas (no canvas alpha, so no iPhone speckle) of four 256px tiles —
+// [0 glossy leaves | 1 bougainvillea] over [2 grass tuft | 3 geranium] — and clusters of small cards that
+// sway in the breeze, lit as a rounded mass (normals point out from the cluster, not from each card)
+const FOL={leaf:0,bougain:1,grass:2,geranium:3};
+const foliageT=(()=>{const N=512,H=256,d=new Uint8Array(N*N*4);let sd=777;const R=()=>((sd=(sd*16807)%2147483647)/2147483647);
+  const hex=h=>[(h>>16)&255,(h>>8)&255,h&255];
+  const put=(t,x,y,c,f)=>{const k=((Math.floor(t/2)*H+y)*N+(t%2)*H+x)*4;d[k]=Math.min(255,c[0]*f);d[k+1]=Math.min(255,c[1]*f);d[k+2]=Math.min(255,c[2]*f);d[k+3]=255;};
+  const fill=(t,c)=>{for(let y=0;y<H;y++)for(let x=0;x<H;x++){const k=((Math.floor(t/2)*H+y)*N+(t%2)*H+x)*4;d[k]=c[0];d[k+1]=c[1];d[k+2]=c[2];d[k+3]=0;}};
+  const ell=(t,cx,cy,rx,ry,a,c,sh)=>{const ca=Math.cos(a),sa=Math.sin(a),r=Math.max(rx,ry);
+    for(let y=Math.max(0,Math.floor(cy-r));y<Math.min(H,Math.ceil(cy+r));y++)for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(H,Math.ceil(cx+r));x++){
+      const dx=x-cx,dy=y-cy,u=(dx*ca+dy*sa)/rx,v=(-dx*sa+dy*ca)/ry,q=u*u+v*v;if(q>1)continue;put(t,x,y,c,1-sh*q+(v<0?0.07:-0.05)-(Math.abs(v)<0.12?0.08:0));}};
+  const blade=(t,x0,x1,tip,w,c)=>{for(let y=0;y<tip;y++){const f=y/tip,xc=x0+(x1-x0)*f*f,hw=0.45+w*(1-f);
+    for(let x=Math.floor(xc-hw);x<=Math.ceil(xc+hw);x++)if(x>=0&&x<H&&Math.abs(x-xc)<=hw)put(t,x,y,c,0.7+0.4*f);}};
+  fill(0,[60,95,45]);for(let i=0;i<95;i++)ell(0,18+R()*220,18+R()*220,9+R()*7,4+R()*3,R()*6.28,hex([0x3f6f34,0x4a7b3a,0x35602c,0x557f3c,0x2f5a2a][i%5]),0.35);
+  fill(1,[200,60,130]);for(let i=0;i<30;i++)ell(1,18+R()*220,18+R()*220,9+R()*5,5+R()*3,R()*6.28,hex([0x3f6f34,0x4a7b3a,0x557f3c][i%3]),0.35);
+  for(let i=0;i<120;i++){const cx=18+R()*220,cy=18+R()*220,col=hex([0xec3d95,0xf35aa8,0xdc2a86,0xff6cb4][i%4]);for(let k=0;k<3;k++){const a=k*2.09+R();ell(1,cx+Math.cos(a)*5,cy+Math.sin(a)*5,6.5,4.5,a,col,0.45);}}
+  fill(2,[120,150,70]);for(let i=0;i<80;i++){const x0=128+(R()-0.5)*50;blade(2,x0,x0+(R()-0.5)*200,120+R()*130,1.6+R()*2,hex([0x7c9c49,0x9dbb66,0x86a850,0xa8c470,0x6e8f40,0xb8b070][i%6]));}
+  fill(3,[70,100,50]);for(let i=0;i<48;i++)ell(3,22+R()*212,18+R()*190,12+R()*6,11+R()*5,R()*6.28,hex([0x4a7b3a,0x3f6f34,0x5a8640][i%3]),0.4);
+  for(let i=0;i<24;i++){const cx=22+R()*212,cy=90+R()*150;for(let k=0;k<8;k++){const a=R()*6.28,r=R()*9;ell(3,cx+Math.cos(a)*r,cy+Math.sin(a)*r,4.6,4.2,0,hex([0xe0283a,0xd01e30,0xf04050][k%3]),0.3);}}
+  const t=new T.DataTexture(d,N,N,T.RGBAFormat);t.encoding=T.sRGBEncoding;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;})();
+const foliageMat=(()=>{const m=new T.MeshStandardMaterial({map:foliageT,vertexColors:true,side:T.DoubleSide,roughness:0.85,alphaTest:0.45});
+  m.onBeforeCompile=sh=>{sh.uniforms.uT=waterT;
+    sh.vertexShader='attribute float aSway;\nuniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n{vec4 fw=modelMatrix*vec4(transformed,1.0);float ph=uT*1.7+fw.x*0.35+fw.z*0.27;transformed+=vec3(sin(ph),0.35*sin(ph*1.3),cos(ph*0.83))*0.055*aSway;}');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace(/#ifdef DOUBLE_SIDED[\s\S]*?#endif/,''));
+    if(PP)sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>',
+      'vec2 fdU=vUv*512.0;float fdL=max(0.0,0.5*log2(max(dot(dFdx(fdU),dFdx(fdU)),dot(dFdy(fdU),dFdy(fdU)))));\n'+
+      'diffuseColor.a=clamp((diffuseColor.a*(1.0+fdL*0.3)-0.45)/max(fwidth(diffuseColor.a),1e-4)+0.5,0.0,1.0);');};
+  m.customProgramCacheKey=()=>'foliage'+(PP?'A':'');return m;})();
+// a batch of cards merged into one mesh (one draw call per batch)
+function FolBatch(){this.P=[];this.N=[];this.U=[];this.C=[];this.S=[];this.I=[];}
+const _fE=new T.Euler(),_fM=new T.Matrix4(),_fV=new T.Vector3();
+FolBatch.prototype.card=function(x,y,z,w,h,tile,rx,ry,rz,nx,ny,nz,sw0,sw1,tint,base){
+  _fM.makeRotationFromEuler(_fE.set(rx,ry,rz));const o=this.P.length/3,u0=(tile%2)*0.5+0.004,v0=Math.floor(tile/2)*0.5+0.004,du=0.492;
+  const y0=base?0:-h/2,cs=[[-w/2,y0,0,0,0],[w/2,y0,0,1,0],[w/2,y0+h,0,1,1],[-w/2,y0+h,0,0,1]];
+  cs.forEach(c=>{_fV.set(c[0],c[1],c[2]).applyMatrix4(_fM);this.P.push(x+_fV.x,y+_fV.y,z+_fV.z);this.N.push(nx,ny,nz);this.U.push(u0+c[3]*du,v0+c[4]*du);
+    this.C.push(tint[0],tint[1],tint[2]);this.S.push(c[4]?sw1:sw0);});
+  this.I.push(o,o+1,o+2,o,o+2,o+3);};
+// cards filling an ellipsoid (shrubs, tree canopies); sway grows towards the top
+FolBatch.prototype.bush=function(cx,cy,cz,rx,ry,rz,n,tile,size,sway,R){R=R||Math.random;
+  for(let i=0;i<n;i++){let a,b,c;do{a=R()*2-1;b=R()*2-1;c=R()*2-1;}while(a*a+b*b+c*c>1);const s=Math.cbrt(0.35+0.65*R());a*=s;b*=s;c*=s;
+    const nl=Math.hypot(a,b+0.35,c)||1,t=0.78+R()*0.32,k=size*(0.75+R()*0.5);
+    this.card(cx+a*rx,cy+b*ry,cz+c*rz,k,k,tile,R()*6.28,R()*6.28,R()*6.28,a/nl,(b+0.35)/nl,c/nl,sway*(0.5+b*0.5),sway*(0.6+b*0.5),[t,t*(0.96+R()*0.08),t]);}};
+// upright grass tuft: a few crossed cards from one base
+FolBatch.prototype.tuft=function(x,z,h,R){R=R||Math.random;const n=3,t=0.8+R()*0.3;for(let k=0;k<n;k++)this.card(x,0.02,z,h*1.1,h,FOL.grass,(R()-0.5)*0.25,k*Math.PI/n+R(),0,0,1,0,0,1.2,[t,t,t*0.95],true);};
+FolBatch.prototype.mesh=function(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(this.N,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(this.U,2));g.setAttribute('color',new T.Float32BufferAttribute(this.C,3));g.setAttribute('aSway',new T.Float32BufferAttribute(this.S,1));g.setIndex(this.I);
+  g.computeBoundingSphere();const m=new T.Mesh(g,foliageMat);m.castShadow=true;m.receiveShadow=true;return m;};
+// ---- tree canopies for the instanced neighbourhood and forests: lumpy silhouettes, darker undersides and clump
+// variation in vertex colours, a world-projected leaf texture and a gentle sway — no extra triangles
+function organic(geo,amp,seed){const g=geo.index?geo.toNonIndexed():geo,p=g.attributes.position,n=p.count,C=new Float32Array(n*3);
+  g.computeBoundingBox();const bb=g.boundingBox,h=bb.max.y-bb.min.y||1;
+  const nz=(x,y,z)=>{const v=Math.sin(x*3.1+seed)*Math.sin(y*2.7+seed*1.7)*Math.sin(z*3.3+seed*0.6)+0.5*Math.sin(x*7.3+z*6.1+seed);return v;};
+  for(let i=0;i<n;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+amp*nz(x,y,z),t=(y-bb.min.y)/h;p.setXYZ(i,x*k,y*(1+amp*0.5*nz(z,x,y)),z*k);
+    const c=0.68+0.32*Math.pow(t,0.8)+0.08*nz(z*2,y*2,x*2);C[i*3]=c*0.97;C[i*3+1]=c;C[i*3+2]=c*0.93;}
+  g.setAttribute('color',new T.BufferAttribute(C,3));g.computeVertexNormals();return g;}
+// several flattened lobes for nearby umbrella-crowned trees (stone pines, garden trees)
+function lobeCanopy(seed){const parts=[],L=[[0,0.15,0,0.62],[0.55,0,0.1,0.48],[-0.5,0.02,0.25,0.5],[0.1,0.04,-0.55,0.47],[-0.25,-0.02,-0.45,0.44],[0.35,-0.05,0.5,0.45]];
+  L.forEach((l,i)=>{const g=new T.IcosahedronGeometry(1,1).toNonIndexed();g.scale(l[3],l[3]*0.55,l[3]);g.translate(l[0],l[1],l[2]);parts.push(g);});
+  let n=0;parts.forEach(g=>n+=g.attributes.position.count);const P=new Float32Array(n*3);let o=0;parts.forEach(g=>{P.set(g.attributes.position.array,o);o+=g.attributes.position.array.length;});
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));return organic(g,0.12,seed);}
+const canopyMat=(()=>{const m=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:0.95});
+  m.onBeforeCompile=sh=>{sh.uniforms.uT=waterT;sh.uniforms.leafMap={value:foliageT};
+    sh.vertexShader='uniform float uT;\nvarying vec3 vCw;\nvarying vec3 vCn;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+
+      '#ifdef USE_INSTANCING\nmat4 cM=modelMatrix*instanceMatrix;\n#else\nmat4 cM=modelMatrix;\n#endif\n'+
+      '{vec3 base=cM[3].xyz;float ph=uT*1.1+base.x*0.13+base.z*0.11;float hk=clamp(position.y,0.0,1.0);transformed.x+=sin(ph)*0.035*hk;transformed.z+=cos(ph*0.8)*0.03*hk;'+
+      'vCw=(cM*vec4(transformed,1.0)).xyz;vCn=normalize(mat3(cM)*normal);}');
+    sh.fragmentShader='uniform sampler2D leafMap;\nvarying vec3 vCw;\nvarying vec3 vCn;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+
+      '{vec3 an=abs(normalize(vCn));vec2 q=an.y>0.6?vCw.xz:vec2(vCw.x+vCw.z,vCw.y);q*=0.55;vec2 lu=fract(q)*0.49+0.005;\n'+
+      '#if __VERSION__ >= 300\nvec3 lt=textureGrad(leafMap,lu,dFdx(q)*0.49,dFdy(q)*0.49).rgb;\n#else\nvec3 lt=texture2D(leafMap,lu).rgb;\n#endif\n'+
+      'diffuseColor.rgb*=clamp(lt*lt*7.5,0.55,1.35);}');};
+  m.customProgramCacheKey=()=>'canopy';return m;})();
 function tree(x,z){const g=new T.Group();
   const tm=mat(0x8c7a62,{roughness:1});
   let lean=0.5+Math.random()*0.6, crx=0, cry=0;
@@ -4373,12 +4450,12 @@ function buildGeoVilla(){
   const WALLS=[0xf6f3ec,0xf6f3ec,0xf6f3ec,0xf3ecdf,0xf6f3ec,0xefe2c8,0xeed7b4,0xe9c79c,0xf0d6c8,0xf3e6b8,0xe4e0d8],TERRA=[0xb85a32,0xa94f2c,0xc4663a,0x9e4a2a,0xb66a40];
   const GROUND=[0x7fa653,0x6f9848,0x8aae5c,0xd9cdb0,0xcbbf9e,0xb9774e,0x9aad6a];
   const hipG=new T.ConeGeometry(0.72,1,4,1).rotateY(Math.PI/4).translate(0,0.5,0),slabG=new T.BoxGeometry(1,1,1).translate(0,0.5,0);
-  const cyprG=new T.ConeGeometry(1,1,7).translate(0,0.5,0),trunkG=new T.CylinderGeometry(0.5,0.7,1,5,1,true).translate(0,0.5,0),crownG=new T.IcosahedronGeometry(1,0),roundG=new T.IcosahedronGeometry(1,1);
+  const cyprG=organic(new T.ConeGeometry(1,1,8,3).translate(0,0.5,0),0.1,3.1),trunkG=new T.CylinderGeometry(0.5,0.7,1,5,1,true).translate(0,0.5,0),crownG=organic(new T.IcosahedronGeometry(1,0),0.15,1.7),crownNearG=lobeCanopy(2.3),roundG=organic(new T.IcosahedronGeometry(1,1),0.14,5.3);
   const plain=new T.MeshStandardMaterial({color:0xffffff,roughness:0.9}),poolM=new T.MeshStandardMaterial({color:0x3fb8d6,roughness:0.08,metalness:0.2});
   [0,1].forEach(pass=>{const list=V.filter(v=>(Math.hypot(v.x,v.z-VZ)<260)===(pass===0)),shadow=pass===0,N=list.length;
     const bodies={};[1,2,3].forEach(s=>texC.forEach((t,ti)=>{bodies[s+'_'+ti]=mk(bodyG(s),bayMat(t,maskC[ti]),N*2,shadow);}));
     const hips=mk(hipG,plain,N*2,shadow),slabs=mk(slabG,plain,N*3,shadow);(world.userData.geoRoofs=world.userData.geoRoofs||{hips:[],slabs:[]});world.userData.geoRoofs.hips.push(hips);world.userData.geoRoofs.slabs.push(slabs);const pools=mk(slabG,poolM,N,false),grounds=mk(slabG,plain,N,false);
-    const walls=pass===0?mk(slabG,plain,N*4,false):null,cypr=mk(cyprG,plain,N*2,shadow),trunks=mk(trunkG,plain,N*2,shadow),crowns=mk(crownG,plain,N*2,shadow),rounds=mk(roundG,plain,N*2,shadow);
+    const walls=pass===0?mk(slabG,plain,N*4,false):null,cypr=mk(cyprG,canopyMat,N*2,shadow),trunks=mk(trunkG,plain,N*2,shadow),crowns=mk(pass===0?crownNearG:crownG,canopyMat,N*2,shadow),rounds=mk(roundG,canopyMat,N*2,shadow);
     const put=(im,px,py,pz,ry,sx,sy,sz,c)=>{dm.position.set(px,py,pz);dm.rotation.set(0,ry,0);dm.scale.set(sx,sy,sz);dm.updateMatrix();const k=im.count++;im.setMatrixAt(k,dm.matrix);if(c!=null){col.setHex(c);im.setColorAt(k,col);}};
     const Y=new T.Vector3(0,1,0),off=(v,ry,a,b)=>{const o=new T.Vector3(a,0,b).applyAxisAngle(Y,ry);return [v.x+o.x,v.z+o.z];};
     list.forEach(v=>{const s=v.h/6.7,y=terrainY(v.x,v.z),ry=v.rot+(R()-0.5)*0.22,wall=pick(WALLS),ti=R()<0.3?2:(R()<0.5?0:1);
@@ -4413,10 +4490,11 @@ function buildGeoVilla(){
       while(n>0){if(n<1&&geoRng()>n)break;n-=1;const a=(ai+geoRng())/NA*Math.PI*2,rr=r+geoRng()*dr,x=rr*Math.sin(a),z=VZ-rr*Math.cos(a);
         if(Math.abs(x)<66&&z>-50&&z<60)continue;if(z<-40&&near(x,z))continue;pines.push({x,z,s:sizeAt(x,z)*(0.8+geoRng()*0.5)});}}}
   const trunkGeo=new T.CylinderGeometry(0.1,0.16,1,4,1,true).translate(0,0.5,0),crownGeo=new T.SphereGeometry(1,8,4);
-  const pos2=crownGeo.attributes.position;for(let k=0;k<pos2.count;k++){const y=pos2.getY(k);pos2.setY(k,y>0?y*0.42:y*0.18);}crownGeo.computeVertexNormals();
-  const trunkM=new T.MeshStandardMaterial({color:0x6e5238,roughness:1}),crownM=new T.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+  const pos2=crownGeo.attributes.position;for(let k=0;k<pos2.count;k++){const y=pos2.getY(k);pos2.setY(k,y>0?y*0.42:y*0.18);}
+  const crownFar=organic(crownGeo,0.13,7.7),crownNear=lobeCanopy(9.1);
+  const trunkM=new T.MeshStandardMaterial({color:0x6e5238,roughness:1}),crownM=canopyMat;
   [0,1].forEach(pass=>{const list=pines.filter(p=>(Math.hypot(p.x,p.z-VZ)<240)===(pass===0));
-    const tr=mk(trunkGeo,trunkM,list.length,pass===0),cr=mk(crownGeo,crownM,list.length,pass===0);tr.count=cr.count=list.length;
+    const tr=mk(trunkGeo,trunkM,list.length,pass===0),cr=mk(pass===0?crownNear:crownFar,crownM,list.length,pass===0);tr.count=cr.count=list.length;
     list.forEach((p,i)=>{const y=terrainY(p.x,p.z),h=13*p.s,w=5*p.s;dm.rotation.set(0,geoRng()*6,0);
       dm.position.set(p.x,y,p.z);dm.scale.set(w*0.9,h*0.82,w*0.9);dm.updateMatrix();tr.setMatrixAt(i,dm.matrix);
       dm.position.set(p.x+(geoRng()-0.5)*w*0.3,y+h*0.84,p.z+(geoRng()-0.5)*w*0.3);dm.scale.set(w,w*1.1,w*(0.85+geoRng()*0.3));dm.updateMatrix();cr.setMatrixAt(i,dm.matrix);
@@ -4551,6 +4629,7 @@ function loadVillaModels(){
   withModel('villa/RentalCar.glb',m=>{(SWAP.car||[]).forEach(g=>{g.children.forEach(c=>c.visible=false);const inst=m.clone();
     const paint=new T.MeshPhysicalMaterial({color:new T.Color(g.userData.carCol).convertSRGBToLinear(),roughness:0.3,metalness:0.55,clearcoat:1,clearcoatRoughness:0.07});paint.name='car_paint';
     inst.traverse(o=>{if(o.isMesh&&o.material&&/car_paint/.test(o.material.name))o.material=paint;});g.add(inst);g.userData.swapped=true;regGlow(inst);});});
+  swapIn('planter','villa/AgavePlanter.glb');
   swapIn('lounger','villa/SunLounger.glb');swapIn('poolParasol','villa/PoolParasol.glb');swapIn('sofa','villa/OutdoorSofa.glb');
   swapIn('coffee','villa/CoffeeTable.glb');swapIn('dtable','villa/DiningTable.glb');swapIn('dchair','villa/DiningChair.glb');}
 
@@ -4656,8 +4735,8 @@ function initPost(){
     // foliage: blending in linear light thins dark leaves over bright ground, so cut them out with
     // alpha-to-coverage instead (anti-aliased by the multisampled target)
     // Sharpened alpha (crisp, anti-aliased edges) plus a per-mip boost so distant fronds don't thin out.
-    frondMat.transparent=false;frondMat.alphaToCoverage=true;
-    frondMat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>',
+    frondMat.transparent=false;frondMat.alphaToCoverage=true;foliageMat.alphaToCoverage=true;
+    frondMat.onBeforeCompile=sh=>{frondSway(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>',
       'vec2 fdUv=vUv*vec2(128.0,256.0);float fdL=max(0.0,0.5*log2(max(dot(dFdx(fdUv),dFdx(fdUv)),dot(dFdy(fdUv),dFdy(fdUv)))));\n'+
       'diffuseColor.a=clamp((diffuseColor.a*(1.0+fdL*0.3)-0.35)/max(fwidth(diffuseColor.a),1e-4)+0.5,0.0,1.0);');};
     frondMat.needsUpdate=true;
@@ -5373,36 +5452,50 @@ function buildVillaWorld(){
   // ===== private sauna cabin (per the brochure) =====
   buildSauna();
 
-  // ===== planting: bougainvillea over the villa, planters, agaves, geranium pots =====
-  {const fl=new T.MeshStandardMaterial({color:0xffffff,roughness:0.8}),lf=new T.MeshStandardMaterial({color:0x3f6f34,roughness:0.9});
-   const geo=new T.IcosahedronGeometry(1,0),dm=new T.Object3D(),col=new T.Color();
-   const bougain=(x0,x1,z,h,out)=>{const n=Math.round((x1-x0)*70),fi=new T.InstancedMesh(geo,fl,n),li=new T.InstancedMesh(geo,lf,Math.round(n*0.6));let nf=0,nl=0;
-     for(let i=0;i<n*1.6;i++){const u=Math.random(),x=x0+u*(x1-x0),top=h*(0.55+0.45*Math.sin(u*Math.PI))*(0.85+Math.random()*0.3),y=Math.pow(Math.random(),0.6)*top;
-       if(y<0.3)continue;const zz=z+out*(0.12+Math.random()*0.45*(1-y/top*0.5));const r=0.14+Math.random()*0.16;dm.position.set(x,y,zz);dm.rotation.set(Math.random()*3,Math.random()*3,0);dm.scale.setScalar(r);dm.updateMatrix();
-       if(Math.random()<0.62&&nf<n){fi.setMatrixAt(nf,dm.matrix);col.setHSL(0.9+Math.random()*0.05,0.75,0.5+Math.random()*0.12);fi.setColorAt(nf,col);nf++;}
-       else if(nl<li.count){dm.scale.multiplyScalar(1.3);dm.updateMatrix();li.setMatrixAt(nl,dm.matrix);nl++;}}
-     fi.count=nf;li.count=nl;fi.castShadow=li.castShadow=true;world.add(fi);world.add(li);};
+  // ===== planting: bougainvillea over the villa, planters, agaves, geranium pots (foliage cards, one draw call) =====
+  const FB=new FolBatch();world.userData.folBatch=FB;
+  {let sd=4242;const R=()=>((sd=(sd*16807)%2147483647)/2147483647);
+   // bougainvillea trained up the villa front: an arched mass of leaf-and-bract cards standing off the wall
+   const bougain=(x0,x1,z,h,out)=>{const n=Math.round((x1-x0)*120);
+     for(let i=0;i<n;i++){const u=R(),x=x0+u*(x1-x0),top=h*(0.55+0.45*Math.sin(u*Math.PI))*(0.85+R()*0.3),y=0.3+Math.pow(R(),0.6)*(top-0.3),dz=out*(0.1+R()*0.5*(1-y/top*0.5));
+       const k=0.38+R()*0.3,t=0.8+R()*0.3;FB.card(x,y,z+dz,k,k,FOL.bougain,R()*6.28,R()*6.28,R()*6.28,(R()-0.5)*0.6,0.35,out,0.25,0.6,[t,t,t]);}};
    bougain(-10.3,-7.4,16.95,5.2,-1);bougain(7.8,10.3,16.95,4.2,-1);
-   const planter=(x,z)=>{const pl=box(1.0,1.0,1.0,0x3a3d42,{roughness:0.9});pl.position.set(x,0.5,z);world.add(pl);solids.push({x,z,rx:0.6,rz:0.6});
-     const soil=box(0.9,0.05,0.9,0x4a3526);soil.position.set(x,1.0,z);world.add(soil);
-     const am=mat(0x7fa08a,{roughness:0.8});for(let i=0;i<11;i++){const a=i/11*Math.PI*2+Math.random()*0.3,lean=0.35+Math.random()*0.5,len=0.9+Math.random()*0.5;
-       const lg=new T.Mesh(new T.ConeGeometry(0.1,len,4),am);lg.position.set(x+Math.sin(a)*Math.sin(lean)*len*0.45,1.02+Math.cos(lean)*len*0.5,z+Math.cos(a)*Math.sin(lean)*len*0.45);lg.rotation.set(Math.cos(a)*lean,0,-Math.sin(a)*lean);lg.castShadow=true;world.add(lg);}};
+   // concrete planters with agaves (swapped for the Forma model when it loads)
+   const planter=(x,z)=>{const g=new T.Group();g.position.set(x,0,z);world.add(g);
+     const pl=box(1.0,1.0,1.0,0x3a3d42,{roughness:0.9});pl.position.set(0,0.5,0);g.add(pl);solids.push({x,z,rx:0.6,rz:0.6});
+     const soil=box(0.9,0.05,0.9,0x4a3526);soil.position.set(0,1.0,0);g.add(soil);
+     const am=mat(0x7fa08a,{roughness:0.8});for(let i=0;i<11;i++){const a=i/11*Math.PI*2+R()*0.3,lean=0.35+R()*0.5,len=0.9+R()*0.5;
+       const lg=new T.Mesh(new T.ConeGeometry(0.1,len,4),am);lg.position.set(Math.sin(a)*Math.sin(lean)*len*0.45,1.02+Math.cos(lean)*len*0.5,Math.cos(a)*Math.sin(lean)*len*0.45);lg.rotation.set(Math.cos(a)*lean,0,-Math.sin(a)*lean);lg.castShadow=true;g.add(lg);}
+     mergeStatic(g);swapReg('planter',g);};
    planter(-8.9,15.9);planter(9.3,15.9);
-   const pot=(x,z)=>{const pt=new T.Mesh(new T.CylinderGeometry(0.38,0.28,0.6,14),mat(0xc0643c,{roughness:0.9}));pt.position.set(x,0.3,z);pt.castShadow=true;world.add(pt);
-     const bush=new T.Mesh(new T.SphereGeometry(0.45,10,8),lf);bush.position.set(x,0.85,z);bush.scale.y=0.75;world.add(bush);
-     for(let i=0;i<9;i++){const f=new T.Mesh(new T.SphereGeometry(0.1,6,5),mat(0xe0283a,{roughness:0.7}));const a=Math.random()*6.28,e=Math.random()*1.2;f.position.set(x+Math.cos(a)*Math.cos(e)*0.42,0.85+Math.sin(e)*0.32,z+Math.sin(a)*Math.cos(e)*0.42);world.add(f);}
-     solids.push({x,z,rx:0.45,rz:0.45});};
-   [[-11.2,15.2],[-11.2,10.4],[15.6,15.6],[22.4,15.6],[12.2,10.6]].forEach(q=>pot(q[0],q[1]));}
+   // terracotta pots of geraniums: a rolled rim and a round bush of leaves and red flower heads
+   const pot=(x,z)=>{const pt=new T.Mesh(new T.CylinderGeometry(0.38,0.28,0.6,18),mat(0xc0643c,{roughness:0.9}));pt.position.set(x,0.3,z);pt.castShadow=true;world.add(pt);
+     const rim=new T.Mesh(new T.TorusGeometry(0.38,0.045,8,20),mat(0xb85c36,{roughness:0.9}));rim.rotation.x=Math.PI/2;rim.position.set(x,0.6,z);world.add(rim);
+     const soil=new T.Mesh(new T.CircleGeometry(0.36,16),mat(0x4a3526));soil.rotation.x=-Math.PI/2;soil.position.set(x,0.57,z);world.add(soil);
+     FB.bush(x,0.88,z,0.5,0.32,0.5,55,FOL.geranium,0.34,0.5,R);solids.push({x,z,rx:0.45,rz:0.45});};
+   [[-11.2,15.2],[-11.2,10.4],[15.6,15.6],[22.4,15.6],[12.2,10.6]].forEach(q=>pot(q[0],q[1]));
+   world.userData.folR=R;}
 
   // ===== tall palm cluster (like the brochure) =====
   const palm2=(x,z,s)=>{const t=tree(x,z);t.scale.set(s,s*1.35,s);world.add(t);solids.push({x,z,rx:0.7*s,rz:0.7*s});};
   [[-15,4,1.2],[-18,9,1.35],[-20,15,1.2],[-16,19,1.1],[-22,2,1.25]].forEach(p=>palm2(p[0],p[1],p[2]));
+  {const FB=world.userData.folBatch,R=world.userData.folR;[[-15,4],[-18,9],[-20,15],[-16,19],[-22,2],[24,4],[16,-2]].forEach(p=>{
+     for(let i=0;i<9;i++){const a=R()*6.28,r=0.8+R()*1.3;FB.tuft(p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r,0.7+R()*0.6,R);}});}
   [[24,4],[20,16],[16,-2]].forEach(p=>{world.add(tree(p[0],p[1]));solids.push({x:p[0],z:p[1],rx:0.7,rz:0.7});});
 
   // orange trees + oranges
   collectibles=[];
-  [[20,12],[26,14]].forEach(p=>{world.add(tree(p[0],p[1]));solids.push({x:p[0],z:p[1],rx:0.7,rz:0.7});});
-  [[19,12],[21,13],[25,14],[27,15]].forEach(p=>{const o=new T.Mesh(new T.SphereGeometry(0.35,12,12),mat(0xf08a1c));o.position.set(p[0],1.4,p[1]);o.castShadow=true;world.add(o);collectibles.push({mesh:o,type:'orange',x:p[0],z:p[1]});});
+  {const R=world.userData.folR,barkM=mat(0x6e5a44,{roughness:1}),fruitG=new T.SphereGeometry(0.085,8,6),fruitM=mat(0xf08a1c,{roughness:0.55});
+   const otree=(x,z)=>{const tg=new T.Group();tg.position.set(x,0,z);world.add(tg);
+     const tr=new T.Mesh(new T.CylinderGeometry(0.09,0.14,1.5,8),barkM);tr.position.y=0.75;tr.castShadow=true;tg.add(tr);
+     [[0.5,0.25],[-0.45,-0.3],[0.1,-0.5]].forEach(b=>{const br=new T.Mesh(new T.CylinderGeometry(0.04,0.07,0.9,6),barkM);br.position.set(b[0]*0.45,1.75,b[1]*0.45);br.rotation.set(b[1]*0.9,0,-b[0]*0.9);br.castShadow=true;tg.add(br);});
+     world.userData.folBatch.bush(x,2.35,z,1.45,1.05,1.45,320,FOL.leaf,0.5,0.45,R);
+     const fr=new T.InstancedMesh(fruitG,fruitM,26),dm=new T.Object3D();for(let i=0;i<26;i++){let a,b,c;do{a=R()*2-1;b=R()*2-1;c=R()*2-1;}while(a*a+b*b+c*c>1||b>0.6);
+       const l=Math.hypot(a,b,c)||1,r=0.88+R()*0.12;dm.position.set(a/l*1.45*r,2.35+b/l*1.05*r,c/l*1.45*r);dm.updateMatrix();fr.setMatrixAt(i,dm.matrix);}fr.castShadow=true;tg.add(fr);
+     solids.push({x,z,rx:0.5,rz:0.5});};
+   otree(18.6,10.8);otree(26,14.2);}
+  [[19.5,11.7],[17.7,11.4],[25.2,14.9],[26.9,15.0]].forEach(p=>{const o=new T.Mesh(new T.SphereGeometry(0.35,12,12),mat(0xf08a1c));o.position.set(p[0],1.4,p[1]);o.castShadow=true;world.add(o);collectibles.push({mesh:o,type:'orange',x:p[0],z:p[1]});});
+  world.add(world.userData.folBatch.mesh());
   // shells on the beach
   for(let i=0;i<10;i++){const sx=-70+Math.random()*140,sz=-38+Math.random()*14;const sh=new T.Mesh(new T.SphereGeometry(0.3,8,8),mat(0xfff1dd));sh.scale.y=0.5;sh.position.set(sx,0.15,sz);world.add(sh);collectibles.push({mesh:sh,type:'shell',x:sx,z:sz});}
   // sandcastle on the beach (spot handled in nearest() — toddlers must be awake + daytime)
