@@ -4590,11 +4590,22 @@ function loadModel(path){if(_models[path])return _models[path];
 function withModel(path,fn){loadModel(path).then(m=>{try{fn(m);}catch(e){console.warn('model swap failed:',path,e);}},e=>console.info('model kept hand-built:',path,'('+(e&&e.message||e)+')'));}
 // many copies of one model as InstancedMeshes (one draw call per material): mats are placements (position + turn) in
 // parent units; the model's metres are scaled by UNIT here; only each LOD chain's first level is used
-function instanceModel(m,mats,parent){m.updateMatrixWorld(true);const inv=new T.Matrix4().copy(m.matrixWorld).invert(),out=[],M=new T.Matrix4();
+function instanceModel(m,mats,parent){m.updateMatrixWorld(true);const inv=new T.Matrix4().copy(m.matrixWorld).invert(),out=[],M=new T.Matrix4(),S=new T.Matrix4().makeScale(UNIT,UNIT,UNIT);
+  const inst=(geo,mat,L)=>{const im=new T.InstancedMesh(geo,mat,mats.length);mats.forEach((P,i)=>{M.multiplyMatrices(P,S);if(L)M.multiply(L);im.setMatrixAt(i,M);});
+    im.castShadow=im.receiveShadow=true;im.frustumCulled=false;parent.add(im);out.push(im);};
+  // untextured, non-glowing materials fold into one vertex-coloured mesh per finish (gloss/matte × metal) to save draw calls
+  const B={},v=new T.Vector3(),w=new T.Vector3();
   m.traverse(o=>{if(!o.isMesh)return;if(o.parent&&o.parent.isLOD&&o.parent.levels[0].object!==o)return;
-    const L=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),im=new T.InstancedMesh(o.geometry,o.material,mats.length);
-    const S=new T.Matrix4().makeScale(UNIT,UNIT,UNIT);mats.forEach((P,i)=>{M.multiplyMatrices(P,S).multiply(L);im.setMatrixAt(i,M);});
-    im.castShadow=im.receiveShadow=true;im.frustumCulled=false;parent.add(im);out.push(im);});return out;}
+    const L=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),mt=o.material;
+    if(mt.map||mt.userData.glow||mt.transparent||Array.isArray(mt)){inst(o.geometry,mt,L);return;}
+    const k=(mt.roughness<0.5?'g':'m')+(mt.metalness>0.3?'M':''),b=B[k]||(B[k]={P:[],N:[],C:[],r:0,mt:0,n:0});
+    const g=o.geometry,p=g.attributes.position,n=g.attributes.normal,kp=kq(p),kn=kq(n),idx=g.index,cnt=idx?idx.count:p.count,nm=new T.Matrix3().getNormalMatrix(L),c=mt.color;
+    for(let q=0;q<cnt;q++){const i=idx?idx.getX(q):q;v.set(p.getX(i)*kp,p.getY(i)*kp,p.getZ(i)*kp).applyMatrix4(L);w.set(n.getX(i)*kn,n.getY(i)*kn,n.getZ(i)*kn).applyMatrix3(nm).normalize();
+      b.P.push(v.x,v.y,v.z);b.N.push(w.x,w.y,w.z);b.C.push(c.r,c.g,c.b);}
+    b.r+=mt.roughness*cnt;b.mt+=mt.metalness*cnt;b.n+=cnt;});
+  Object.values(B).forEach(b=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.N,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(b.C,3));g.computeBoundingSphere();inst(g,new T.MeshStandardMaterial({vertexColors:true,roughness:b.r/b.n,metalness:b.mt/b.n}),null);});
+  return out;}
 // swappable hand-built groups (each merged on its own so it can be hidden when its model arrives)
 const SWAP={};function swapReg(k,g){(SWAP[k]=SWAP[k]||[]).push(g);}
 // lights and windows in models: emissive strength follows the night blend (day value → night value)
@@ -4631,8 +4642,12 @@ const sceneT=mkTexS(256,(c,s)=>{const cv=document.createElement('canvas');cv.wid
   [[0.25,'#1f4f9a'],[0.33,'#c0392b'],[0.4,'#e3a52e'],[0.47,'#2e6b4a']].forEach(([x,cl])=>{d.fillStyle=cl;d.fillRect(x*s,s*0.6,s*0.04,s*0.16);d.fillStyle='#e8c09a';d.beginPath();d.arc(x*s+s*0.02,s*0.57,s*0.022,0,Math.PI*2);d.fill();});
   d.strokeStyle='rgba(30,60,120,0.45)';d.lineWidth=1;for(let i=0;i<=8;i++){d.beginPath();d.moveTo(i*s/8,0);d.lineTo(i*s/8,s);d.stroke();d.beginPath();d.moveTo(0,i*s/8);d.lineTo(s,i*s/8);d.stroke();}
   [[0,0],[-1,0],[0,-1],[-1,-1]].forEach(([a,b])=>c.drawImage(cv,(a+0.5)*s,(b+0.5)*s));});
+// glazed fish-scale dome tiles (slate blue-green with a band of ochre every few rows), 2.2 m tile
+const domeT=mkTexS(256,(c,s)=>{c.fillStyle='#3f5258';c.fillRect(0,0,s,s);const n=16,w=s/n;for(let r=-1;r<n*1.7+1;r++)for(let k=-1;k<n+1;k++){const x=k*w+(r%2?w/2:0),y=r*w*0.6,v=Math.random()*22;
+  c.fillStyle=(r%7===0)?'rgb('+Math.round(196+v)+',158,78)':'rgb('+Math.round(88+v)+','+Math.round(118+v)+','+Math.round(122+v)+')';c.beginPath();c.arc(x+w/2,y,w/2,0,Math.PI);c.fill();
+  c.strokeStyle='rgba(20,30,35,0.5)';c.lineWidth=1;c.stroke();c.fillStyle='rgba(255,255,255,0.18)';c.fillRect(x+w*0.3,y+1,w*0.15,w*0.2);}});
 const DRESS=[[/teak|wood/,woodGrainT,0.9,0.012],[/cushion|canvas|weave|fabric/,fabricT,0.16,0.004],[/ledgestone|granite|sill|stone/,speckT,0.5,0.02],
-  [/brick_plaza/,brickPlazaT,1.0,0.012,1],[/brick_shadow/,brickPlazaT,1.0,0.012],[/azulejo/,azuPlazaT,0.6,0.003,1],[/ceramic_scene/,sceneT,1.6,0.002,1]];
+  [/brick_plaza/,brickPlazaT,1.0,0.012,1],[/brick_shadow/,brickPlazaT,1.0,0.012],[/azulejo/,azuPlazaT,0.6,0.003,1],[/ceramic_scene/,sceneT,1.6,0.002,1],[/dome_tiles/,domeT,2.2,0.01,1]];
 // de-normalise quantized glTF attributes (meshopt stores positions/normals as normalised integers)
 const kq=a=>!a.normalized?1:a.array instanceof Int16Array?1/32767:a.array instanceof Int8Array?1/127:a.array instanceof Uint16Array?1/65535:a.array instanceof Uint8Array?1/255:1;
 function boxUV(geo,M,tile){const p=geo.attributes.position,n=geo.attributes.normal;if(!p||!n)return;
@@ -4668,8 +4683,9 @@ function swapIn(kind,path,rotY){const L=SWAP[kind];if(!L||!L.length)return;
 // Plaza de España models (Forma, art/plaza/): the façade bays are instanced along the semi-ellipse
 function loadPlazaModels(){if(!plaza||plaza.userData.modelsAsked)return;plaza.userData.modelsAsked=true;
   withModel('plaza/ArcadeBay.glb',m=>{const U=plaza.userData;instanceModel(m,U.bayPl,plaza);U.bayGrp.visible=false;U.baysSwapped=true;});
-  [['bridge','CanalBridge'],['rail','CanalRail'],['bench','ProvinceBench'],['lamp','PlazaLamp']].forEach(([k,f])=>withModel('plaza/'+f+'.glb',m=>{const K=plaza.userData.kit[k];
-    const ims=instanceModel(m,K.pl,plaza);K.g.visible=false;if(k==='lamp')ims.forEach(im=>regGlow(im));}));}
+  [['bridge','CanalBridge'],['rail','CanalRail'],['bench','ProvinceBench'],['lamp','PlazaLamp'],['tower','PlazaTower'],['cpav','CentralPavilion'],['spav','SidePavilion'],['fountain','PlazaFountain']].forEach(([k,f])=>withModel('plaza/'+f+'.glb',m=>{const K=plaza.userData.kit[k];
+    const ims=instanceModel(m,K.pl,plaza);K.g.visible=false;if(k==='lamp')ims.forEach(im=>regGlow(im));
+    if(k==='fountain'&&plaza.userData.spray)plaza.userData.spray.position.y=14.6;}));}     // the spray falls from the model's top bowl
 function loadVillaModels(){
   withModel('villa/PromenadeLamp.glb',m=>{world.userData.lampPosts.forEach(lg=>{lg.children.forEach(c=>c.visible=false);const inst=m.clone();inst.rotation.y=-Math.PI/2;lg.add(inst);regGlow(inst);});});
   withModel('villa/VillaFront.glb',m=>{const v=m.clone(),P=world.userData.villaPos||[0,22];v.position.set(P[0],0,P[1]);world.add(v);regGlow(v);world.userData.villaFront=v;});
@@ -5785,7 +5801,7 @@ function buildPlaza(){
   mBrick.map.anisotropy=mBrickL.map.anisotropy=8;
   const mAzu=new T.MeshStandardMaterial({map:rep(azuT,1,1),roughness:0.35}),mDome=new T.MeshStandardMaterial({map:rep(scaleT,6,3),roughness:0.35,metalness:0.25}),mRoof=new T.MeshStandardMaterial({map:roofTileT,roughness:0.55}),mRoofC=new T.MeshStandardMaterial({map:rep(roofTileT,6,3),roughness:0.55}),mMarble=mat(0xf4f1ea,{roughness:0.35});
   const mCream=mat(cream,{roughness:0.85}),mTerra=mat(0xa95c38,{roughness:0.85}),balTT=new T.MeshStandardMaterial({map:rep(balTerrT,1,1),roughness:0.75}),mTile=mat(tile,{roughness:0.9}),mShade=mat(0x2a2018,{roughness:1.0}),mBlue=mat(0x2f5f9e,{roughness:0.5});
-  const water=new T.MeshStandardMaterial({color:0x2f7f9a,roughness:0.08,metalness:0.35,normalMap:(()=>{const t=rippleN.clone();t.needsUpdate=true;t.repeat.set(0.25,0.25);return t;})(),normalScale:new T.Vector2(0.3,0.3),side:T.DoubleSide});
+  const water=new T.MeshStandardMaterial({color:0x2a5752,roughness:0.16,metalness:0.12,envMapIntensity:0.55,normalMap:(()=>{const t=rippleN.clone();t.needsUpdate=true;t.repeat.set(2,1.5);return t;})(),normalScale:new T.Vector2(0.14,0.14),side:T.DoubleSide});
   const E=(a,b,t)=>new T.Vector3(a*Math.cos(t),0,b*Math.sin(t));                         // point on an ellipse (z = b·sinθ, pavilion at θ=3π/2)
   const N=(a,b,t)=>new T.Vector3(Math.cos(t)/a,0,Math.sin(t)/b).normalize();              // outward normal
   const yawIn=(a,b,t)=>{const n=N(a,b,t);return Math.atan2(-n.x,-n.z);};                   // face the plaza centre
@@ -5794,11 +5810,22 @@ function buildPlaza(){
     const out=[];for(let k=0;k<n;k++){const target=(k+0.5)/n*L[M];let i=1;while(L[i]<target)i++;out.push(T0+(T1-T0)*(i-1+(target-L[i-1])/(L[i]-L[i-1]))/M);}return {ts:out,len:L[M]};};
   buildGeoSev();
   // ---- ground: paved plaza (half-ellipse + forecourt), walkway ring, avenue ----
-  const pv=new T.MeshStandardMaterial({map:rep(paveT,1/10,1/10),color:0xe0cdb0,roughness:0.85});
+  // ground as in the photos: red-brick herringbone between the façade and the canal; pale stone with grey bands inside
+  const herringT=mkTexS(512,(c,s)=>{c.fillStyle='#c9b8a2';c.fillRect(0,0,s,s);const u=s/16,P=['#9e6a52','#a8745c','#946049','#ae7b62','#9a6650'];
+    for(let i=-16;i<32;i++)for(let j=-16;j<32;j++){const x=(i-j)*u*2,y=(i+j)*u*2;c.fillStyle=P[(i*7+j*3+64)%5];
+      c.save();c.translate(x,y);c.fillRect(1,1,u*4-2,u*2-2);c.fillRect(u*4+1-u*2,u*2+1,u*2-2,u*4-2);c.restore();}
+    for(let q=0;q<3000;q++){c.fillStyle=Math.random()<0.5?'rgba(60,25,10,0.12)':'rgba(255,230,200,0.1)';c.fillRect(Math.random()*s,Math.random()*s,2,2);}});
+  const plazaStoneT=mkTexS(512,(c,s)=>{c.fillStyle='#d9d3c6';c.fillRect(0,0,s,s);const n=8,t=s/n;
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=Math.random()*14-7;c.fillStyle='rgb('+Math.round(216+v)+','+Math.round(210+v)+','+Math.round(198+v)+')';c.fillRect(x*t+1,y*t+1,t-2,t-2);}
+    c.strokeStyle='#a39e95';c.lineWidth=s*0.022;c.beginPath();c.arc(0,0,s*0.5,0,Math.PI*2);c.stroke();c.beginPath();c.arc(s,s,s*0.5,0,Math.PI*2);c.stroke();c.beginPath();c.arc(s,0,s*0.5,0,Math.PI*2);c.stroke();c.beginPath();c.arc(0,s,s*0.5,0,Math.PI*2);c.stroke();
+    c.lineWidth=s*0.015;c.strokeRect(0,0,s,s);for(let q=0;q<2500;q++){c.fillStyle='rgba(90,85,80,'+(Math.random()*0.15)+')';c.fillRect(Math.random()*s,Math.random()*s,2,2);}});
+  const pv=new T.MeshStandardMaterial({map:herringT,roughness:0.85});herringT.repeat.set(1/(1.2*UNIT),1/(1.2*UNIT));
   const floorSh=new T.Shape();floorSh.absellipse(0,0,FA+DEP*0.2,FB+DEP*0.2,0,Math.PI*2,false,0);
   const fl=new T.Mesh(new T.ShapeGeometry(floorSh,96),pv);fl.rotation.x=-Math.PI/2;fl.position.y=0.02;fl.receiveShadow=true;plaza.add(fl);
   {const g=fl.geometry,uv=g.attributes.uv,p=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i),p.getY(i));}
-  const centre=new T.Mesh(new T.CircleGeometry(CA*0.62,72),new T.MeshStandardMaterial({map:rep(paveT,14,14),color:0xd6c2a2,roughness:0.85}));centre.rotation.x=-Math.PI/2;centre.scale.y=CB/CA*1.25;centre.position.y=0.03;centre.receiveShadow=true;plaza.add(centre);
+  const csh=new T.Shape();csh.absellipse(0,0,CA-CW/2-1.2,CB-CW/2-1.2,0,Math.PI*2,false,0);plazaStoneT.repeat.set(1/(6*UNIT),1/(6*UNIT));
+  const centre=new T.Mesh(new T.ShapeGeometry(csh,96),new T.MeshStandardMaterial({map:plazaStoneT,roughness:0.8}));centre.rotation.x=-Math.PI/2;centre.position.y=0.07;centre.material.polygonOffset=true;centre.material.polygonOffsetFactor=-2;centre.receiveShadow=true;plaza.add(centre);
+  {const g=centre.geometry,uv=g.attributes.uv,p=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i),p.getY(i));}
   // ---- canal ribbon with tiled copings, ceramic balustrades and four bridges ----
   const bridgeT=[0.18,0.4,0.6,0.82].map(f=>T0+f*(T1-T0));
   const nearBridge=(t,a,b,w)=>bridgeT.some(bt=>E(a,b,t).distanceTo(E(a,b,bt))<w);
@@ -5809,7 +5836,7 @@ function buildPlaza(){
   const copM=new T.MeshStandardMaterial({map:rep(azuT,1,1),roughness:0.4,side:T.DoubleSide});
   ribbon(CA-hw-1.2,CB-hw-1.2,CA-hw,CB-hw,0.13,copM,320);ribbon(CA+hw,CB+hw,CA+hw+1.2,CB+hw+1.2,0.13,copM,320);
   const PLC=(p,yaw)=>new T.Matrix4().compose(p.clone(),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),yaw),new T.Vector3(1,1,1));
-  const kit={};['bridge','rail','bench','lamp'].forEach(k=>{const g=new T.Group();plaza.add(g);kit[k]={g,pl:[]};});plaza.userData.kit=kit;
+  const kit={};['bridge','rail','bench','lamp','tower','cpav','spav','fountain'].forEach(k=>{const g=new T.Group();plaza.add(g);kit[k]={g,pl:[]};});plaza.userData.kit=kit;
   const balM=new T.MeshStandardMaterial({map:rep(balT,1,1),roughness:0.4});
   [[CA-hw-0.6,CB-hw-0.6],[CA+hw+0.6,CB+hw+0.6]].forEach(([a,b])=>{const {ts}=arcT(a,b,Math.round(Math.PI*(a+b)/2*1.16/2.4));
     ts.forEach(t=>{if(nearBridge(t,a,b,5.0))return;const p=E(a,b,t),r=new T.Mesh(new T.BoxGeometry(2.45,1.1,0.4),balM);r.position.set(p.x,0.6,p.z);r.rotation.y=yawIn(a,b,t);kit.rail.g.add(r);
@@ -5854,7 +5881,7 @@ function buildPlaza(){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
     const me=new T.Mesh(g,mRoof);me.castShadow=true;me.receiveShadow=true;plaza.add(me);};
   roofStrip(T0+0.02,1.5*Math.PI-0.16);roofStrip(1.5*Math.PI+0.16,T1-0.02);
-  PAVT.forEach(t=>{const pv=plazaPavilion(PM);pv.scale.setScalar(S);pv.position.copy(E(FA,FB,t));pv.rotation.y=yawIn(FA,FB,t);plaza.add(pv);});
+  PAVT.forEach(t=>{const pv=plazaPavilion(PM);pv.scale.setScalar(S);pv.position.copy(E(FA,FB,t));pv.rotation.y=yawIn(FA,FB,t);kit.spav.g.add(pv);kit.spav.pl.push(PLC(E(FA,FB,t).addScaledVector(N(FA,FB,t),-2*S),pv.rotation.y));});
   // ---- the 48 provincial alcoves in front of the façade: tiled bench, back wall and a little map ----
   const benchM=new T.MeshStandardMaterial({map:rep(azuT,2,0.7),roughness:0.35}),mapCols=[0x9fc8e8,0xe8d49a,0xb8e0b0,0xf0b8a0];
   const {ts:benchT}=arcT(FA-5.5,FB-5.5,PLZ.bays);
@@ -5894,9 +5921,9 @@ function buildPlaza(){
     const ln=new T.Mesh(new T.CylinderGeometry(0.35,0.4,1.1,8),mCream);ln.position.y=21.3;g2.add(ln);const sp2=new T.Mesh(new T.ConeGeometry(0.12,2.2,6),mCream);sp2.position.y=22.9;g2.add(sp2);g2.position.set(side*9.5,0,PD-0.5);return g2;};
   pav.add(slim(-1));pav.add(slim(1));
   const back=new T.Mesh(new T.BoxGeometry(24,12,12),mBrick);back.position.set(0,6,-6);pav.add(back);
-  pav.scale.setScalar(2.35);pav.position.set(0,0,-FB-1.5);plaza.add(pav);
+  pav.scale.setScalar(2.35);pav.position.set(0,0,-FB-1.5);kit.cpav.g.add(pav);kit.cpav.pl.push(PLC(new T.Vector3(0,0,-FB+10),0));
   // ---- the two 74 m end towers ----
-  [T0,T1].forEach(t=>{const g=plazaTower(PM);g.scale.setScalar(S);const p=E(FA,FB,t).add(N(FA,FB,t).multiplyScalar(DEP*0.45));g.position.copy(p);g.rotation.y=yawIn(FA,FB,t);plaza.add(g);});
+  [T0,T1].forEach(t=>{const g=plazaTower(PM);g.scale.setScalar(S);const p=E(FA,FB,t).add(N(FA,FB,t).multiplyScalar(DEP*0.45));g.position.copy(p);g.rotation.y=yawIn(FA,FB,t);kit.tower.g.add(g);kit.tower.pl.push(PLC(p,g.rotation.y));});
   // ---- lamp posts round the inner canal edge: tiled ceramic base, iron post, hexagonal lantern ----
   {const {ts}=arcT(CA-hw-3,CB-hw-3,22),iron=mat(0x1d1f22,{roughness:0.5,metalness:0.6}),glow=new T.MeshStandardMaterial({color:0xfff2b0,emissive:0x6a5410,roughness:0.3});
    ts.forEach(t=>{const p=E(CA-hw-3,CB-hw-3,t),M=(geo,m,y)=>{const o=new T.Mesh(geo,m);o.position.set(p.x,y,p.z);o.castShadow=true;kit.lamp.g.add(o);return o;};kit.lamp.pl.push(PLC(p,0));
@@ -5904,10 +5931,10 @@ function buildPlaza(){
      const rg=M(new T.TorusGeometry(0.3,0.04,4,12),iron,5.8);rg.rotation.x=Math.PI/2;M(new T.CylinderGeometry(0.42,0.26,1.0,6),glow,6.35);M(new T.ConeGeometry(0.55,0.6,6),iron,7.15);M(new T.SphereGeometry(0.12,6,6),iron,7.55);});}
   // ---- Vicente Traver fountain (24 m basin, tiered centrepiece) ----
   const FR=PLZ.fr*S;
-  const fb=cyl(FR,FR+0.6,1.0,cream,48);fb.position.set(0,0.5,0);plaza.add(fb);
+  const fb=cyl(FR,FR+0.6,1.0,cream,48);fb.position.set(0,0.5,0);kit.fountain.g.add(fb);kit.fountain.pl.push(PLC(new T.Vector3(0,0,0),0));
   const fw=new T.Mesh(new T.CylinderGeometry(FR-0.6,FR-0.6,0.3,48),water);fw.position.set(0,0.95,0);plaza.add(fw);
-  [[3.2,3.6,2.2],[2.2,2.6,4.6],[1.2,1.5,7.0]].forEach(q=>{const c=cyl(q[0],q[1],1.6,cream,24);c.position.set(0,q[2],0);plaza.add(c);const bowl=new T.Mesh(new T.CylinderGeometry(q[0]*1.9,q[0]*1.2,0.5,28),mCream);bowl.position.set(0,q[2]+1.0,0);plaza.add(bowl);});
-  const fj=cyl(0.25,0.25,2.4,0x9fd8e8,8);fj.position.set(0,9.4,0);plaza.add(fj);
+  [[3.2,3.6,2.2],[2.2,2.6,4.6],[1.2,1.5,7.0]].forEach(q=>{const c=cyl(q[0],q[1],1.6,cream,24);c.position.set(0,q[2],0);kit.fountain.g.add(c);const bowl=new T.Mesh(new T.CylinderGeometry(q[0]*1.9,q[0]*1.2,0.5,28),mCream);bowl.position.set(0,q[2]+1.0,0);kit.fountain.g.add(bowl);});
+  const fj=cyl(0.25,0.25,2.4,0x9fd8e8,8);fj.position.set(0,9.4,0);kit.fountain.g.add(fj);
   const spray=new T.Mesh(new T.ConeGeometry(4.2,6,24,1,true),new T.MeshStandardMaterial({color:0xe8f6ff,transparent:true,opacity:0.32,roughness:0.1,side:T.DoubleSide,depthWrite:false}));spray.rotation.x=Math.PI;spray.position.set(0,8.6,0);plaza.add(spray);plaza.userData.spray=spray;
   // ---- rowing boats on the canal ----
   plaza.userData.canal={a:CA,b:CB,t0:T0,t1:T1};

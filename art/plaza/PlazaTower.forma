@@ -1,0 +1,86 @@
+# Plaza de España end tower (Torre Norte / Torre Sur), 74 m: square base with domed corner turrets and a portal on
+# each face; square shaft with ceramic panels; open belfry with white paired columns; two drums; fish-scale dome,
+# lantern and spire. From the Commons photo of the south tower. Metres, Z-up; origin at the base centre; front -y.
+# package: --lods 0.5 --collision none
+def brick(x) = x | mat("brick_plaza", color=(1, 1, 1), roughness=0.88)
+def terra(x) = x | mat("terracotta", color=(0.52, 0.2, 0.09), roughness=0.8)
+def stone(x) = x | mat("stone_cream", color=(0.72, 0.6, 0.45), roughness=0.8)
+def marble(x) = x | mat("marble", color=(0.86, 0.85, 0.81), roughness=0.3)
+def azu(x) = x | mat("azulejo", color=(1, 1, 1), roughness=0.25)
+def white(x) = x | mat("ceramic_white", color=(0.88, 0.86, 0.8), roughness=0.3)
+def shade(x) = x | mat("shade", color=(0.03, 0.022, 0.016), roughness=0.95)
+def dome(x) = x | mat("dome_tiles", color=(1, 1, 1), roughness=0.3, metallic=0.2)
+
+# ---------- stage A: 0–20.4 m, core with four corner turrets ----------
+core = brick(box(13, 13, 20.4, z0=0)) | unwrap()
+plinth = stone(box(14, 14, 0.6, z0=0)) | unwrap()
+_portal = shade(box(4.6, 0.4, 6.6, at=(0, -6.45, 0), z0=0.6) | add(cyl(2.3, 0.4, segs=18, axis=y), at=(0, -6.45, 7.2))) | unwrap()
+portals = inst(_portal, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, 0), (0, 0, 90), (0, 0, 180), (0, 0, 270)])
+_pframe = stone(arc_tube(center=(0, -6.62, 7.2), rx=2.65, rz=2.65, start=0, end=180, r=0.3) | add(box(0.7, 0.5, 7.2), at=(-2.95, -6.6, 3.6)) | add(box(0.7, 0.5, 7.2), at=(2.95, -6.6, 3.6))) | unwrap()
+pframes = inst(_pframe, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, 0), (0, 0, 90), (0, 0, 180), (0, 0, 270)])
+_wA = shade(box(1.3, 0.3, 2.6, at=(-2.6, -6.52, 0), z0=12.2) | add(box(1.3, 0.3, 2.6), at=(0, -6.52, 13.5)) | add(box(1.3, 0.3, 2.6), at=(2.6, -6.52, 13.5)) | add(cyl(0.65, 0.3, segs=12, axis=y), at=(-2.6, -6.52, 14.8)) | add(cyl(0.65, 0.3, segs=12, axis=y), at=(0, -6.52, 14.8)) | add(cyl(0.65, 0.3, segs=12, axis=y), at=(2.6, -6.52, 14.8))) | unwrap()
+winA = inst(_wA, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, 0), (0, 0, 90), (0, 0, 180), (0, 0, 270)])
+_fA = azu(box(11.0, 0.12, 1.2, at=(0, -6.55, 0), z0=17.0) | add(box(0.7, 0.12, 9.0), at=(-4.6, -6.55, 12.5)) | add(box(0.7, 0.12, 9.0), at=(4.6, -6.55, 12.5))) | unwrap()
+friezeA = inst(_fA, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, 0), (0, 0, 90), (0, 0, 180), (0, 0, 270)])
+corniceA = terra(box(14.2, 14.2, 0.6, z0=19.8) | add(box(13.6, 13.6, 0.3), at=(0, 0, 19.65))) | unwrap()
+# corner turrets: round, with a balcony, a tiled dome and a finial
+_tur = brick(cyl(2.2, 22.0, segs=16, z0=0)) | unwrap()
+turrets = inst(_tur, at=[(-7.0, -7.0, 0), (7.0, -7.0, 0), (-7.0, 7.0, 0), (7.0, 7.0, 0)])
+_turw = shade(box(0.9, 0.3, 1.8, at=(0, -2.12, 0), z0=8.0) | add(box(0.9, 0.3, 1.8), at=(0, -2.12, 14.9)) | add(box(0.9, 0.3, 1.8), at=(0, 2.12, 8.9)) | add(box(0.9, 0.3, 1.8), at=(0, 2.12, 14.9))) | unwrap()
+turwins = inst(_turw, at=[(-7.0, -7.0, 0), (7.0, -7.0, 0), (-7.0, 7.0, 0), (7.0, 7.0, 0)])
+_turb = white(cyl(2.7, 0.35, segs=16, z0=22.0) | add(pipe(2.6, 2.48, 0.9, segs=16), at=(0, 0, 22.8))) | unwrap()
+turbal = inst(_turb, at=[(-7.0, -7.0, 0), (7.0, -7.0, 0), (-7.0, 7.0, 0), (7.0, 7.0, 0)])
+_turd = dome(revolve([(0,0),(1.9,0),(1.95,0.5),(1.7,1.5),(1.1,2.4),(0.4,2.9),(0.25,3.05),(0,3.05)], segs=16, at=(0, 0, 22.35))) | smooth(angle=40) | unwrap()
+turdomes = inst(_turd, at=[(-7.0, -7.0, 0), (7.0, -7.0, 0), (-7.0, 7.0, 0), (7.0, 7.0, 0)])
+_turf = white(revolve([(0,0),(0.22,0),(0.22,0.2),(0.12,0.3),(0.2,0.6),(0.06,0.9),(0.03,2.0),(0,2.0)], segs=8, at=(0, 0, 25.35))) | unwrap()
+turfin = inst(_turf, at=[(-7.0, -7.0, 0), (7.0, -7.0, 0), (-7.0, 7.0, 0), (7.0, 7.0, 0)])
+# balustrade round the top of stage A
+balA = white(box(14.10, 0.2, 1.00, at=(0, -6.95, 0), z0=20.4) | add(box(14.10, 0.2, 1.00), at=(0, 6.95, 20.900)) | add(box(0.2, 14.10, 1.00), at=(-6.95, 0, 20.900)) | add(box(0.2, 14.10, 1.00), at=(6.95, 0, 20.900))) | unwrap()
+
+# ---------- stage B: 20.4–35 m square shaft ----------
+shaftB = brick(box(9.4, 9.4, 14.6, z0=20.4)) | unwrap()
+pilB = terra(box(0.8, 0.8, 14.6, at=(-4.5, -4.5, 0), z0=20.4) | add(box(0.8, 0.8, 14.6), at=(4.5, -4.5, 27.7)) | add(box(0.8, 0.8, 14.6), at=(-4.5, 4.5, 27.7)) | add(box(0.8, 0.8, 14.6), at=(4.5, 4.5, 27.7))) | unwrap()
+_wB = shade(box(1.6, 0.3, 3.0, at=(0, -4.72, 0), z0=23.6) | add(cyl(0.8, 0.3, segs=14, axis=y), at=(0, -4.72, 26.6)) | add(box(1.6, 0.3, 2.6), at=(0, -4.72, 30.9)) | add(cyl(0.8, 0.3, segs=14, axis=y), at=(0, -4.72, 32.2))) | unwrap()
+winB = inst(_wB, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, 0), (0, 0, 90), (0, 0, 180), (0, 0, 270)])
+_pB = azu(box(0.7, 0.1, 10.5, at=(-3.0, -4.74, 0), z0=22.8) | add(box(0.7, 0.1, 10.5), at=(3.0, -4.74, 28.05)) | add(box(4.0, 0.1, 0.5), at=(0, -4.74, 29.0))) | unwrap()
+panB = inst(_pB, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, 0), (0, 0, 90), (0, 0, 180), (0, 0, 270)])
+_frB = stone(arc_tube(center=(0, -4.82, 26.6), rx=1.0, rz=1.0, start=0, end=180, r=0.16) | add(arc_tube(center=(0, -4.82, 32.2), rx=1.0, rz=1.0, start=0, end=180, r=0.16))) | unwrap()
+frB = inst(_frB, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, 0), (0, 0, 90), (0, 0, 180), (0, 0, 270)])
+corniceB = terra(box(11.2, 11.2, 0.6, z0=35.0) | add(box(10.4, 10.4, 0.3), at=(0, 0, 34.85))) | unwrap()
+balB = white(box(10.88, 0.18, 0.90, at=(0, -5.35, 0), z0=35.6) | add(box(10.88, 0.18, 0.90), at=(0, 5.35, 36.050)) | add(box(0.18, 10.88, 0.90), at=(-5.35, 0, 36.050)) | add(box(0.18, 10.88, 0.90), at=(5.35, 0, 36.050))) | unwrap()
+_pin = white(revolve([(0,0),(0.3,0),(0.3,0.5),(0.2,0.6),(0.16,0.9),(0.24,1.05),(0.1,1.3),(0.04,2.2),(0,2.2)], segs=8)) | unwrap()
+pinsB = inst(_pin, at=[(-5.3, -5.3, 35.6), (5.3, -5.3, 35.6), (-5.3, 5.3, 35.6), (5.3, 5.3, 35.6), (-7.0, 0, 20.4), (7.0, 0, 20.4), (0, -7.0, 20.4), (0, 7.0, 20.4)])
+
+# ---------- stage C: 35.6–43.4 m open belfry with white columns ----------
+bellcore = shade(box(6.4, 6.4, 7.8, z0=35.6)) | unwrap()
+_colC = marble(revolve([(0,0),(0.32,0),(0.3,0.15),(0.24,0.3),(0.22,4.8),(0.3,5.0),(0.34,5.2),(0,5.2)], segs=10)) | smooth(angle=40) | unwrap()
+colsC = inst(_colC, at=[(-3.6, -4.0, 36.0), (-1.2, -4.0, 36.0), (1.2, -4.0, 36.0), (3.6, -4.0, 36.0), (-3.6, 4.0, 36.0), (-1.2, 4.0, 36.0), (1.2, 4.0, 36.0), (3.6, 4.0, 36.0), (-4.0, -1.2, 36.0), (-4.0, 1.2, 36.0), (4.0, -1.2, 36.0), (4.0, 1.2, 36.0)])
+_archC = brick(box(8.6, 0.6, 2.4, at=(0, -4.0, 0), z0=41.2) | cut(cyl(1.05, 1.0, segs=16, axis=y), at=(-2.4, -4.0, 41.2)) | cut(cyl(1.05, 1.0, segs=16, axis=y), at=(0, -4.0, 41.2)) | cut(cyl(1.05, 1.0, segs=16, axis=y), at=(2.4, -4.0, 41.2))) | unwrap()
+archesC = inst(_archC, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, 0), (0, 0, 90), (0, 0, 180), (0, 0, 270)])
+floorC = brick(box(9.0, 9.0, 0.4, z0=35.6)) | unwrap()
+corniceC = terra(box(9.8, 9.8, 0.6, z0=43.6)) | unwrap()
+balC = white(box(9.46, 0.16, 0.80, at=(0, -4.65, 0), z0=44.2) | add(box(9.46, 0.16, 0.80), at=(0, 4.65, 44.600)) | add(box(0.16, 9.46, 0.80), at=(-4.65, 0, 44.600)) | add(box(0.16, 9.46, 0.80), at=(4.65, 0, 44.600))) | unwrap()
+pinsC = inst(_pin, at=[(-4.6, -4.6, 44.2), (4.6, -4.6, 44.2), (-4.6, 4.6, 44.2), (4.6, 4.6, 44.2)])
+
+# ---------- stage D: 44.2–50 m drum with columns and a balcony; stage E: upper drum to 59.6 m ----------
+drumD = brick(cyl(3.0, 5.8, segs=16, z0=44.2)) | unwrap()
+_colD = marble(revolve([(0,0),(0.2,0),(0.18,0.12),(0.15,0.2),(0.14,4.0),(0.2,4.2),(0,4.2)], segs=8)) | unwrap()
+colsD = inst(_colD, at=[(3.25 * cos(i * 45), 3.25 * sin(i * 45), 44.6) for i in range(8)])
+_wD = shade(box(0.9, 0.3, 2.4, at=(0, -2.92, 0), z0=45.4) | add(cyl(0.45, 0.3, segs=10, axis=y), at=(0, -2.92, 47.8))) | unwrap()
+winD = inst(_wD, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, 22.5), (0, 0, 112.5), (0, 0, 202.5), (0, 0, 292.5)])
+corniceD = terra(cyl(3.7, 0.45, segs=16, z0=50.0)) | unwrap()
+balD = white(pipe(3.6, 3.45, 0.8, segs=16, at=(0, 0, 50.45))) | unwrap()
+drumE = brick(cyl(2.25, 9.2, segs=16, z0=50.45)) | unwrap()
+_wE = shade(box(0.8, 0.3, 3.2, at=(0, -2.18, 0), z0=52.6) | add(cyl(0.4, 0.3, segs=10, axis=y), at=(0, -2.18, 55.8))) | unwrap()
+winE = inst(_wE, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, 0), (0, 0, 60), (0, 0, 120), (0, 0, 180), (0, 0, 240), (0, 0, 300)])
+corniceE = terra(cyl(2.75, 0.45, segs=16, z0=59.6)) | unwrap()
+azuE = azu(pipe(2.28, 2.2, 0.6, segs=16, at=(0, 0, 58.6))) | unwrap()
+
+# ---------- stage F: fish-scale dome, lantern, cap, spire and ball to 74 m ----------
+domeF = dome(revolve([(0,0),(2.55,0),(2.72,0.8),(2.6,2.0),(2.1,3.3),(1.3,4.4),(0.7,5.1),(0.55,5.6),(0,5.6)], segs=20, at=(0, 0, 60.05))) | smooth(angle=40) | unwrap()
+lantern = brick(cyl(0.68, 2.4, segs=8, z0=65.6)) | unwrap()
+_colL = marble(cyl(0.1, 2.2, segs=6, z0=0)) | unwrap()
+colsL = inst(_colL, at=[(0.82 * cos(i * 45), 0.82 * sin(i * 45), 65.7) for i in range(8)])
+lcap = stone(cyl(0.95, 0.25, segs=8, z0=68.0)) | unwrap()
+capdome = dome(revolve([(0,0),(0.72,0),(0.6,0.5),(0.3,0.85),(0,0.95)], segs=10, at=(0, 0, 68.25))) | unwrap()
+spire = white(revolve([(0,0),(0.2,0),(0.12,0.4),(0.28,0.75),(0.12,1.0),(0.05,4.6),(0,4.8)], segs=8, at=(0, 0, 69.2))) | unwrap()
