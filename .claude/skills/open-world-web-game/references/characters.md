@@ -58,8 +58,14 @@ bash scripts/characters/build.sh characters.json mygame/assets/people [name …]
   opposite, a spine counter-twist, a hip bob), idle breathing, blinking, and the LOD choice. The LOD switches at
   7 m / 19 m with hysteresis, scaled by the tier.
 - **Facing** is +z. Rotate `C.root` for heading.
-- **More people:** load the same glb again; geometry and textures are shared and the rig is per instance. For
-  crowds, put distant people on `BodyLOD` only and update fewer of them each frame.
+- **More people:** load the same glb again; geometry and textures are shared and the rig is per instance.
+- **Crowds:** skin them on the GPU instead. Pose each variant once per animation frame (a walk cycle of ~10 frames,
+  a few idles), write each joint's matrix in root space (`inv(root) × mesh.matrixWorld × bindMatrixInverse ×
+  boneMatrix × bindMatrix`) into a float texture (4 texels a joint, a row a frame), and draw one InstancedMesh per
+  variant and LOD whose vertex shader blends two frames picked by a per-instance clip, phase and rate. Dozens of
+  walkers cost a draw call per variant. Villa Escape's `crowdBake`/`crowdMat`/`updateTourists` is the reference;
+  give crowd members sun-stretched footprint quads rather than shadow-map casting.
+- **Static extras** (seated passengers, spectators): pose once, skin on the CPU into plain geometry and instance it.
 
 ## Accessories
 Hats, glasses and earrings anchor on the head Group, using `info.top` and `info.hairTop` (crown), `info.hairW` (hair

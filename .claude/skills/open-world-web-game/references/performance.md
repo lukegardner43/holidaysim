@@ -55,6 +55,10 @@ The difference between the "camera only" column and the total is the shadow cost
    - the hero-tree radius cut to 60 m.
 9. **Bundles:** jacuzzi bubbles were 22 meshes with their own materials. One instanced set fades them by scale
    instead of opacity.
+10. **Small parts per person:** a pair of sunglasses was 7 draw calls (rims, lenses, temples, bridge), each cast in
+    every shadow pass too. Merging each hat and pair of glasses into one mesh took the title view from 258 to 228
+    calls on High and 194 to 173 on Low.
+11. **Crowds:** GPU-skinned instancing (see `characters.md`) put 56 walking tourists in the Plaza for about 15 calls.
 
 ## Watch-outs
 - An InstancedMesh with `count` 0 still costs a call in some paths: set `visible=false`.

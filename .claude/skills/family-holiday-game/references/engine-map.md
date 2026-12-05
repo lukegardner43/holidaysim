@@ -154,7 +154,20 @@ Replace or delete these with the features they belong to.
   - **Distance detail:** each glb also carries `BodyLOD` (the body collapse-decimated to ~22%, no morphs). `animPerson`
     shows `Body`+`Hair` within ~16–19 units of the camera (with hysteresis) and only `BodyLOD` beyond; the painted scalp
     carries the hair at that range (37k → 6k triangles a person).
-  - The hand-built figure is still what crowds (`lo`) use and what any new person gets until it has a glb.
+  - The hand-built figure is still what any new person gets until it has a glb.
+  - **Hats and glasses** merge per group after `accessorize()` (`mergeStatic`): one draw call each, lenses apart.
+- **Background people (`NPCS` in people_spec.py → `assets/people/npc_*.glb`):** `npc:True` builds ship only
+  `BodyMid`, `HairLOD` and `BodyLOD` at 512² (300–480 KB each). `npcPerson(gl)` binds one to a throwaway rig.
+  - **Plane passengers (`loadPassengers`):** free seats are posed once (`sit`), CPU-skinned into static meshes
+    (`skinBake`, `bakeNpc`) and instanced per variant: about 3 draw calls a variant for a full cabin.
+  - **Plaza tourists (`buildTourists`, `updateTourists`):** an instanced crowd skinned on the GPU. `crowdBake` poses
+    each variant through 17 frames (10 walk, 4 idle look-arounds, a photo pose, 2 seated) and writes the joint matrices
+    in root space into a float texture (4 texels a joint, a row a frame). `crowdMat` patches the vertex shader to skin
+    from that texture with a per-instance `aAnim = (first frame, frame count, phase, rate)`, blending two frames.
+    One InstancedMesh per variant and part; near tourists get BodyMid + hair cards, the rest BodyLOD. They wander the
+    stone ellipse and the brick ring (avoiding `plazaSolids` and the fountain), stop to look about or take photos,
+    sit on the province benches and step aside from the player. Shadows are sun-stretched footprint quads (one call),
+    so the crowd stays out of the shadow passes. 56 tourists on High, 36 Medium, 12 Low; about 15 draw calls.
 - **Props in hands:** `PROP_BUILD` holds builders (`cone`, `paddle`, `spatula`, `jug`, `bottle`, `spade`).
   `setProp(p,name,left)` attaches and shows one, and `setProp(p,null)` hides it. Add new ones (bauble, snowball,
   present, mug, carving knife) as small groups hanging along −y from the hand.
@@ -353,6 +366,15 @@ Hand-built meshes stay as the fallback; detailed models are modelled in Forma an
   and `.tuft()` add cards whose normals point out from the cluster (soft, rounded lighting) and whose `aSway` weight
   drives the wind; `.mesh()` makes one draw call. Villa Escape's bougainvillea, geraniums, orange-tree canopies and
   palm-base grasses are all one batch. Under post the cards use sharpened alpha-to-coverage like the palm fronds.
+- **Hero houses (`loadHeroHouses`, art/villa/gen_heroes.py):** the box houses within 150 m of the villa (80 m on Low)
+  record a site (`world.userData.hero`). Each gets the matching Forma villa (`HeroHip1/2`, `HeroFlat1/2` by storeys
+  and roof) stretched to its width, depth and height, merged into a few calls with one shadow proxy; the instanced
+  bodies, roofs and proxies of those houses collapse to zero scale.
+- **Hero city round the Plaza (`buildGeoSev`):** real footprints within 640 m (460 m on Low) get Sevillian detail in
+  the same merged buckets: albero, almagra and lime colours, a plinth, quoins, a white cornice, a parapet with coping
+  or a tiled hip roof on the oriented box (one extra roof mesh), stair houses and corner miradores.
+- **Surf (`upgradeWater`):** a 35 m surf strip with shader waves (sets that vary along the shore, steepening crests,
+  a breaking zone, a foaming bore and a swash run-up line with lacy foam), replacing the old crest and foam meshes.
 - **Trees (`heroTree`, `treeImpostors`, `treeImpostorMesh`, `buildTrees`):** each species (stone pine, orange tree,
   cypress, jacaranda, plane) is generated once at height 1: bark tubes plus alpha leaf cards with outward normals and a
   little sway. Near trees instance the heroes; far trees are one InstancedMesh of camera-facing quads showing the nearest

@@ -264,7 +264,7 @@ def person(name, spec, base, skel, mhw):
     M = np.stack([top, bot, shoe, sock, cav], 1)
     sel = body_f + teeth_f
     T, TU = tri_split(F, FT, sel)
-    img = dress.bake(spec, Vb, VT, T, TU, {v: region.get(v, 'body') for v in range(len(V))}, M, face, size=1024, rig=(Vp, W, J, jidx))
+    img = dress.bake(spec, Vb, VT, T, TU, {v: region.get(v, 'body') for v in range(len(V))}, M, face, size=512 if spec.get('npc') else 1024, rig=(Vp, W, J, jidx))
     dress.paint_eye(img, spec, EYE_UV); dress.paint_hair(img, spec, HAIR_UV)
     # one skinned mesh: skin + clothes + hair, teeth, eyeballs and any extra hair, all on the one texture
     PV, PW, PUV, PF, PFT = [Vb], [W], [VT], [F[i] for i in sel], [FT[i] for i in sel]
@@ -304,7 +304,7 @@ def person(name, spec, base, skel, mhw):
     objs_hair = dict(V=HV, N=HN, UV=HUV, F=HF, W=HW, R=HR, img=hair.strand_texture(spec['hair'], curly=st == 'curly'))
     BV = np.concatenate(PV); BW = np.concatenate(PW); BUV = np.concatenate(PUV)
     shapes = {k: np.r_[d, np.zeros((len(BV) - len(d), 3))] for k, d in expr.items()}
-    objs = {'body': dict(V=BV, F=PF, FT=PFT, UV=BUV, W=BW, img=img, shape=shapes), 'hair': objs_hair}
+    objs = {'body': dict(V=BV, F=PF, FT=PFT, UV=BUV, W=BW, img=img, shape=shapes), 'hair': objs_hair, 'npc': spec.get('npc')}
     # dress skirt from the fitted skirt helper: trimmed to the hem, flared so legs don't poke through
     if spec.get('top', {}).get('type') == 'dress':
         sf = groups['helper-skirt']; sv = vset('helper-skirt'); rm = {v: q for q, v in enumerate(sv)}
@@ -337,6 +337,7 @@ def person(name, spec, base, skel, mhw):
 def to_b(v): v = np.asarray(v); return np.c_[v[..., 0], -v[..., 2], v[..., 1]] if v.ndim == 2 else (float(v[0]), float(-v[2]), float(v[1]))
 
 def export(name, objs, J, info, path):
+    spec_npc = bool(objs.get('npc'))
     import bpy
     from mathutils import Matrix
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -423,6 +424,8 @@ def export(name, objs, J, info, path):
         hob = mesh_obj('Hair', h['V'], h['F'], W=h['W'], uv={'UVv': h['UV']}, img=h['img'], normals=h['N'], rough=0.62)
         LV, LN, LUV, LF, LW = hair.lod(h['V'], h['N'], h['UV'], h['W'], h['R'])
         if len(LV): mesh_obj('HairLOD', LV, LF, W=LW, uv={'UVv': LUV}, normals=LN, share=hob)
+        if spec_npc: bpy.data.objects.remove(hob, do_unlink=True)
+    if spec_npc: bpy.data.objects.remove(body, do_unlink=True)   # NPCs: only the middle and far bodies (and light hair) ship
     if 'skirt' in objs:
         s = objs['skirt']; mesh_obj('Skirt', s['V'], s['F'], uv={'UVv': s['UVv']}, img=s['img'], joint='skirt', rough=0.8)
     ao['villa'] = json.dumps(info)

@@ -4124,22 +4124,23 @@ function mergeStatic(root,skip){
   const skipped=o=>{for(let p=o;p&&p!==root;p=p.parent)if(skip&&skip.has(p))return true;return false;};
   root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.visible||skipped(o))return;const g=o.geometry;if(!g||g.attributes.color||!g.attributes.normal)return;
     const mats=Array.isArray(o.material)?o.material:[o.material];if(mats.some(m=>m.transparent||m.isShaderMaterial))return;
-    const ng=g.index?g.toNonIndexed():g,m4=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);
-    const groups=Array.isArray(o.material)&&ng.groups.length?ng.groups:[{start:0,count:ng.attributes.position.count,materialIndex:0}];
+    // read through the index with the attribute accessors (toNonIndexed() mangles interleaved, compressed model buffers)
+    const ng=g,ix=g.index,nv=ix?ix.count:g.attributes.position.count,m4=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);
+    const groups=Array.isArray(o.material)&&ng.groups.length?ng.groups:[{start:0,count:nv,materialIndex:0}];
     groups.forEach(gr=>{const mat=mats[gr.materialIndex]||mats[0],fold=plainMat(mat),key=(fold?foldSig(mat):matSig(mat))+(o.castShadow?'s':'')+(o.receiveShadow?'r':'');
       if(!buckets.has(key))buckets.set(key,{mat,fold,cast:o.castShadow,recv:o.receiveShadow,parts:[]});
       // vertex colours are stored so that linearizeScene()'s pow(2.2) lands exactly on the material's linear colour
       let col=null;if(fold){col=mat.color.clone();if(!_linDone){if(!_matLin.has(mat))col.convertSRGBToLinear();col.r=Math.pow(col.r,1/2.2);col.g=Math.pow(col.g,1/2.2);col.b=Math.pow(col.b,1/2.2);}}
-      buckets.get(key).parts.push({g:ng,m4,col,rm:[mat.roughness,mat.metalness],start:gr.start,count:Math.min(gr.count,ng.attributes.position.count-gr.start)});});
+      buckets.get(key).parts.push({g:ng,ix,m4,col,rm:[mat.roughness,mat.metalness],start:gr.start,count:Math.min(gr.count,nv-gr.start)});});
     victims.push(o);});
   const v=new T.Vector3(),nm=new T.Matrix3();
   buckets.forEach((b,k)=>{b.key2=k;let n=0;b.parts.forEach(q=>n+=q.count-q.count%3);
     const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),C=b.fold?new Float32Array(n*3):null,RM=b.fold?new Float32Array(n*2):null;let o=0;
-    b.parts.forEach(q=>{nm.getNormalMatrix(q.m4);const flip=q.m4.determinant()<0,pa=q.g.attributes.position,na=q.g.attributes.normal,ua=q.g.attributes.uv;
-      for(let t=q.start;t+2<q.start+q.count;t+=3){const ord=flip?[0,2,1]:[0,1,2];for(const k of ord){const i=t+k;
-        v.fromBufferAttribute(pa,i).applyMatrix4(q.m4);P[o*3]=v.x;P[o*3+1]=v.y;P[o*3+2]=v.z;
-        v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();N[o*3]=v.x;N[o*3+1]=v.y;N[o*3+2]=v.z;
-        if(ua){U[o*2]=ua.getX(i);U[o*2+1]=ua.getY(i);}if(C){C[o*3]=q.col.r;C[o*3+1]=q.col.g;C[o*3+2]=q.col.b;RM[o*2]=q.rm[0];RM[o*2+1]=q.rm[1];}o++;}}});
+    b.parts.forEach(q=>{nm.getNormalMatrix(q.m4);const flip=q.m4.determinant()<0,pa=q.g.attributes.position,na=q.g.attributes.normal,ua=q.g.attributes.uv,kp=kq(pa),kn=kq(na),ku=ua?kq(ua):1;   // models are quantized (normalised integers)
+      for(let t=q.start;t+2<q.start+q.count;t+=3){const ord=flip?[0,2,1]:[0,1,2];for(const k of ord){const i=q.ix?q.ix.getX(t+k):t+k;
+        v.fromBufferAttribute(pa,i).multiplyScalar(kp).applyMatrix4(q.m4);P[o*3]=v.x;P[o*3+1]=v.y;P[o*3+2]=v.z;
+        v.fromBufferAttribute(na,i).multiplyScalar(kn).applyMatrix3(nm).normalize();N[o*3]=v.x;N[o*3+1]=v.y;N[o*3+2]=v.z;
+        if(ua){U[o*2]=ua.getX(i)*ku;U[o*2+1]=ua.getY(i)*ku;}if(C){C[o*3]=q.col.r;C[o*3+1]=q.col.g;C[o*3+2]=q.col.b;RM[o*2]=q.rm[0];RM[o*2+1]=q.rm[1];}o++;}}});
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));
     let bm=b.mat;if(C){g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('rm',new T.BufferAttribute(RM,2));if(_linDone)g.userData.lin=true;
       bm=_foldMats[b.key2]||(_foldMats[b.key2]=rmMat(new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,metalness:1,
@@ -4631,8 +4632,11 @@ function buildGeoVilla(){
     const bodies=texC.map((t,ti)=>{const g=bodyG(),cap=Math.max(1,N*3);g.setAttribute('aSt',new T.InstancedBufferAttribute(new Float32Array(cap).fill(1),1));return mk(g,bayMat(t,maskC[ti]),cap,shadow,'vBody'+pass);});
     const hips=mk(hipG,plain,N*2,shadow,'vHip'+pass),slabs=mk(slabG,plain,N*3,shadow,'vSlab'+pass);(world.userData.geoRoofs=world.userData.geoRoofs||{hips:[],slabs:[]});world.userData.geoRoofs.hips.push(hips);world.userData.geoRoofs.slabs.push(slabs);const pools=mk(pass?topG:slabG,poolM,N,false,'vPool'+pass),grounds=mk(pass?topG:slabG,plain,N,false,'vGround'+pass);
     const walls=pass===0?mk(slabG,plain,N*4,false,'vWall'):null,tree=(k,x,y,z,h,w,yaw)=>TREES[pass].push({k,x,y,z,h,w,yaw});
-    const put=(im,px,py,pz,ry,sx,sy,sz,c)=>{dm.position.set(px,py,pz);dm.rotation.set(0,ry,0);dm.scale.set(sx,sy,sz);dm.updateMatrix();const k=im.count++;im.setMatrixAt(k,dm.matrix);if(c!=null){col.setHex(c);im.setColorAt(k,col);}};
-    const putB=(ti,st,...a)=>{const im=bodies[ti],k=im.count;put(im,...a);im.geometry.attributes.aSt.setX(k,st);};
+    const put=(im,px,py,pz,ry,sx,sy,sz,c)=>{dm.position.set(px,py,pz);dm.rotation.set(0,ry,0);dm.scale.set(sx,sy,sz);dm.updateMatrix();const k=im.count++;im.setMatrixAt(k,dm.matrix);if(c!=null){col.setHex(c);im.setColorAt(k,col);}return k;};
+    const putB=(ti,st,...a)=>{const im=bodies[ti],k=im.count;put(im,...a);im.geometry.attributes.aSt.setX(k,st);return k;};
+    // hero houses: the nearest one- and two-storey villas become detailed Forma models when they load (loadHeroHouses);
+    // their box instances are recorded here (kill) and collapsed then, so the boxes stay as the fallback
+    const HR=QUALITY==='low'?80:150,HS=world.userData.hero=world.userData.hero||{sites:[],kill:[],bodyKill:[]};
     const Y=new T.Vector3(0,1,0),off=(v,ry,a,b)=>{const o=new T.Vector3(a,0,b).applyAxisAngle(Y,ry);return [v.x+o.x,v.z+o.z];};
     list.forEach(v=>{const s=v.h/6.7,y=terrainY(v.x,v.z),ry=v.rot+(R()-0.5)*0.22,wall=pick(WALLS),ti=R()<0.3?2:(R()<0.5?0:1);
       const storeys=R()<0.3?1:(R()<0.9||v.w<17?2:3),H=storeys*3.2*s,W=v.w*(0.75+R()*0.45),D=v.d*(0.75+R()*0.4);
@@ -4640,15 +4644,15 @@ function buildGeoVilla(){
       const PW=W*1.7,PD=D*2.2;const [gx,gz]=off(v,ry,0,D*0.35);put(grounds,gx,y+0.02,gz,ry,PW,0.06,PD,pick(GROUND));
       if(walls){const wc=R()<0.7?0xf4f0e6:0xe9dcc4,wh=1.3*s;[[0,PD/2,PW,0.18],[0,-PD/2,PW,0.18],[PW/2,0,0.18,PD],[-PW/2,0,0.18,PD]].forEach(q=>{const [wx,wz]=off({x:gx,z:gz},ry,q[0],q[1]);put(walls,wx,y,wz,ry,q[2]*1.0+0.05,wh,q[3]+0.05,wc);});}
       // main block
-      putB(ti,storeys,v.x,y,v.z,ry,W,H,D,wall);
-      const roofType=R();
-      if(roofType<0.42){if(D>W)put(hips,v.x,y+H,v.z,ry+Math.PI/2,D*1.04,W*0.32,W*1.04,pick(TERRA));else put(hips,v.x,y+H,v.z,ry,W*1.04,D*0.32,D*1.04,pick(TERRA));}
-      else{put(slabs,v.x,y+H,v.z,ry,W+0.3,0.55*s,D+0.3,R()<0.5?0xf2eee6:0xe2dbcf);
-        if(roofType>0.8){const [tx,tz]=off(v,ry,W*0.25,-D*0.2);putB(ti,1,tx,y+H,tz,ry,W*0.35,2.8*s,D*0.4,wall);put(slabs,tx,y+H+2.8*s,tz,ry,W*0.37,0.4*s,D*0.42,0xe6e0d6);}}
+      const hero=pass===0&&storeys<3&&Math.hypot(v.x,v.z-VZ)<HR,kb=putB(ti,storeys,v.x,y,v.z,ry,W,H,D,wall),K=(im,k)=>{if(hero)HS.kill.push([im,k]);};if(hero)HS.bodyKill.push([ti,kb]);
+      const roofType=R();if(hero)HS.sites.push({x:v.x,y,z:v.z,ry,W,H,D,st:storeys,flat:roofType>=0.42});
+      if(roofType<0.42){if(D>W)K(hips,put(hips,v.x,y+H,v.z,ry+Math.PI/2,D*1.04,W*0.32,W*1.04,pick(TERRA)));else K(hips,put(hips,v.x,y+H,v.z,ry,W*1.04,D*0.32,D*1.04,pick(TERRA)));}
+      else{K(slabs,put(slabs,v.x,y+H,v.z,ry,W+0.3,0.55*s,D+0.3,R()<0.5?0xf2eee6:0xe2dbcf));
+        if(roofType>0.8){const [tx,tz]=off(v,ry,W*0.25,-D*0.2),kt=putB(ti,1,tx,y+H,tz,ry,W*0.35,2.8*s,D*0.4,wall);if(hero)HS.bodyKill.push([ti,kt]);K(slabs,put(slabs,tx,y+H+2.8*s,tz,ry,W*0.37,0.4*s,D*0.42,0xe6e0d6));}}
       // L-shaped wing
       if(R()<0.5){const ws=R()<0.5?1:Math.min(storeys,2),ww=W*(0.4+R()*0.2),wd=D*(0.55+R()*0.35),side=R()<0.5?-1:1;const [wx,wz]=off(v,ry,side*(W/2+ww/2-0.2),D*0.2);const wh=ws*3.2*s;
-        putB(ti,ws,wx,y,wz,ry,ww,wh,wd,wall);
-        if(roofType<0.42){if(wd>ww)put(hips,wx,y+wh,wz,ry+Math.PI/2,wd*1.05,ww*0.32,ww*1.05,pick(TERRA));else put(hips,wx,y+wh,wz,ry,ww*1.05,wd*0.32,wd*1.05,pick(TERRA));}else put(slabs,wx,y+wh,wz,ry,ww+0.3,0.5*s,wd+0.3,0xefebe3);}
+        const kw=putB(ti,ws,wx,y,wz,ry,ww,wh,wd,wall);if(hero){HS.bodyKill.push([ti,kw]);HS.sites.push({x:wx,y,z:wz,ry,W:ww,H:wh,D:wd,st:ws,flat:roofType>=0.42});}
+        if(roofType<0.42){if(wd>ww)K(hips,put(hips,wx,y+wh,wz,ry+Math.PI/2,wd*1.05,ww*0.32,ww*1.05,pick(TERRA)));else K(hips,put(hips,wx,y+wh,wz,ry,ww*1.05,wd*0.32,wd*1.05,pick(TERRA)));}else K(slabs,put(slabs,wx,y+wh,wz,ry,ww+0.3,0.5*s,wd+0.3,0xefebe3));}
       // pool in front
       if(R()<0.65){const [px,pz]=off(v,ry,(R()-0.5)*W*0.4,D*0.5+D*0.45);put(pools,px,y+0.05,pz,ry,W*(0.35+R()*0.25),0.1,D*(0.25+R()*0.12));}
       // garden trees: palms, cypresses, orange trees
@@ -4660,7 +4664,8 @@ function buildGeoVilla(){
     if(pass===1&&QUALITY==='low')[pools,grounds].forEach(im=>{im.visible=false;im.count=0;});
     // the house bodies cast through one shadow-only box set (shadow layers only), not one set per façade texture
     if(shadow){const prox=mk(slabG,plain,bodies.reduce((a,b)=>a+b.count,0),true,'vBodyShadow');prox.receiveShadow=false;prox.userData.shadowProxy=true;prox.layers.set(1);const M4=new T.Matrix4();
-      bodies.forEach(im=>{for(let i=0;i<im.count;i++){im.getMatrixAt(i,M4);prox.setMatrixAt(prox.count++,M4);}im.castShadow=false;});}
+      const off0=[];bodies.forEach((im,ti)=>{off0[ti]=prox.count;for(let i=0;i<im.count;i++){im.getMatrixAt(i,M4);prox.setMatrixAt(prox.count++,M4);}im.castShadow=false;});
+      HS.bodyKill.forEach(([ti,k])=>{HS.kill.push([bodies[ti],k],[prox,off0[ti]+k]);});}
   });
 
   // ---- stone pines on the real forests (plus garden trees in the urbanizaciones) ----
@@ -4834,7 +4839,10 @@ const sebkaT=mkTexS(512,(c,s)=>{c.drawImage(giraldaBrickT.image,0,0,s,s);c.strok
 const domeT=mkTexS(256,(c,s)=>{c.fillStyle='#3f5258';c.fillRect(0,0,s,s);const n=16,w=s/n;for(let r=-1;r<n*1.7+1;r++)for(let k=-1;k<n+1;k++){const x=k*w+(r%2?w/2:0),y=r*w*0.6,v=Math.random()*22;
   c.fillStyle=(r%7===0)?'rgb('+Math.round(196+v)+',158,78)':'rgb('+Math.round(88+v)+','+Math.round(118+v)+','+Math.round(122+v)+')';c.beginPath();c.arc(x+w/2,y,w/2,0,Math.PI);c.fill();
   c.strokeStyle='rgba(20,30,35,0.5)';c.lineWidth=1;c.stroke();c.fillStyle='rgba(255,255,255,0.18)';c.fillRect(x+w*0.3,y+1,w*0.15,w*0.2);}});
-const DRESS=[[/teak|wood/,woodGrainT,0.9,0.012],[/cushion|canvas|weave|fabric/,fabricT,0.16,0.004],[/ledgestone|granite|sill|stone/,speckT,0.5,0.02],
+const houseTileT=mkTex((c,s)=>{c.fillStyle='#cfc9c2';c.fillRect(0,0,s,s);const cols=8,rows=4,cw=s/cols,rh=s/rows;
+  for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){const x=k*cw,y=r*rh,g=c.createLinearGradient(x,0,x+cw,0);g.addColorStop(0,'#8e8780');g.addColorStop(0.3,'#efe9e2');g.addColorStop(0.55,'#fbf8f4');g.addColorStop(1,'#9b948c');
+    c.fillStyle=g;c.fillRect(x+1,y,cw-2,rh-3);c.fillStyle='rgba(0,0,0,0.28)';c.fillRect(x+1,y+rh-5,cw-2,5);c.fillStyle='rgba(255,255,255,'+(Math.random()*0.12)+')';c.fillRect(x+3,y+4,cw-6,rh-12);}},1,1);
+const DRESS=[[/render_wall/,speckT,0.7,0.006],[/roof_terracotta/,houseTileT,2.0,0.02],[/teak|wood/,woodGrainT,0.9,0.012],[/cushion|canvas|weave|fabric/,fabricT,0.16,0.004],[/ledgestone|granite|sill|stone/,speckT,0.5,0.02],
   [/brick_plaza/,brickPlazaT,1.0,0.012,1],[/brick_shadow/,brickPlazaT,1.0,0.012],[/azulejo/,azuPlazaT,0.6,0.003,1],[/ceramic_scene/,sceneT,1.6,0.002,1],[/dome_tiles/,domeT,2.2,0.01,1],[/brick_giralda/,giraldaBrickT,1.0,0.012,1],[/sebka_panel/,sebkaT,2.0,0.03,1]];
 // de-normalise quantized glTF attributes (meshopt stores positions/normals as normalised integers)
 const kq=a=>!a.normalized?1:a.array instanceof Int16Array?1/32767:a.array instanceof Int8Array?1/127:a.array instanceof Uint16Array?1/65535:a.array instanceof Uint8Array?1/255:1;
@@ -4859,9 +4867,6 @@ function bakeModelGeo(m,shade){const root=m.children[0];root.updateMatrixWorld(t
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2));g.computeBoundingSphere();return g;}
 // pale barrel tiles (teja árabe), tinted per house by the instance colour; rows run along the ridge
-const houseTileT=mkTex((c,s)=>{c.fillStyle='#cfc9c2';c.fillRect(0,0,s,s);const cols=8,rows=4,cw=s/cols,rh=s/rows;
-  for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){const x=k*cw,y=r*rh,g=c.createLinearGradient(x,0,x+cw,0);g.addColorStop(0,'#8e8780');g.addColorStop(0.3,'#efe9e2');g.addColorStop(0.55,'#fbf8f4');g.addColorStop(1,'#9b948c');
-    c.fillStyle=g;c.fillRect(x+1,y,cw-2,rh-3);c.fillStyle='rgba(0,0,0,0.28)';c.fillRect(x+1,y+rh-5,cw-2,5);c.fillStyle='rgba(255,255,255,'+(Math.random()*0.12)+')';c.fillRect(x+3,y+4,cw-6,rh-12);}},1,1);
 const roofTileMat=(()=>{const m=new T.MeshStandardMaterial({map:houseTileT,vertexColors:true,roughness:0.8});
   m.onBeforeCompile=sh=>{sh.vertexShader='varying vec2 vRoofUv;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n'+
     'vec3 rS=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#else\nvec3 rS=vec3(1.0);\n#endif\n'+
@@ -4877,7 +4882,7 @@ function swapIn(kind,path,rotY){const L=SWAP[kind];if(!L||!L.length)return;
 // cabin kit (Forma, art/cabin/): a row-length shell section and the triple seat unit, instanced down the cabin
 function loadCabinModels(){if(!cabin||cabin.userData.modelsAsked)return;cabin.userData.modelsAsked=true;const U=cabin.userData;
   withModel('cabin/CabinShell.glb',m=>{const ims=instanceModel(m,U.shellPl,cabin);ims.forEach(im=>{im.castShadow=false;});U.shellGrp.visible=false;});
-  withModel('cabin/CabinSeats.glb',m=>{instanceModel(m,U.seatPl,cabin);U.seatGrp.visible=false;});}
+  withModel('cabin/CabinSeats.glb',m=>{instanceModel(m,U.seatPl,cabin);U.seatGrp.visible=false;});loadPassengers();}
 // Plaza de España models (Forma, art/plaza/): the façade bays are instanced along the semi-ellipse
 function loadPlazaModels(){if(!plaza||plaza.userData.modelsAsked)return;plaza.userData.modelsAsked=true;
   withModel('plaza/ArcadeBay.glb',m=>{const U=plaza.userData;instanceModel(m,U.bayPl,plaza);U.bayGrp.visible=false;U.baysSwapped=true;});
@@ -4885,8 +4890,19 @@ function loadPlazaModels(){if(!plaza||plaza.userData.modelsAsked)return;plaza.us
   withModel('plaza/CathedralHall.glb',m=>{const C=plaza.userData.cathedral;if(!C)return;instanceModel(m,C.pl,plaza,C.sc);C.g.visible=false;C.low.visible=true;});
   [['bridge','CanalBridge'],['rail','CanalRail'],['bench','ProvinceBench'],['lamp','PlazaLamp'],['tower','PlazaTower'],['cpav','CentralPavilion'],['spav','SidePavilion'],['fountain','PlazaFountain']].forEach(([k,f])=>withModel('plaza/'+f+'.glb',m=>{const K=plaza.userData.kit[k];
     const ims=instanceModel(m,K.pl,plaza);K.g.visible=false;if(k==='lamp')ims.forEach(im=>regGlow(im));
-    if(k==='fountain'&&plaza.userData.fall){plaza.userData.fall.g.visible=true;if(plaza.userData.spray)plaza.userData.spray.visible=false;}}));}     // the model's own falling water replaces the cone
-function loadVillaModels(){
+    if(k==='fountain'&&plaza.userData.fall){plaza.userData.fall.g.visible=true;if(plaza.userData.spray)plaza.userData.spray.visible=false;}}));buildTourists();}     // the model's own falling water replaces the cone
+// hero houses: each recorded site gets the matching Forma villa (by storeys and roof), stretched to the house's own
+// width, depth and height; all of them merge into a few draw calls with one shadow proxy, then the boxes collapse
+const HERO_DIMS={HeroHip1:[13,9.5,3.3],HeroHip2:[11,8.5,6.4],HeroFlat1:[12,9,3.4],HeroFlat2:[10,10,6.4]};
+function loadHeroHouses(){const H=world.userData.hero;if(!H||!H.sites.length||H.loaded)return;H.loaded=true;const names=Object.keys(HERO_DIMS);
+  Promise.all(names.map(n=>loadModel('villa/'+n+'.glb'))).then(ms=>{const M={};names.forEach((n,i)=>M[n]=ms[i]);const grp=new T.Group();grp.name='heroHouses';
+    H.sites.forEach(st=>{const n=(st.flat?'HeroFlat':'HeroHip')+st.st,d=HERO_DIMS[n],c=M[n].clone();
+      c.traverse(o=>{if(o.isLOD)o.levels.slice(1).forEach(l=>o.remove(l.object));});const drop=[];c.traverse(o=>{if(o.userData.shadowProxy)drop.push(o);else if(o.isMesh)o.castShadow=true;});drop.forEach(o=>o.parent.remove(o));
+      c.position.set(st.x,st.y,st.z);c.rotation.set(0,st.ry,0);c.scale.set(st.W/d[0],st.H/d[2],st.D/d[1]);grp.add(c);});
+    world.add(grp);mergeStatic(grp);sceneShadowProxy(grp);regGlow(grp);farCasters(grp);nearCasters(grp);
+    const Z=new T.Matrix4().makeScale(0,0,0),touched=new Set();H.kill.forEach(([im,k])=>{im.setMatrixAt(k,Z);touched.add(im);});touched.forEach(im=>im.instanceMatrix.needsUpdate=true);
+  },e=>console.info('hero houses kept as boxes:',e&&e.message||e));}
+function loadVillaModels(){loadHeroHouses();
   withModel('villa/PromenadeLamp.glb',m=>{world.userData.lampPosts.forEach(lg=>{lg.children.forEach(c=>c.visible=false);const inst=m.clone();inst.rotation.y=-Math.PI/2;lg.add(inst);regGlow(inst);});});
   withModel('villa/VillaFront.glb',m=>{const v=m.clone(),P=world.userData.villaPos||[0,22];v.position.set(P[0],0,P[1]);world.add(v);regGlow(v);world.userData.villaFront=v;});
   // neighbour villas: Forma roof units replace the instanced pyramids and plain slabs (near pass only; far roofs are a few pixels)
@@ -5160,6 +5176,40 @@ function upgradeWater(){const U=world.userData;
       m.userData.foam=1;const h=o.geometry.parameters.height;
       if(h<3)foamMat(m,'shoreband','smoothstep(0.0,0.35,vRaw.y)*(1.0-smoothstep(0.55,1.0,vRaw.y))','0.006');
       else foamMat(m,'crest','smoothstep(0.0,0.12,vRaw.y)*(1.0-smoothstep(0.12,0.95,vRaw.y))','0.01');}});
+  // ---- surf zone: swells roll in, steepen and break, white water runs up the sand and back ----
+  // A strip over the shallows and the lower beach (x ±500, z −75…−40). The vertex shader builds each wave from a
+  // travelling phase whose crests wander along the shore, shoaling (growing and leaning forward) up to the break line,
+  // then a lower foaming bore and a swash sheet whose edge runs up the sand. The old straight foam band is retired.
+  {const SZ=-46.6,g=new T.PlaneGeometry(1000,35,200,84).rotateX(-Math.PI/2).translate(0,0,-57.5);
+   const m=new T.MeshStandardMaterial({color:0xffffff,roughness:0.08,metalness:0.05,transparent:true,depthWrite:false,alphaMap:foamT});
+   const WAVE='uniform float uT;\nfloat swPh(vec2 p){float bend=4.0*sin(p.x*0.0065+0.7)+1.6*sin(p.x*0.019+2.1)+0.6*sin(p.x*0.053+uT*0.05);return 0.52*(p.y+bend)-0.82*uT;}\n'+
+     'float swSet(float x){return 0.5+0.5*sin(x*0.009-uT*0.035+1.3*sin(x*0.0031));}\n'+   // wave sets: sections rise and break at different times
+     'float swA(float d,float x){return (0.45+0.55*swSet(x))*mix(0.14,0.95,smoothstep(30.0,12.0,d))*smoothstep(-0.2,0.8,d)*mix(1.0,0.34,smoothstep(11.5,8.0,d))*mix(1.0,0.45,smoothstep(5.0,1.0,d));}\n'+
+     'float swH(vec2 p){float d='+SZ+'-p.y,ph=swPh(p),st=smoothstep(26.0,12.0,d)*(1.0-smoothstep(10.5,7.0,d));ph+=st*0.85*sin(ph);float c=0.5+0.5*cos(ph);\n'+
+     '  return swA(d,p.x)*pow(c,2.2+3.5*st)+0.05*sin(p.x*0.37+uT*1.3)*sin(p.y*0.9-uT*1.1)*smoothstep(0.5,4.0,d);}\n'+
+     'float swBase(float z){return mix(0.15,0.05,smoothstep(-48.5,-46.0,z));}\n'+
+     'float swRun(float x){float ph=swPh(vec2(x,'+SZ+'))+1.1;float c=0.5+0.5*cos(ph);return '+SZ+'+3.6*pow(c,1.6)+0.5*sin(x*0.05+uT*0.1);}\n';
+   m.onBeforeCompile=sh=>{sh.uniforms.uT=waterT;sh.uniforms.uHor=skyMat.uniforms.hor;sh.uniforms.uSun=skyMat.uniforms.sunDir;
+     sh.vertexShader=WAVE+'varying vec3 vSw;\nvarying float vSd;\nvarying float vSc;\n'+sh.vertexShader
+       .replace('#include <beginnormal_vertex>','vec2 sp=position.xz;float sh0=swH(sp),e=0.25;vec3 objectNormal=normalize(vec3(swH(sp-vec2(e,0.0))-swH(sp+vec2(e,0.0)),2.0*e,swH(sp-vec2(0.0,e))-swH(sp+vec2(0.0,e))));')
+       .replace('#include <begin_vertex>','vec3 transformed=vec3(position.x,swBase(position.z)+sh0,position.z);vSw=vec3(position.x,sh0,position.z);vSd='+SZ+'-position.z;'+
+         'float phc=swPh(sp)+smoothstep(26.0,12.0,vSd)*(1.0-smoothstep(10.5,7.0,vSd))*0.85*sin(swPh(sp));vSc=0.5+0.5*cos(phc);');
+     sh.fragmentShader=WAVE+'uniform vec3 uHor,uSun;\nvarying vec3 vSw;\nvarying float vSd;\nvarying float vSc;\n'+sh.fragmentShader
+       .replace('#include <alphamap_fragment>','float swFoam=0.0;{float d=vSd,run=swRun(vSw.x);\n'+
+         // swash: only up to the run-up line; a lacy foam edge there
+         'if(d<0.0&&vSw.z>run)discard;\n'+
+         'vec2 fq=vSw.xz*vec2(0.21,0.33);float lace=texture2D(alphaMap,fq+vec2(uT*0.004,-uT*0.03)).g*0.6+texture2D(alphaMap,fq*2.3-vec2(uT*0.006,uT*0.05)).g*0.4;\n'+
+         'float ws=swSet(vSw.x),brk=smoothstep(14.0+ws*2.0,11.5+ws*2.0,d)*smoothstep(-0.5,1.0,d);float crestF=smoothstep(0.55,0.88,vSc)*brk*smoothstep(0.15,0.6,ws);float bore=smoothstep(11.0,6.0,d)*smoothstep(-1.0,0.5,d)*smoothstep(0.15,0.75,vSc)*(0.6+0.4*ws);\n'+
+         'float edge=d<0.0?smoothstep(0.5,0.0,run-vSw.z)*(0.55+0.45*lace):0.0;\n'+
+         'float fm=max(max(crestF,bore*0.85),edge);swFoam=smoothstep(0.35,0.62,fm*0.9+lace*0.7-0.25)*step(0.05,fm);\n'+
+         // water: turquoise over sand in the shallows, deeper offshore, light through the thin crests
+         'vec3 deep=vec3(0.02,0.24,0.33),shal=vec3(0.13,0.5,0.5),thin=vec3(0.3,0.72,0.62);vec3 wc=mix(shal,deep,smoothstep(3.0,26.0,d));wc=mix(wc,thin,smoothstep(0.6,0.95,vSc)*smoothstep(26.0,11.0,d)*0.8);\n'+
+         'diffuseColor.rgb=mix(wc,vec3(0.84,0.87,0.86),swFoam);\n'+
+         'float wa=d<0.0?0.38:mix(0.62,0.94,smoothstep(0.0,6.0,d));diffuseColor.a=max(wa,swFoam*0.95)*(1.0-smoothstep(23.0,28.0,d));}')
+       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(0.07,0.85,swFoam);')
+       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 vv=normalize(vViewPosition);float fr=pow(1.0-max(dot(normal,vv),0.0),5.0)*0.6+0.02;totalEmissiveRadiance+=uHor*fr*(1.0-swFoam)*0.45;}');};
+   m.customProgramCacheKey=()=>'surf';const surf=new T.Mesh(g,m);surf.renderOrder=2;surf.receiveShadow=true;surf.frustumCulled=false;world.add(surf);U.surf=surf;
+   if(U.waveCrests)U.waveCrests.forEach(w=>w.visible=false);world.traverse(o=>{if(o.isMesh&&o.material&&o.material.userData.foam&&o.geometry.parameters&&o.geometry.parameters.height<3)o.visible=false;});}
   // ---- pool ----
   if(U.water){const m=U.water.material;if(m.normalScale)m.normalScale.set(0.28,0.28);
     shPatch(m,'pool',sh=>{sh.fragmentShader='uniform float uT;\n'+sh.fragmentShader
@@ -5878,23 +5928,67 @@ function buildGeoSev(){
   // ---- ~2,700 real building footprints, extruded and merged (one draw call per style) ----
   const b=b64u8(G.b),dv=new DataView(b.buffer);const bins=[{P:[],N:[],U:[],C:[],I:[]},{P:[],N:[],U:[],C:[],I:[]}];
   const PAL=[0xf6f1e6,0xf3e7c9,0xeed49a,0xf1e2b8,0xe9c79a,0xf4efe6,0xd9a56f,0xefe3d0,0xe6bfa8];
+  // hero blocks: the real footprints nearest the Plaza get Sevillian detail (albero, almagra and lime colours, a white
+  // cornice, quoins and plinth, a parapet with coping or a tiled hip roof, stair houses and corner miradores);
+  // the rest stay plain extrusions. All of it merges into the same buckets plus one tiled-roof mesh.
+  const fract1=x=>x-Math.floor(x),HR=QUALITY==='low'?460:640,SEVP=[0xe9b84e,0xf3eee4,0xe0a843,0xb85c3e,0xf1e2b8,0xecc077,0xf6f2ea],trimC=new T.Color(0xf6f1e4),plC=new T.Color(),tileB={P:[],N:[],U:[],C:[],I:[]},tC=new T.Color();
+  const quad=(B,q,n,C,uv)=>{const v=B.P.length/3;q.forEach(p=>B.P.push(p[0],p[1],p[2]));for(let k=0;k<4;k++){B.N.push(n[0],n[1],n[2]);B.C.push(C.r,C.g,C.b);}B.U.push(...(uv||[-1,-1,-1,-1,-1,-1,-1,-1]));B.I.push(v,v+1,v+2,v,v+2,v+3);};
+  // an outward band along an edge: front face at offset o (y0..y1), with underside and top, stretched by o at both ends to close the corners
+  const band=(B,a,c,nx,nz,o,y0,y1,C,cap)=>{const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz)||1,ex=dx/L*o,ez=dz/L*o,A=[a[0]-ex,a[1]-ez],D=[c[0]+ex,c[1]+ez],ox=nx*o,oz=nz*o;
+    quad(B,[[A[0]+ox,y0,A[1]+oz],[D[0]+ox,y0,D[1]+oz],[D[0]+ox,y1,D[1]+oz],[A[0]+ox,y1,A[1]+oz]],[nx,0,nz],C);
+    if(cap){quad(B,[[A[0],y0,A[1]],[D[0],y0,D[1]],[D[0]+ox,y0,D[1]+oz],[A[0]+ox,y0,A[1]+oz]],[0,-1,0],C);quad(B,[[A[0],y1,A[1]],[D[0],y1,D[1]],[D[0]+ox,y1,D[1]+oz],[A[0]+ox,y1,A[1]+oz]],[0,1,0],C);}};
+  // a tiled roof face (UVs: 6.3 units a texture repeat, v up the slope)
+  const roofTri=(ps,C)=>{const v=tileB.P.length/3,[a,b,c]=ps,e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],nn=new T.Vector3(e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]).normalize();if(nn.y<0)nn.negate();
+    const ax=new T.Vector3(e1[0],0,e1[2]).normalize(),up=new T.Vector3().crossVectors(nn,ax).normalize();
+    ps.forEach(p=>{tileB.P.push(p[0],p[1],p[2]);tileB.N.push(nn.x,nn.y,nn.z);tileB.C.push(C.r,C.g,C.b);const d=[p[0]-a[0],p[1]-a[1],p[2]-a[2]];tileB.U.push((d[0]*ax.x+d[2]*ax.z)/6.3,Math.abs(d[0]*up.x+d[1]*up.y+d[2]*up.z)/6.3);});tileB.I.push(v,v+1,v+2);};
+  // hip roof on an oriented box (centre cu,cv in the rotated frame, half sizes hw,hd), eaves at y
+  const hip=(ang,cu,cv,hw,hd,y,rise,C)=>{const ca=Math.cos(ang),sa=Math.sin(ang),W=(u,v,yy)=>[u*ca-v*sa,yy,u*sa+v*ca],sw=hw>=hd,r=sw?hw-hd:hd-hw;
+    const c1=W(cu-hw,cv-hd,y),c2=W(cu+hw,cv-hd,y),c3=W(cu+hw,cv+hd,y),c4=W(cu-hw,cv+hd,y),r1=sw?W(cu-r,cv,y+rise):W(cu,cv-r,y+rise),r2=sw?W(cu+r,cv,y+rise):W(cu,cv+r,y+rise);
+    if(sw){roofTri([c1,c2,r2],C);roofTri([c1,r2,r1],C);roofTri([c3,c4,r1],C);roofTri([c3,r1,r2],C);roofTri([c2,c3,r2],C);roofTri([c4,c1,r1],C);}
+    else{roofTri([c2,c3,r2],C);roofTri([c2,r2,r1],C);roofTri([c4,c1,r1],C);roofTri([c4,r1,r2],C);roofTri([c1,c2,r1],C);roofTri([c3,c4,r2],C);}};
+  // a small square tower (stair house or mirador) with painted openings and a pyramid roof
+  const tower=(B,x,z,yaw,s,y0,y1,C,rise)=>{const ca=Math.cos(yaw),sa=Math.sin(yaw),P=[[-s,-s],[s,-s],[s,s],[-s,s]].map(([u,v])=>[x+u*ca-v*sa,z+u*sa+v*ca]);
+    for(let k=0;k<4;k++){const a=P[k],c=P[(k+1)%4],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);quad(B,[[a[0],y0,a[1]],[c[0],y0,c[1]],[c[0],y1,c[1]],[a[0],y1,a[1]]],[dz/L,0,-dx/L],C,[0,4.3,L,4.3,L,4.3+y1-y0,0,4.3+y1-y0]);
+      band(B,a,c,dz/L,-dx/L,0.22,y1-0.35,y1,trimC,true);}
+    const ap=[x,y1+rise,z];for(let k=0;k<4;k++){const a=P[k],c=P[(k+1)%4],o=0.35,ma=[a[0]+(a[0]-x)*o/s,y1,a[1]+(a[1]-z)*o/s],mc=[c[0]+(c[0]-x)*o/s,y1,c[1]+(c[1]-z)*o/s];roofTri([ma,mc,ap],tC);}};
   let o=0,bi=0;
   while(o<b.length){const n=b[o],h=b[o+1]/10,kind=b[o+2];o+=3;const pts=[];for(let k=0;k<n;k++){pts.push([dv.getInt16(o,true)/10,dv.getInt16(o+2,true)/10]);o+=4;}bi++;
     const B=bins[kind===1?1:0];let base=B.P.length/3;col.setHex(kind===1?0xe8dcc0:PAL[(bi*7)%PAL.length]);
     const roofC=new T.Color(kind===2?0xb4643c:(bi%4===0?0xb86a44:0xd8cfbf));
+    let cx=0,cz=0;pts.forEach(p=>{cx+=p[0];cz+=p[1];});cx/=n;cz/=n;const hero=kind===0&&Math.hypot(cx,cz)<HR&&h>3;
+    if(hero){col.setHex(SEVP[(bi*5)%SEVP.length]);roofC.setHex(0xcfc6b4);}
     // walls
     let area=0;for(let k=0;k<n;k++){const a=pts[k],c=pts[(k+1)%n];area+=a[0]*c[1]-c[0]*a[1];}
     if(area<0)pts.reverse();let u0=0;
     for(let k=0;k<n;k++){const a=pts[k],c=pts[(k+1)%n];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz)||1,nx=dz/L,nz=-dx/L;
       const v=B.P.length/3;B.P.push(a[0],0,a[1],c[0],0,c[1],c[0],h,c[1],a[0],h,a[1]);for(let q=0;q<4;q++){B.N.push(nx,0,nz);B.C.push(col.r,col.g,col.b);}
       B.U.push(u0,0,u0+L,0,u0+L,h,u0,h);u0+=L;B.I.push(v,v+1,v+2,v,v+2,v+3);}
+    // hero detail: oriented box, roof type, bands
+    let hipR=false;
+    if(hero){let ob=null;for(let k=0;k<n;k++){const a=pts[k],c=pts[(k+1)%n],ang=Math.atan2(c[1]-a[1],c[0]-a[0]),ca=Math.cos(ang),sa=Math.sin(ang);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+        pts.forEach(p=>{const u=p[0]*ca+p[1]*sa,w=-p[0]*sa+p[1]*ca;x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,w);y1=Math.max(y1,w);});const ar=(x1-x0)*(y1-y0);if(!ob||ar<ob.ar)ob={ar,ang,x0,x1,y0,y1};}
+      const hs=fract1(bi*0.6180339),hw=(ob.x1-ob.x0)/2,hd=(ob.y1-ob.y0)/2,cu=(ob.x0+ob.x1)/2,cv=(ob.y0+ob.y1)/2,fill=Math.abs(area)/2/ob.ar;
+      hipR=fill>0.8&&n<=10&&hs<0.55&&h<32&&Math.min(hw,hd)<16;tC.setHex(0xe08a58).multiplyScalar(0.86+fract1(bi*0.37)*0.24);
+      plC.copy(col).multiplyScalar(0.62);const top=hipR?h:h+1.0;
+      for(let k=0;k<n;k++){const a=pts[k],c=pts[(k+1)%n],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz)||1,nx=dz/L,nz=-dx/L;
+        band(B,a,c,nx,nz,0.12,0,0.55,plC,true);                                                   // plinth
+        if(!hipR){quad(B,[[a[0],h,a[1]],[c[0],h,c[1]],[c[0],top,c[1]],[a[0],top,a[1]]],[nx,0,nz],col);band(B,a,c,nx,nz,0.14,top,top+0.14,trimC,true);}   // parapet + coping
+        band(B,a,c,nx,nz,0.45,(hipR?h-0.55:h-0.15),(hipR?h-0.05:h+0.32),trimC,true);           // cornice
+        if(L>3.5){const ux=dx/L,uz=dz/L;[[0,0.9],[L-0.9,L]].forEach(([s0,s1])=>quad(B,[[a[0]+ux*s0+nx*0.07,0.55,a[1]+uz*s0+nz*0.07],[a[0]+ux*s1+nx*0.07,0.55,a[1]+uz*s1+nz*0.07],
+          [a[0]+ux*s1+nx*0.07,h-0.15,a[1]+uz*s1+nz*0.07],[a[0]+ux*s0+nx*0.07,h-0.15,a[1]+uz*s0+nz*0.07]],[nx,0,nz],trimC));}}   // quoins
+      if(hipR){hip(ob.ang,cu,cv,hw+0.5,hd+0.5,h-0.05,Math.min(Math.min(hw,hd)*0.62,5.2),tC);
+        if(fract1(bi*0.913)<0.22&&h<24){const ca=Math.cos(ob.ang),sa=Math.sin(ob.ang),u=cu+(hw-2.4)*(hs<0.27?1:-1),w=cv+(hd-2.4);tower(B,u*ca-w*sa,u*sa+w*ca,ob.ang,1.9,h-0.5,h+4.6,trimC,2.0);}}
+      else if(Math.abs(area)/2>140&&pip(cx,cz,pts.flat())&&fract1(bi*0.77)<0.6)tower(B,cx,cz,ob.ang,1.5,h,h+3.0,col,0.9);}
     // flat roof (azotea)
-    const tri=T.ShapeUtils.triangulateShape(pts.map(p=>new T.Vector2(p[0],p[1])),[]);const rv=B.P.length/3;
-    pts.forEach(p=>{B.P.push(p[0],h,p[1]);B.N.push(0,1,0);B.U.push(-1,-1);B.C.push(roofC.r,roofC.g,roofC.b);});
-    tri.forEach(t=>B.I.push(rv+t[0],rv+t[2],rv+t[1]));}
+    if(!hipR){const tri=T.ShapeUtils.triangulateShape(pts.map(p=>new T.Vector2(p[0],p[1])),[]);const rv=B.P.length/3;
+      pts.forEach(p=>{B.P.push(p[0],h,p[1]);B.N.push(0,1,0);B.U.push(-1,-1);B.C.push(roofC.r,roofC.g,roofC.b);});
+      tri.forEach(t=>B.I.push(rv+t[0],rv+t[2],rv+t[1]));}}
   bins.forEach((B,k)=>{if(!B.P.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(B.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(B.N,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(B.U,2));g.setAttribute('color',new T.Float32BufferAttribute(B.C,3));g.setIndex(B.I);
     const m=new T.Mesh(g,sevFacadeMat());m.castShadow=true;m.receiveShadow=true;plaza.add(m);});
+  if(tileB.P.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(tileB.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(tileB.N,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(tileB.U,2));g.setAttribute('color',new T.Float32BufferAttribute(tileB.C,3));g.setIndex(tileB.I);
+    const m=new T.Mesh(g,new T.MeshStandardMaterial({map:rep(roofTileT,1,1),vertexColors:true,roughness:0.7,side:T.DoubleSide}));m.castShadow=true;m.receiveShadow=true;plaza.add(m);}
   // ---- generic city beyond the mapped radius so the skyline never ends ----
   const fill=[];for(let i=0;i<1400;i++){const a=Math.random()*Math.PI*2,r=rMap+Math.pow(Math.random(),0.8)*1100,x=Math.sin(a)*r,z=-Math.cos(a)*r;if(inWater(x,z)||inPark(x,z))continue;fill.push({x,z,s:r});}
   {const im=new T.InstancedMesh(new T.BoxGeometry(1,1,1).translate(0,0.5,0),new T.MeshStandardMaterial({map:sevWinTex,roughness:0.9}),fill.length);im.frustumCulled=false;
@@ -6457,21 +6551,15 @@ function buildCabin(){
     const hr=new T.Mesh(new T.BoxGeometry(SW*0.8,0.22*S,0.1*S),head);hr.position.set(0,1.1*S,0.3*S);hr.rotation.x=-0.12;g.add(hr);
     const ar=new T.Mesh(new T.BoxGeometry(0.05*S,0.06*S,0.4*S),arm);ar.position.set(SW/2,0.66*S,0.02);g.add(ar);
     g.position.set(x,0,z);return g;}
-  // family in the front rows (placed in setScene); strangers are baked, one draw call each
+  // family in the front rows (placed in setScene); the other seats fill with background passengers
   cabin.userData.famSeats={mum:{x:seatX[0],z:Z0},toddler:{x:seatX[1],z:Z0},dad:{x:seatX[2],z:Z0},nana:{x:-seatX[0],z:Z0},papa:{x:-seatX[1],z:Z0},auntie:{x:-seatX[0],z:Z0+PITCH}};
   cabin.userData.seatH=0.5*S;
   const taken=new Set(Object.values(cabin.userData.famSeats).map(q=>q.x.toFixed(2)+'_'+q.z.toFixed(2)));
-  const skins=[0xf2cfae,0xe8b48a,0xd8a176,0xb97f55,0x8d5a3b,0xf6d7b8],hairs=[0x2a1d14,0x5a3420,0x8a6a3a,0xc9a268,0x1c1411,0xd4d1cc,0x6b2f1a];
-  const tops=[0x554596,0xc2562f,0x2f6f9e,0xb0506f,0x3f7d6e,0x6c7a4a,0xe8e2d6,0x20242a,0xe8a838],styles=['short','ponytail','long','curly','bald','short'];
-  const pick=a=>a[Math.floor(Math.random()*a.length)];
-  cabin.userData.seatPl=[];cabin.userData.shellPl=[];for(let z=ZC-L/2+PITCH/2;z<ZC+L/2;z+=PITCH)cabin.userData.shellPl.push(new T.Matrix4().makeTranslation(0,0,z));
+  cabin.userData.seatPl=[];cabin.userData.shellPl=[];cabin.userData.npcSeats=[];for(let z=ZC-L/2+PITCH/2;z<ZC+L/2;z+=PITCH)cabin.userData.shellPl.push(new T.Matrix4().makeTranslation(0,0,z));
   cabin.userData.shellGrp=shellGrp;cabin.userData.seatGrp=seatGrp;
   for(let r=0;r<ROWS;r++){const z=Z0+r*PITCH;
     [-1,1].forEach(side=>{cabin.userData.seatPl.push(new T.Matrix4().makeTranslation(side*(AIS/2+1.5*SW),0,z));for(let s=0;s<3;s++){const x=side*seatX[s];seatGrp.add(makeSeat(x,z));
-      if(taken.has(x.toFixed(2)+'_'+z.toFixed(2))||r<2||Math.random()>0.32)continue;      // fewer strangers (they sit behind the depth of field)
-      const hs=pick(styles),def={h:2.05+Math.random()*0.35,skin:pick(skins),hair:hs==='bald'?0xcfccc6:pick(hairs),hairStyle:hs,top:{type:Math.random()<0.5?'tee':'tank',col:pick(tops)},bottom:{type:'shorts',col:pick([0x2f3e5a,0xd6c197,0x3a3a3a])},shoes:{type:'trainer',col:0xffffff},beard:hs==='short'&&Math.random()<0.4};
-      const pp=makePerson(def,{lo:true});pp.pose='sit';pp.seatH=cabin.userData.seatH;animPerson(pp,1,true);
-      const baked=bakePerson(pp);baked.position.set(x,0,z-0.06);baked.rotation.y=Math.PI;cabin.add(baked);}});}
+      if(!taken.has(x.toFixed(2)+'_'+z.toFixed(2))&&Math.random()<(QUALITY==='low'?0.55:0.82))cabin.userData.npcSeats.push({x,z,near:r<(QUALITY==='low'?2:4)});}});}   // passengers arrive with the NPC models (loadPassengers)
   mergeStatic(shellGrp);mergeStatic(seatGrp);mergeStatic(cabin,new Set([shellGrp,seatGrp]));sceneShadowProxy(cabin);
   cabin.add(new T.HemisphereLight(0xfff8ee,0x6a6258,0.55));
   const cdl=new T.DirectionalLight(0xfff2de,0.7);cdl.position.set(0.8,3,-4);cdl.target.position.set(0,0.6,6);cabin.add(cdl);cabin.add(cdl.target);
@@ -6934,6 +7022,7 @@ function makePerson(def,opts){
     if(!lo&&def.glasses==='sun')specs('sun',A.spec?sp_[0]:0.06*r,sp_[1]);
     if(!lo&&def.sunnies==='head'){const su=A.sun||[0.78*r,0.52*r];const g=specs('sun',su[0],su[1]);g.rotation.x=-1.0;g.scale.setScalar(1.04);}
     if(!lo&&def.earrings)[1,-1].forEach(s=>{const e=A.ear||[sk[0]*0.98,-0.36*r,0.02*r];const m=add(fg,gc('hoop',()=>new T.TorusGeometry(1,0.22,6,14)),mc('gold',()=>new T.MeshStandardMaterial({color:lin(0xe8c25a),roughness:0.3,metalness:1})),s*e[0],e[1],e[2],0.08*r,0.08*r,0.08*r,false);m.rotation.y=Math.PI/2;out.push(m);});
+    out.forEach(o=>{if(o.isGroup&&o.children.length>1)mergeStatic(o);});      // a hat or a pair of glasses: one draw call (lenses stay apart)
     return out;}
   accessorize(face,r,sk);
 
@@ -6982,6 +7071,118 @@ function makePerson(def,opts){
   root.userData.person=p;
   return p;
 }
+// ---- background people (art/people NPCS: BodyMid, HairLOD and BodyLOD only, 512 px textures) ----
+// Plane passengers are posed once, CPU-skinned into static meshes and instanced per variant (about 3 draw calls a
+// variant for the whole cabin); Plaza tourists are live skinned people (buildTourists).
+const NPC_NAMES=['npc_a','npc_b','npc_c','npc_d','npc_e','npc_f','npc_g','npc_h'];
+const NPC_FALLBACK={h:2.2,skin:0xe0b090,hair:0x3a2a1a,hairStyle:'short',top:{type:'tee',col:0x8a8a8a},bottom:{type:'shorts',col:0x445566},shoes:{type:'trainer',col:0xffffff}};
+function npcPerson(gl){const p=makePerson(Object.assign({},NPC_FALLBACK),{lo:true});bindSkin(p,gl);return p;}
+// a posed skinned mesh → static geometry in the person's root space (positions and normals skinned on the CPU)
+function skinBake(m,inv){m.skeleton.update();const g=m.geometry,P=g.attributes.position,N=g.attributes.normal,SI=g.attributes.skinIndex,SW=g.attributes.skinWeight,kp=kq(P),kn=N?kq(N):1,kw=kq(SW),bm=m.skeleton.boneMatrices;
+  const pre=new T.Matrix4().multiplyMatrices(inv,m.matrixWorld).multiply(m.bindMatrixInverse),S=new T.Matrix4(),F=new T.Matrix4(),te=new Float32Array(16),v=new T.Vector3(),n=new T.Vector3(),
+    out=new Float32Array(P.count*3),on=new Float32Array(P.count*3);
+  for(let i=0;i<P.count;i++){te.fill(0);for(let k=0;k<4;k++){const w=SW.getComponent?SW.getComponent(i,k)*kw:[SW.getX(i),SW.getY(i),SW.getZ(i),SW.getW(i)][k]*kw;if(w<=0)continue;
+      const b=(SI.getComponent?SI.getComponent(i,k):[SI.getX(i),SI.getY(i),SI.getZ(i),SI.getW(i)][k])*16;for(let e=0;e<16;e++)te[e]+=bm[b+e]*w;}
+    S.fromArray(te);F.multiplyMatrices(pre,S).multiply(m.bindMatrix);v.set(P.getX(i)*kp,P.getY(i)*kp,P.getZ(i)*kp).applyMatrix4(F);out.set([v.x,v.y,v.z],i*3);
+    if(N){n.set(N.getX(i)*kn,N.getY(i)*kn,N.getZ(i)*kn).transformDirection(F);on.set([n.x,n.y,n.z],i*3);}}
+  const o=new T.BufferGeometry();o.setAttribute('position',new T.BufferAttribute(out,3));if(N)o.setAttribute('normal',new T.BufferAttribute(on,3));
+  if(g.attributes.uv)o.setAttribute('uv',g.attributes.uv);if(g.index)o.setIndex(g.index);o.computeBoundingSphere();return o;}
+function bakeNpc(p,parts){p.root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(p.root.matrixWorld).invert(),out={};
+  p.root.traverse(o=>{if(o.isSkinnedMesh&&parts.includes(o.name))out[o.name]={geo:skinBake(o,inv),mat:o.material};});return out;}
+// fill the free cabin seats: near rows get the middle body and hair cards, the rest the far body (behind the depth of field)
+function loadPassengers(){const U=cabin.userData,seats=U.npcSeats;if(!PEOPLE_ON||!seats||!seats.length||U.passengers)return;U.passengers=true;
+  Promise.all(NPC_NAMES.map(n=>loadPersonModel('people/'+n+'.glb').catch(()=>null))).then(gls=>{const ok=gls.map((g,i)=>g?i:-1).filter(i=>i>=0);if(!ok.length)return;
+    const by={},Y=new T.Vector3(0,1,0);seats.forEach(st=>{const v=ok[Math.floor(Math.random()*ok.length)];(by[v]=by[v]||{near:[],far:[]})[st.near?'near':'far'].push(st);});
+    Object.keys(by).forEach(v=>{try{const S=by[v],p=npcPerson(gls[v]);p.pose='sit';p.seatH=U.seatH;animPerson(p,1,true);animPerson(p,1,true);
+      const B=bakeNpc(p,['BodyMid','HairLOD','BodyLOD']);
+      const put=(part,list,hair)=>{if(!B[part]||!list.length)return;const mt=B[part].mat.clone();if(hair)hairMat(mt);
+        const im=new T.InstancedMesh(B[part].geo,mt,list.length);list.forEach((st,i)=>im.setMatrixAt(i,new T.Matrix4().compose(new T.Vector3(st.x,0,st.z-0.06),
+          new T.Quaternion().setFromAxisAngle(Y,Math.PI+(Math.random()-0.5)*0.22),new T.Vector3(1,1,1))));fitInstBounds(im);im.receiveShadow=true;cabin.add(im);};
+      put('BodyMid',S.near);put('HairLOD',S.near,true);put('BodyLOD',S.far);}catch(e){console.warn('passengers:',e);}});});}
+// ---- Plaza tourists: an instanced crowd skinned on the GPU ----
+// Each NPC variant is posed on the CPU once per animation frame (a 10-frame walk cycle, 4 idle look-arounds, a photo
+// pose, 2 seated frames). The joint matrices go into a small float texture (4 texels a joint, a row a frame), and one
+// InstancedMesh per variant and body part skins all of that variant's tourists in the vertex shader, each with its
+// own clip, phase and rate. Near tourists draw BodyMid + hair cards, the rest BodyLOD. Their shadows are soft
+// footprints stretched away from the sun, so the crowd stays out of the shadow passes.
+const CROWD={walk:[0,10],idle:[10,4],photo:[14,1],sit:[15,2]},CROWD_NF=17,crowdTime={value:0};
+const CROWD_VS='uniform sampler2D uAnim;\nuniform vec2 uAnimSz;\nuniform float uCrowdT;\nattribute vec4 skinIndex;\nattribute vec4 skinWeight;\nattribute vec4 aAnim;\n'+
+  'mat4 cBone(float b,float f){float d=1.0/uAnimSz.x,x=(b*4.0+0.5)*d,v=(f+0.5)/uAnimSz.y;return mat4(texture2D(uAnim,vec2(x,v)),texture2D(uAnim,vec2(x+d,v)),texture2D(uAnim,vec2(x+2.0*d,v)),texture2D(uAnim,vec2(x+3.0*d,v)));}\n'+
+  'mat4 cSkin(float f){mat4 m=skinWeight.x*cBone(skinIndex.x,f);if(skinWeight.y>0.0)m+=skinWeight.y*cBone(skinIndex.y,f);if(skinWeight.z>0.0)m+=skinWeight.z*cBone(skinIndex.z,f);if(skinWeight.w>0.0)m+=skinWeight.w*cBone(skinIndex.w,f);return m;}\n';
+function crowdMat(src,tex,hair){const m=src.clone();if(hair)hairMat(m);const prev=hair?m.onBeforeCompile:null,key=hair?m.customProgramCacheKey():'';
+  m.onBeforeCompile=(sh,r)=>{if(prev)prev(sh,r);sh.uniforms.uAnim={value:tex};sh.uniforms.uAnimSz={value:new T.Vector2(tex.image.width,tex.image.height)};sh.uniforms.uCrowdT=crowdTime;
+    sh.vertexShader=CROWD_VS+sh.vertexShader.replace('#include <beginnormal_vertex>',
+      'float cFr=aAnim.z+uCrowdT*aAnim.w,cF0=mod(floor(cFr),aAnim.y),cF1=mod(cF0+1.0,aAnim.y),cT=fract(cFr);\nmat4 cSk=cSkin(aAnim.x+cF0)*(1.0-cT)+cSkin(aAnim.x+cF1)*cT;\nvec3 objectNormal=normalize(mat3(cSk)*normal);')
+      .replace('#include <begin_vertex>','vec3 transformed=(cSk*vec4(position,1.0)).xyz;');};
+  m.customProgramCacheKey=()=>'crowd'+key;return m;}
+// pose one variant through every frame and record its joint matrices (in the person's root space)
+function crowdBake(gl){const p=npcPerson(gl),ms=[];p.root.traverse(o=>{if(o.isSkinnedMesh&&/^(BodyMid|HairLOD|BodyLOD)$/.test(o.name))ms.push(o);});if(!ms.length)return null;
+  const tex=ms.map(m=>{const W=m.skeleton.bones.length*4,t=new T.DataTexture(new Float32Array(W*CROWD_NF*4),W,CROWD_NF,T.RGBAFormat,T.FloatType);t.magFilter=t.minFilter=T.NearestFilter;return t;});
+  const inv=new T.Matrix4(),pre=new T.Matrix4(),B=new T.Matrix4(),M=new T.Matrix4(),j=p.j,R=p.root.position,SP=1.7;
+  const rec=f=>{p.root.updateMatrixWorld(true);inv.copy(p.root.matrixWorld).invert();
+    ms.forEach((m,k)=>{m.skeleton.update();pre.multiplyMatrices(inv,m.matrixWorld).multiply(m.bindMatrixInverse);const bm=m.skeleton.boneMatrices,d=tex[k].image.data,W=tex[k].image.width;
+      for(let b=0;b<m.skeleton.bones.length;b++){B.fromArray(bm,b*16);M.multiplyMatrices(pre,B).multiply(m.bindMatrix).toArray(d,(f*W+b*4)*4);}});};
+  const step=dt=>{R.z+=SP*dt;animPerson(p,dt,true);};
+  p.pose='auto';p.spd=SP;for(let i=0;i<40;i++)step(1/30);
+  for(let f=0;f<10;f++){p.ph=f/10*_TAU;step(1e-4);rec(f);}
+  p.spd=0;p.lx=R.x;p.lz=R.z;[0,-0.55,0.45,0.12].forEach((ly,k)=>{p.lookY=ly;p.lookT=99;p.t=k*2.1;animPerson(p,0,true);rec(10+k);});
+  p.lookY=0;animPerson(p,0,true);j.lSh.rotation.set(-1.0,0,-0.22);j.rSh.rotation.set(-1.0,0,0.22);j.lEl.rotation.set(-1.6,0,0);j.rEl.rotation.set(-1.6,0,0);j.head.rotation.set(0.12,0,0);rec(14);
+  p.pose='sit';p.seatH=0.72;[0.3,-0.35].forEach((ly,k)=>{p.lookY=ly;p.lookT=99;p.t=k*1.3;animPerson(p,0,true);rec(15+k);});
+  tex.forEach(t=>t.needsUpdate=true);return {ms,tex,cyc:p.legL*1.7};}
+function crowdSet(B,name,cnt,hair){const k=B.ms.findIndex(m=>m.name===name);if(k<0)return null;const s=B.ms[k].geometry,g=new T.BufferGeometry();
+  for(const a in s.attributes)g.setAttribute(a,s.attributes[a]);g.setIndex(s.index);
+  const aa=new T.InstancedBufferAttribute(new Float32Array(cnt*4),4);aa.setUsage(T.DynamicDrawUsage);g.setAttribute('aAnim',aa);
+  const im=new T.InstancedMesh(g,crowdMat(B.ms[k].material,B.tex[k],hair),cnt);im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.count=0;im.visible=false;
+  im.frustumCulled=false;im.castShadow=false;im.receiveShadow=true;plaza.add(im);return im;}
+function buildTourists(){const U=plaza.userData;if(!PEOPLE_ON||U.crowd)return;U.crowd={};
+  const lo=QUALITY==='low',nv=lo?3:8,N=lo?12:QUALITY==='medium'?36:56,nSit=lo?3:10;
+  Promise.all(NPC_NAMES.slice(0,nv).map(n=>loadPersonModel('people/'+n+'.glb').catch(()=>null))).then(gls=>{const V=[];
+    const per=Math.ceil(N/Math.max(1,gls.filter(Boolean).length));gls.forEach(gl=>{if(!gl)return;try{const B=crowdBake(gl);if(!B)return;
+      V.push({cyc:B.cyc,body:crowdSet(B,'BodyMid',per),hair:crowdSet(B,'HairLOD',per,true),far:crowdSet(B,'BodyLOD',per)});}catch(e){console.warn('tourists:',e);}});
+    if(!V.length)return;
+    // the walkable zones: the stone ellipse inside the canal (round the fountain) and the brick ring between the canal and the alcoves
+    const P=PLZ,S=P.s,CA=P.ca*S,CB=P.cb*S,hw=P.cw*S/2,FA=P.fa*S,FB=P.fb*S,FR=P.fr*S,ai=CA-hw-5,bi=CB-hw-5;
+    const blocked=(x,z)=>plazaSolids.some(s=>Math.abs(x-s.x)<s.rx+0.6&&Math.abs(z-s.z)<s.rz+0.6);
+    const segD=(ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,-(ax*dx+az*dz)/l));return Math.hypot(ax+dx*t,az+dz*t);};
+    const ring=(th,s)=>[(CA+hw+2.5+(FA-9-CA-hw-2.5)*s)*Math.cos(th),(CB+hw+2.5+(FB-9-CB-hw-2.5)*s)*Math.sin(th)];
+    const next=a=>{for(let k=0;k<12;k++){if(a.zone===0){const r=Math.sqrt(Math.random()),th=Math.random()*_TAU,x=ai*r*Math.cos(th),z=bi*r*Math.sin(th);
+        if(Math.hypot(x,z)<FR+3||blocked(x,z)||segD(a.x,a.z,x,z)<FR+2.5)continue;a.tx=x;a.tz=z;return;}
+      let th=a.th+a.dir*(0.04+Math.random()*0.16);if(th<P.t0+0.06||th>P.t1-0.06){a.dir=-a.dir;th=a.th+a.dir*0.08;}const s=0.1+Math.random()*0.8,[x,z]=ring(th,s);
+      if(blocked(x,z))continue;a.th=th;a.tx=x;a.tz=z;return;}a.tx=a.x;a.tz=a.z;};
+    const A=[],benches=(U.kit.bench.g.children||[]).slice().sort(()=>Math.random()-0.5);
+    for(let i=0;i<N;i++){const a={v:i%V.length,spd:1.45+Math.random()*0.45,yaw:Math.random()*_TAU,dir:Math.random()<0.5?1:-1,wait:0};
+      if(i<nSit&&benches[i]){const b=benches[i],sx=(Math.random()<0.5?-1:1)*(0.9+Math.random()*0.8);a.st='sit';a.yaw=b.rotation.y;a.y=0;
+        a.x=b.position.x+Math.cos(a.yaw)*sx-Math.sin(a.yaw)*0.08;a.z=b.position.z-Math.sin(a.yaw)*sx-Math.cos(a.yaw)*0.08;a.anim=[CROWD.sit[0],CROWD.sit[1],Math.random()*2,0.12];A.push(a);continue;}
+      a.zone=Math.random()<0.55?0:1;a.th=P.t0+0.1+Math.random()*(P.t1-P.t0-0.2);a.x=0;a.z=0;
+      if(a.zone===1){const [x,z]=ring(a.th,Math.random());a.x=x;a.z=z;}else{a.x=ai*0.6;a.z=0;next(a);a.x=a.tx;a.z=a.tz;}
+      if(blocked(a.x,a.z)){i--;continue;}a.y=a.zone===0?0.07:0.02;next(a);a.st='walk';a.anim=[CROWD.walk[0],CROWD.walk[1],Math.random()*10,a.spd/V[a.v].cyc*10];
+      if(Math.random()<0.4){a.st='idle';a.wait=Math.random()*6;a.anim=[CROWD.idle[0],CROWD.idle[1],Math.random()*4,0.25];}A.push(a);}
+    // sun-stretched contact shadows
+    const sT=mkTexS(64,(c,s)=>{const g=c.createLinearGradient(0,0,0,s);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.7,'rgba(255,255,255,0.7)');g.addColorStop(1,'rgba(255,255,255,0)');
+      c.fillStyle='#000';c.fillRect(0,0,s,s);c.filter='blur('+(s*0.04)+'px)';c.beginPath();c.ellipse(s/2,s*0.52,s*0.36,s*0.46,0,0,_TAU);c.fillStyle=g;c.fill();});sT.encoding=T.LinearEncoding;
+    const shM=new T.MeshBasicMaterial({color:0x000000,alphaMap:sT,transparent:true,opacity:0.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+    const sh=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0,0,0.47),shM,N);sh.count=0;sh.frustumCulled=false;sh.renderOrder=1;plaza.add(sh);
+    Object.assign(U.crowd,{V,A,next,sh,H:1.72*UNIT});},e=>console.info('tourists off:',e));}
+const _cY=new T.Vector3(0,1,0),_cQ=new T.Quaternion(),_cP=new T.Vector3(),_cS=new T.Vector3(1,1,1),_cM=new T.Matrix4(),_cD=new T.Vector3();
+function updateTourists(dt){const C=plaza.userData.crowd;if(!C||!C.A)return;crowdTime.value+=dt;const t=crowdTime.value,cp=cam.position,NEAR=(QUALITY==='low'?16:24)*Q.lod;
+  C.V.forEach(v=>{v.n0=0;v.n1=0;});
+  // sun direction for the footprints
+  _cD.copy(sun.position).sub(sun.target.position).normalize();const el=Math.asin(Math.max(-1,Math.min(1,_cD.y))),sunF=Math.min(1,sun.intensity/1.1)*Math.max(0,Math.min(1,(el-0.03)/0.12));
+  const sy=Math.atan2(-_cD.x,-_cD.z),sl=Math.min(C.H*3.2,C.H/Math.max(0.05,Math.tan(el)))+0.4;let ns=0;
+  for(const a of C.A){const V=C.V[a.v];
+    if(a.st==='walk'){let dx=a.tx-a.x,dz=a.tz-a.z;const d=Math.hypot(dx,dz);
+      if(d<0.5){const r=Math.random();if(r<0.33){a.st='idle';a.wait=3+Math.random()*6;a.anim=[CROWD.idle[0],CROWD.idle[1],Math.random()*4,0.25];}
+        else if(r<0.45){a.st='photo';a.wait=3+Math.random()*4;a.anim=[CROWD.photo[0],1,0,0];a.yaw=Math.atan2(-a.x,-a.z)+Math.PI+(Math.random()-0.5)*0.8;}else C.next(a);}
+      else{// step aside from the player
+        const px=player.position.x-a.x,pz=player.position.z-a.z,pd=Math.hypot(px,pz);let vx=dx/d,vz=dz/d;if(pd<3&&px*vx+pz*vz>0){const s=(3-pd)/3;vx-=px/pd*s*1.2;vz-=pz/pd*s*1.2;const l=Math.hypot(vx,vz)||1;vx/=l;vz/=l;}
+        a.x+=vx*a.spd*dt;a.z+=vz*a.spd*dt;let dy=Math.atan2(vx,vz)-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));a.yaw+=dy*Math.min(1,dt*5);}}
+    else if(a.st!=='sit'){a.wait-=dt;if(a.wait<0){C.next(a);a.st='walk';const r=a.spd/V.cyc*10;a.anim=[CROWD.walk[0],CROWD.walk[1],-t*r,r];}}
+    const near=Math.hypot(cp.x-a.x,cp.z-a.z)<NEAR;_cP.set(a.x,a.y,a.z);_cQ.setFromAxisAngle(_cY,a.yaw);_cM.compose(_cP,_cQ,_cS);
+    const put=im=>{if(!im)return;const i=near?V.n0:V.n1;im.setMatrixAt(i,_cM);im.geometry.attributes.aAnim.setXYZW(i,a.anim[0],a.anim[1],a.anim[2],a.anim[3]);};
+    if(near){put(V.body);put(V.hair);V.n0++;}else{put(V.far);V.n1++;}
+    if(a.st!=='sit'&&sunF>0.01){_cP.set(a.x,a.y+0.012,a.z);_cQ.setFromAxisAngle(_cY,sy);_cS.set(0.62,1,sl);_cM.compose(_cP,_cQ,_cS);C.sh.setMatrixAt(ns++,_cM);_cS.set(1,1,1);}}
+  C.V.forEach(v=>{[[v.body,v.n0],[v.hair,v.n0],[v.far,v.n1]].forEach(([im,n])=>{if(!im)return;im.count=n;im.visible=n>0;if(n){im.instanceMatrix.needsUpdate=true;im.geometry.attributes.aAnim.needsUpdate=true;}});});
+  C.sh.count=ns;C.sh.visible=ns>0;C.sh.material.opacity=0.6*sunF;if(ns)C.sh.instanceMatrix.needsUpdate=true;}
 // ---- skinned people: MakeHuman-based bodies (art/people/) bound to the same joints the animation drives ----
 // Each glb holds one skinned mesh (skin, clothes, hair, eyes, teeth on one texture; blink + smile morphs), an
 // optional skirt, and the rest-pose joints in metres. The joint groups move to those joints, the mesh binds to the
@@ -7029,7 +7230,7 @@ function bindSkin(p,gl){
   // distance detail: full body (morphs) + hair cards up close, BodyMid + light cards at the usual game distance,
   // BodyLOD (painted hair) further away; files without BodyMid use the full set in the middle
   const by=(...n)=>made.filter(m=>n.includes(m.name)),hi=by('Body','Hair'),mid=by('BodyMid','HairLOD');
-  p.lodSets=[hi,mid.length?mid:hi,by('BodyLOD')];p.lodAll=[...new Set(p.lodSets.flat())];p.lodLv=-1;
+  p.lodSets=[hi.length?hi:mid,mid.length?mid:hi,by('BodyLOD')];p.lodAll=[...new Set(p.lodSets.flat())];p.lodLv=-1;
   p.skin=body;p.morph=body.morphTargetDictionary?{blink:body.morphTargetDictionary.blink,smile:body.morphTargetDictionary.smile}:null;p.smileV=0;
   // hide the hand-built figure; rebuild hats, glasses and earrings on the new head
   p.oldMeshes.forEach(m=>m.visible=false);p.face.visible=false;p.eyes=[];
@@ -7453,7 +7654,7 @@ function update(dt){
   if(scn==='plaza'&&plaza.userData.boats){const t=performance.now()*0.001;const C=plaza.userData.canal;plaza.userData.boats.forEach(b=>{b.t+=b.s*dt;if(b.t<C.t0+0.05)b.s=Math.abs(b.s);if(b.t>C.t1-0.05)b.s=-Math.abs(b.s);
       const x=C.a*Math.cos(b.t),z=C.b*Math.sin(b.t),tx=-C.a*Math.sin(b.t)*Math.sign(b.s),tz=C.b*Math.cos(b.t)*Math.sign(b.s);b.m.position.set(x,0.3+Math.sin(t*1.3+b.t*9)*0.04,z);b.m.rotation.y=Math.atan2(-tz,tx);});
     const sp=plaza.userData.spray;if(sp){sp.scale.set(1+Math.sin(t*3)*0.05,1+Math.sin(t*2.3)*0.08,1+Math.sin(t*3)*0.05);}
-    const fw=plaza.userData.fall;if(fw&&fw.g.visible)fw.tex.offset.y+=dt*1.7;}
+    const fw=plaza.userData.fall;if(fw&&fw.g.visible)fw.tex.offset.y+=dt*1.7;updateTourists(dt);}
   updateFX(dt);
   if(scn==='villa'&&vendor){vendor.lookAt=player.position;animPerson(vendor,dt);}
   // bedroom mobile
@@ -8280,7 +8481,7 @@ function updateSleeps(){const el=$('sleeps');if(!el)return;const now=new Date(),
   if(n<0){el.hidden=true;return;}el.hidden=false;$('sleepsN').textContent=n>0?n.toLocaleString():'🎉';$('sleepsT').textContent=n>1?'sleeps until Seville':n===1?'sleep until Seville!':'No more sleeps. Seville today!';}
 updateSleeps();setInterval(updateSleeps,60000);
 try{init();requestAnimationFrame(animate);}catch(err){document.getElementById('loadmsg').textContent='Error: '+err.message;console.error(err);}
-if(/[?&]debug\b/.test(location.search))window.VillaDebug={SND,get camera(){return cam;},get fam(){return fam;},get scene(){return scene;},get renderer(){return renderer;},setScene,setPlayerChar,playIntro,enterBedroom,exitBedroom,startPhoto,doAction,
+if(/[?&]debug\b/.test(location.search))window.VillaDebug={SND,get camera(){return cam;},get fam(){return fam;},get scene(){return scene;},get plaza(){return plaza;},get renderer(){return renderer;},setScene,setPlayerChar,playIntro,enterBedroom,exitBedroom,startPhoto,doAction,
   setTime:t=>{timeOfDay=t;applyTime();refreshEnv(true);},start:()=>{started=true;world.userData.lampPosts.forEach(l=>l.visible=true);$('title').classList.add('hidden');document.body.classList.remove('ontitle');setScene('villa');},
   tp:(x,z,yaw)=>{placePerson(playerP,x,z,yaw==null?Math.PI:yaw);playerYaw=player.rotation.y;cam.position.set(x-Math.sin(camYaw)*15,9,z-Math.cos(camYaw)*15);},
   view:(yaw,pitch)=>{camYaw=yaw;if(pitch!=null)camPitch=pitch;},sim:(secs)=>{const px=player.position.x,pz=player.position.z;for(let i=0;i<secs*20;i++){update(0.05);}return VillaDebug.state();},cam:(a)=>{debugCam=a;},postSet:o=>{if(PP)Object.keys(o).forEach(k=>{PP.dbg[k]=o[k];});},post:()=>PP?{on:true,hdr:PP.hdr,samples:PP.samples,w:PP.rt.width,h:PP.rt.height,scale:renderScale}:{on:false},models:()=>({load:{..._modelLoad},loaded:Object.keys(_models),glow:NIGHT_GLOW.length,swapped:Object.keys(SWAP).filter(k=>SWAP[k].some(g=>g.userData.swapped))}),info:()=>renderer.info.render,stats:()=>{const r={};const walk=(o,tag)=>{if(!o.visible)return;if(o.isMesh){const k=tag+':'+(o.isInstancedMesh?'inst':(Array.isArray(o.material)?'arr':(o.material.transparent?'transp':(o.geometry.attributes.color?'vcol':'mesh'))));r[k]=(r[k]||0)+1;}o.children.forEach(c=>walk(c,tag));};scene.children.forEach(c=>walk(c,c===world?'world':c===skyGroup?'sky':(c.userData.person?'person':'other')));return r;},handT:()=>{const h=handTarget();return h?(h.give?'give:':'take:')+h.n.id:null;},doHand,state:()=>({scn,timeOfDay,vibes,kid:kid.minder,npcs:npcs.map(n=>n.id+':'+n.state+':'+(n.hauntId||''))})};
