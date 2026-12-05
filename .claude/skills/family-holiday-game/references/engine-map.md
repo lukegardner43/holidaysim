@@ -284,7 +284,7 @@ Hand-built meshes stay as the fallback; detailed models are modelled in Forma an
 - **Swapping furniture:** a builder puts each replaceable piece in its own group, calls `mergeStatic(group)` and
   `swapReg(kind, group)`. `swapIn(kind, path)` hides the group's hand-built children and adds a clone of the model when
   it loads. `SWAP` groups are kept out of the world merge automatically. Villa Escape swaps `lounger`, `poolParasol`,
-  `sofa`, `coffee`, `dtable` and `dchair`; `VillaFront.glb` is added on top of the villa massing (glazing, door,
+  `sofa`, `coffee`, `dtable`, `dchair` and `car` (every `carMesh()`, each keeping its colour as clear-coated paint); `VillaFront.glb` is added on top of the villa massing (glazing, door,
   lights, ledgestone) without hiding anything.
 - **Dressing models (`dressModel`):** materials named `teak|wood`, `cushion|canvas|weave|fabric` or
   `ledgestone|granite|sill|stone` get a near-white detail texture (`woodGrainT`, `fabricT`, `speckT`) as map and bump,
