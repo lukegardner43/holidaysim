@@ -6,7 +6,7 @@ OW.init(document.getElementById('c'));
 OW.sky({lat:WORLD.lat}).shadows().postFX();
 const ter=OW.terrain(WORLD,{snow:2300});
 const town=OW.town(WORLD,ter,'alpine');
-const roads=OW.roads(WORLD,ter);
+const roads=OW.roads(WORLD,ter,{town});
 const forest=OW.trees(OW.forest(WORLD,ter,{town,roads}));
 // start near the middle on a street (level, not in woods or water, clear of houses)
 const start=(()=>{let best=[0,0],bs=-1e9;const n=new THREE.Vector3();for(let i=0;i<600;i++){const a=i*2.4,r=4+i*0.6,x=Math.cos(a)*r,z=Math.sin(a)*r;

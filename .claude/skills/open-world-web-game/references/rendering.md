@@ -76,6 +76,42 @@ and a wet-sand darkening band.
 - **Adding a species:** add a leaf-atlas cell (canvas strokes or ellipses), a branch in `heroTree`, and its name in
   `TREE_KINDS`. Then check a close-up and a far view.
 
-## Town façades
-See `assets.md`. Night glow comes from lit windows (a hash per window against `OW.night`), added as emissive, so
-bloom picks it up.
+## Town and roads (`55_town.js`, `56_roads.js`)
+**Textures** are drawn on canvases once (`OW.townTextures()`): plaster, ashlar, weathered boards, clay pan tiles,
+slate or shingles, asphalt, granite setts, gravel and dirt, plus normal maps from their brightness (`OW.normalOf`).
+Nothing downloads.
+
+**Walls** use one façade shader in wall-local metres (`uv.x` along the wall, `uv.y` above the building's base;
+attributes carry the seed, floor level, wall top, wall length, door bay, style flags, wall kind and storeys):
+- plaster with grain and vertical weathering streaks, tinted by the wall colour; timber on upper storeys or whole
+  barns; a stone base course where the ground falls away; contact shading at the foot and under the eaves;
+- windows by storey and bay, **recessed by parallax**: the view ray is stepped to a glass plane 20 cm behind the
+  wall, so reveals, the lintel's underside and the sill show at an angle. The glass has frames, a mullion and transom,
+  curtains, and the sky reflected with Fresnel (with a dark band of hills at the horizon); lit at night by hash;
+- louvred shutters, painted surrounds and sills with a shadow line and a streak beneath, a recessed panelled door on
+  the main wall, storey bands and quoins by style.
+
+**Roofs** are real slabs: slopes, fascia, soffits (boards on alpine houses), verge boards and a ridge cap. Gabled on
+near-rectangular footprints (the gable wall runs up to the ridge), hipped on the oriented box or to the centroid,
+flat with a parapet and coping on big or flat-tagged buildings. Tiles, slate or standing-seam metal by texture, with
+dirt at the eaves, large-scale variation and moss by style. Chimneys sit near the ridge.
+
+**Alpine extras** (High and Medium): a wooden balcony on the downhill wall at storey 1 (sometimes 2), with flower boxes
+on its rail, and flower boxes under upper windows.
+
+**Roads** are ribbons resampled every 2 m with a frayed shoulder, in one draw call:
+- **World-space textures,** so overlapping ways and the patches over same-surface junctions join without seams.
+- **Surfaces by kind:** asphalt has tyre wear and dusty edges, a setts gutter where buildings are close, and a dashed
+  centre line (6 m+) and edge lines (7 m+) that stop short of junctions. Tracks grow grass down the middle and paths at
+  their edges. Steps get nosings every 32 cm.
+- **Layering:** surfaces sit at slightly different heights (asphalt highest) with a polygon offset, so a path meeting
+  a road tucks under it.
+- **Bridges** lift the deck between the ends' heights over a slight arch: stone parapets on road bridges, timber rails
+  on footbridges.
+
+**Two shader traps found building this:**
+- **sRGB:** in r128, textures you sample through your own uniforms are not decoded from sRGB (only the built-in maps
+  are). Raw values made the roads near-white. Decode them (`s2l()` in the shaders) and tune albedo after.
+- **Hashes:** a hash of a per-building attribute flickers if the attribute isn't exactly constant across the
+  triangle (interpolation leaves 522.99997). Round per-building attributes (`floor(x+0.5)`) before hashing or
+  decoding flags.

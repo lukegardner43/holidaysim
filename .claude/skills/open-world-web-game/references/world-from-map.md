@@ -38,8 +38,8 @@ horizon ring out to 4.8 km. The output was 417 KB.
 | `heights` | Base64 uint16, decimetres above `h0`, row-major (z rows, x columns, from −R). |
 | `cover` | Run-length land-cover letters per cell: `w` water, `f` forest, `s` scrub, `g` grass or park, `p` pitch, `a` farmland, `r` built-up, `k` rock, `i` ice, `b` sand or beach, `.` unknown (meadow). |
 | `lakes` | `[level_m, [x0,z0,x1,z1,…]]` water polygons (level is the median ground height inside). |
-| `buildings` | `[height_m, roof (0 flat, 1 pitched), wallHex or −1, roofHex or −1, church?, [x0,z0,…]]`. Footprints are simplified to 0.35 m and ≤40 points, clockwise from above. |
-| `roads` | `[width_m, bridge?, [x0,z0,…]]`; tunnels are skipped. |
+| `buildings` | `[height_m, roof (0 flat, 1 pitched), wallHex or −1, roofHex or −1, church?, [x0,z0,…], levels, kind, shape, wallMat, roofMat]`. Footprints are simplified to 0.35 m and ≤40 points, clockwise from above. `levels` is `building:levels` (0 if untagged). `kind`: 0 house or flats, 1 civic or commercial, 2 church, 3 shed, garage or barn, 4 industrial. `shape` (`roof:shape`): 0 auto, 1 gabled, 2 hipped, 3 flat, 4 pyramidal. `wallMat`: 0 auto, 1 plaster, 2 wood, 3 stone, 4 brick. `roofMat`: 0 auto, 1 tiles, 2 slate or shingles, 3 metal. The last five are optional (older data has six fields). |
+| `roads` | `[width_m, bridge?, [x0,z0,…], kind]`; tunnels are skipped. `kind` comes from `surface`, then `highway`: 0 asphalt, 1 setts or paving, 2 gravel or compacted track, 3 dirt or grass path, 4 steps (older data has no kind; the engine falls back by width). |
 | `trees` | `[x,z]` single OSM trees. |
 | `far` | `{R, n, cell, h0, heights}` horizon ring (same encoding). |
 
@@ -55,7 +55,9 @@ else pitched for small houses. Colours come from `building:colour` and `roof:col
   3. Sleep about 4 s between downloads; the API rate-limits hard (HTTP 429).
 
   Keep the photos out of the repo.
-- **Building style:** pick a style per region and add one if needed. A style sets the wall and roof palettes, storey
-  height and bay width, and roof pitch (`OW.STYLES`).
+- **Building style:** pick a style per region and add one if needed (`OW.STYLES`). A style sets the wall, roof and
+  shutter palettes, storey height and bay width, window size and sill, frame and surround colours, how often houses
+  get shutters, timber upper storeys, quoins and storey bands, the roof texture (`clay` or `slate`), pitch, eave and
+  verge overhangs, fascia and soffit, the share of hipped roofs, balconies, flower boxes and roof moss.
 - **Too much data:** if the town is too dense for the budget, raise the simplification tolerance or drop buildings
   under 20 m² (sheds and garages) in the builder.

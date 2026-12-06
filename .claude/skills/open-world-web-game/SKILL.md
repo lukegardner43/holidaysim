@@ -35,8 +35,8 @@ repo is the reference build of this template: Hallstatt, made from scratch with 
 ### 1. Brief (one message, with defaults)
 - **The place:** a public point (town square, landmark, park) and a radius, 600–1500 m. Never centre on a private
   home or publish an address; anchor on the village centre instead.
-- **Style:** `alpine`, `med` or `city` (or your own, see `OW.STYLES`). This sets wall and roof palettes, storey
-  height and roof pitch.
+- **Style:** `alpine`, `med` or `city` (or your own, see `OW.STYLES`). This sets wall, roof and shutter palettes,
+  storey height, windows, roof texture and pitch, eaves, timber, balconies and flower boxes.
 - **Character(s):** look and outfit (spec fields in `scripts/characters/characters.example.json`).
 - **What the player does:** explore only, or a goal (collectibles, quests, a route). Start with exploring, then add.
 
@@ -94,7 +94,7 @@ already does.
 ```js
 OW.init(canvas); OW.sky({lat}).shadows().postFX();          // renderer + tiers, sun/sky/stars, cascades, HDR bloom
 const ter=OW.terrain(WORLD,{snow:2300});                    // heightAt / normalAt / coverAt / isWater
-const town=OW.town(WORLD,ter,'alpine'), roads=OW.roads(WORLD,ter);
+const town=OW.town(WORLD,ter,'alpine'), roads=OW.roads(WORLD,ter,{town});
 OW.trees(OW.forest(WORLD,ter,{town,roads}));                // hero trees near, one impostor set for every tree
 const player=OW.player(null,ter,{town,start:[x,z]});
 OW.loadCharacter('people/hiker.glb').then(c=>player.setCharacter(c));

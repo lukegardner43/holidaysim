@@ -225,6 +225,36 @@ def raster(poly, N, R, cell, grid, letter):
 
 ROAD_W = {'motorway': 11, 'trunk': 10, 'primary': 9, 'secondary': 7.5, 'tertiary': 6.5, 'unclassified': 5, 'residential': 5,
           'living_street': 4.5, 'service': 3.5, 'pedestrian': 5, 'track': 3, 'footway': 2, 'path': 1.6, 'cycleway': 2, 'steps': 2, 'bridleway': 2}
+# road kind for the engine's road shader: 0 asphalt, 1 setts / paving, 2 gravel or compacted track, 3 dirt or grass path, 4 steps
+PAVED = ('paving_stones', 'sett', 'cobblestone', 'unhewn_cobblestone', 'bricks', 'stone', 'concrete:plates', 'pebblestone')
+LOOSE = ('gravel', 'fine_gravel', 'compacted', 'rock', 'shells')
+DIRT = ('ground', 'dirt', 'earth', 'grass', 'mud', 'sand', 'woodchips', 'unpaved', 'grass_paver')
+
+
+def road_kind(t):
+    hw, sf = t.get('highway', ''), t.get('surface', '')
+    if hw == 'steps': return 4
+    if sf in PAVED: return 1
+    if sf in LOOSE: return 2
+    if sf in DIRT: return 3
+    if sf in ('asphalt', 'concrete', 'paved', 'chipseal', 'metal', 'wood'): return 0
+    if hw in ('pedestrian', 'living_street'): return 1
+    if hw == 'track': return 2
+    if hw in ('path', 'bridleway'): return 3
+    if hw in ('footway', 'cycleway'): return 0 if t.get('footway') == 'sidewalk' else 2
+    return 0
+
+
+# building kind for the façade: 0 house or flats, 1 civic or commercial (taller ground floor), 2 church, 3 shed, garage or barn
+# (few windows), 4 industrial; wall material 0 auto, 1 plaster, 2 wood, 3 stone, 4 brick; roof material 0 auto, 1 tiles, 2 slate
+# or shingles, 3 metal; roof shape 0 auto, 1 gabled, 2 hipped, 3 flat, 4 pyramidal
+BKIND = {'church': 2, 'chapel': 2, 'cathedral': 2, 'garage': 3, 'garages': 3, 'shed': 3, 'hut': 3, 'barn': 3, 'farm_auxiliary': 3, 'roof': 3,
+         'boathouse': 3, 'cabin': 3, 'industrial': 4, 'warehouse': 4, 'commercial': 1, 'retail': 1, 'hotel': 1, 'school': 1, 'public': 1,
+         'civic': 1, 'office': 1, 'train_station': 1, 'kindergarten': 1, 'hospital': 1}
+WMAT = {'plaster': 1, 'render': 1, 'stucco': 1, 'wood': 2, 'timber_framing': 2, 'stone': 3, 'sandstone': 3, 'limestone': 3, 'brick': 4}
+RMAT = {'roof_tiles': 1, 'tile': 1, 'tiles': 1, 'slate': 2, 'stone': 2, 'wood': 2, 'shingle': 2, 'metal': 3, 'copper': 3, 'tin': 3, 'zinc': 3}
+RSHAPE = {'gabled': 1, 'half-hipped': 1, 'gambrel': 1, 'saltbox': 1, 'hipped': 2, 'mansard': 2, 'flat': 3, 'pyramidal': 4, 'dome': 4, 'onion': 4}
+
 DEF_H = {'house': 7.5, 'detached': 7.5, 'residential': 9, 'apartments': 13, 'church': 14, 'chapel': 8, 'cathedral': 25, 'commercial': 10,
          'retail': 7, 'hotel': 13, 'school': 10, 'garage': 3, 'garages': 3, 'shed': 3, 'hut': 3, 'roof': 4, 'barn': 7, 'farm_auxiliary': 6,
          'industrial': 9, 'warehouse': 9, 'boathouse': 4}
@@ -286,15 +316,18 @@ def main():
                 h = h or DEF_H.get(kind, 7.5)
                 shape = t.get('roof:shape', '')
                 roof = 0 if shape == 'flat' else 1 if shape in ('gabled', 'hipped', 'pyramidal', 'half-hipped', 'gambrel', 'mansard') else (1 if abs(area(r)) < 450 and h < 16 else 0)
+                try: lvn = int(float(lv)) if lv else 0
+                except ValueError: lvn = 0
                 bld.append([round(h, 1), roof, colour(t, 'building:colour') or -1, colour(t, 'roof:colour') or -1, 1 if kind in ('church', 'chapel', 'cathedral') else 0,
-                            [round(v, 1) for p in r for v in p]])
+                            [round(v, 1) for p in r for v in p], lvn, BKIND.get(kind, 0), RSHAPE.get(shape, 0),
+                            WMAT.get(t.get('building:material', ''), 0), RMAT.get(t.get('roof:material', ''), 0)])
             continue
         if 'highway' in t and el['type'] == 'way' and t.get('tunnel') not in ('yes', 'building_passage'):
             w = ROAD_W.get(t['highway'])
             if w and 'geometry' in el:
                 pts = [P.fwd(g['lat'], g['lon']) for g in el['geometry']]
                 if any(abs(x) < R and abs(z) < R for x, z in pts):
-                    roads.append([w, 1 if t.get('bridge') == 'yes' else 0, [round(v, 1) for p in pts for v in p]])
+                    roads.append([w, 1 if t.get('bridge') == 'yes' else 0, [round(v, 1) for p in pts for v in p], road_kind(t)])
             continue
         if el['type'] == 'node' and t.get('natural') == 'tree':
             x, z = P.fwd(el['lat'], el['lon'])

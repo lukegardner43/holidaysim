@@ -4,7 +4,7 @@
 // come from the land cover letter (see scripts/world/build_world.py), steepness (rock) and altitude (snow), times a
 // tiling detail texture. Lakes are flat water at their own level; anywhere the heights dip below sea level gets a sea.
 // Returns {group, heightAt(x,z), normalAt(x,z,out), coverAt(x,z), isWater(x,z), R, h0}. y = metres above WORLD.h0.
-OW.COVER={'.':0x7f9a50,g:0x86a650,p:0x6aa04a,f:0x48632f,s:0x75804a,a:0xab9c60,r:0x9c958a,k:0x8a8478,i:0xe6edf2,b:0xd8c89a,w:0x55604c};
+OW.COVER={'.':0x7f9a50,g:0x86a650,p:0x6aa04a,f:0x48632f,s:0x75804a,a:0xab9c60,r:0x8a9560,k:0x8a8478,i:0xe6edf2,b:0xd8c89a,w:0x55604c};
 OW.terrain=function(W,opts){opts=Object.assign({chunk:50,rock:0x837d72,snow:2400,detail:6,farLod:700},opts||{});
   const N=W.n,c=W.cell,R=W.R,bin=atob(W.heights),H=new Float32Array(N*N);for(let i=0;i<N*N;i++)H[i]=(bin.charCodeAt(i*2)|(bin.charCodeAt(i*2+1)<<8))/10;
   const CV=new Uint8Array(N*N);{let k=0;const re=/([a-z.])(\d*)/g;let m;while((m=re.exec(W.cover))){const n=m[2]?+m[2]:1;CV.fill(m[1].charCodeAt(0),k,k+n);k+=n;}}

@@ -63,16 +63,14 @@ Brick and tile at true scale (a brick is 0.24 m) do more for realism than extra 
 canvas (seeded, so they're stable); for see-through soft textures, compute pixels in JS, because iPhone Safari adds
 noise to canvas pixels.
 
-## Façade atlases for whole towns
-Thousands of houses can't each be a model. `55_town.js` instead draws windows, shutters and doors procedurally from
-wall-local metres: `uv.x` is metres along the wall, `uv.y` is metres above the ground, and an attribute carries the
-wall height and length.
-- **Bays** fit the wall length, with a door mid-wall on the ground floor and none in the top 0.9 m.
-- **Lit windows** come from a per-window hash compared with `OW.night`.
+## Whole towns from footprints
+Thousands of houses can't each be a model, and real footprints run from 5 m sheds to 90 m blocks, so stretched models
+distort. `55_town.js` builds every building from its footprint instead; see `rendering.md` (Town and roads) for what
+the shaders draw. Geometry carries what needs depth or a silhouette: walls, thick roofs with eaves, soffits, verges
+and ridge caps, gable walls, chimneys, parapets, balconies and flower boxes. The shader carries what only needs to look
+deep: recessed windows by parallax, frames, sills, shutters, doors, bands and quoins.
 
-For more character, swap the procedural shader for a 2×2 atlas per style (upper window | ground window | door |
-plain), indexed the same way. Villa Escape's neighbour villas did that with canvas atlases and a glass mask for night
-glow. Roofs can also become one Forma unit (a hip-roof model) instanced per house in the near ring.
+For a landmark (a church, a town hall, a fountain), model it in Forma and place it on its footprint instead.
 
 ## Budgets per asset
 | Asset | Triangles |

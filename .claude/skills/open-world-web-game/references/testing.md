@@ -39,6 +39,10 @@ View fields:
   nothing glows by day.
 - **Shadows:** present near and far, no acne, no shimmer when walking (texel snapping), and props seen in the shadow
   map but hidden from the camera actually cast.
+- **Town:** windows look recessed when seen at an angle, with no speckle in the glass. Roofs show eaves and
+  thickness, and nothing pokes through walls.
+- **Roads:** asphalt is dark grey, not near-white. Markings stop short of junctions, paths fray into the grass with no
+  blobs where they meet roads, and bridges stand clear of the water.
 - **Trees:** dense crowns up close and no visible pop at the hero radius. Distant ones don't thin to dots or turn
   dark at sunset.
 - **Low tier** (`--tier low`): still looks intentional, with shadows near, a horizon and lit windows.
