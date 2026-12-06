@@ -26,8 +26,14 @@ horizon ring out to 4.8 km. The output was 417 KB.
   2. Mirrors often reset, time out or answer with an HTML error ("runtime error … osm3s_osm_base"). When they all
      fail, it uses the main OSM API's `map` call in 0.008° tiles, merging ways that cross tiles.
   3. The API is fine for a town; for a city, wait for Overpass.
+  4. A mirror can also answer with valid but incomplete data (Hallstatt once came back without its lake). Compare
+     the summary line with an earlier run, and if something is missing, delete the newest cache file and pass
+     `--osm api` to use the API tiles only.
 
   Only responses that parse are cached.
+- **Polygons are never truncated.** Water is clipped to the map square, and lakes and footprints are simplified
+  until they fit (`fit()`). Cutting a ring short once closed Hallstätter See with a chord through the town, so the
+  lake flooded the streets.
 - **Credit on screen:** "Map data © OpenStreetMap contributors (ODbL); terrain: Mapzen / AWS Terrain Tiles"
   (`WORLD.credit`).
 

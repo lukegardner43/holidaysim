@@ -193,6 +193,34 @@ def rings(el, P):
 def area(r): return 0.5 * sum(r[i][0] * r[i - 1][1] - r[i - 1][0] * r[i][1] for i in range(len(r)))
 
 
+def fit(r, tol, n):
+    """simplify a ring until it has at most n points (never truncate: a cut ring closes with a chord across the map)"""
+    s = simplify(r, tol)
+    while len(s) > n: tol *= 1.5; s = simplify(r, tol)
+    return s
+
+
+def clip_square(r, L):
+    """clip a ring to the square |x|,|z| <= L (Sutherland-Hodgman, one edge at a time)"""
+    for axis, sign in ((0, 1), (0, -1), (1, 1), (1, -1)):
+        if not r: break
+        inside = lambda p: p[axis] * sign <= L
+        out = []
+        for i in range(len(r)):
+            a, b = r[i - 1], r[i]
+            if inside(b):
+                if not inside(a): out.append(cut(a, b, axis, sign * L))
+                out.append(b)
+            elif inside(a): out.append(cut(a, b, axis, sign * L))
+        r = out
+    return r
+
+
+def cut(a, b, axis, v):
+    t = (v - a[axis]) / ((b[axis] - a[axis]) or 1e-9)
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+
 def simplify(r, tol):
     """Douglas-Peucker on a closed ring"""
     if len(r) < 5: return r
@@ -282,6 +310,8 @@ def main():
     ap.add_argument('--zoom', type=int, default=14, help='Terrarium zoom (14 is about 6-10 m per pixel)')
     ap.add_argument('--far', type=float, default=4, help='horizon ring out to this many times the radius (coarse heights only; 0 = none)')
     ap.add_argument('--name', default='World'); ap.add_argument('--out', required=True)
+    ap.add_argument('--osm', choices=('auto', 'overpass', 'api'), default='auto',
+                    help='where map features come from: Overpass (fast), the main OSM API in tiles (slow, complete), or Overpass then the API')
     ap.add_argument('--cache', default=os.path.expanduser('~/.cache/open-world-web-game'))
     a = ap.parse_args(); os.makedirs(a.cache, exist_ok=True)
     P, R, cell = Proj(a.lat, a.lon), a.radius, a.cell
@@ -290,7 +320,7 @@ def main():
     if a.far > 1:   # the horizon: coarse heights out to far*R (mountains and coast on the skyline), no map features
         R2 = R * a.far; N2 = 161; c2 = 2 * R2 / (N2 - 1); z2 = max(8, min(a.zoom - 2, int(round(math.log2(156543 * math.cos(math.radians(a.lat)) / (c2 * 1.2))))))
         print('horizon heights… zoom', z2); _, H2 = heights(P, R2, c2, z2, a.cache, N2); far = (R2, N2, c2, H2)
-    print('OpenStreetMap…'); osm = overpass(osm_query(P, R), a.cache)
+    print('OpenStreetMap…'); osm = overpass(osm_query(P, R), a.cache) if a.osm != 'api' else None
     if osm is None: print('  Overpass unavailable: using the OSM API in tiles'); osm = osm_api(P, R, a.cache)
     els = osm.get('elements', [])
     print(' ', len(els), 'elements')
@@ -304,7 +334,7 @@ def main():
                 if r[0] == r[-1]: r = r[:-1]
                 if len(r) < 3 or abs(area(r)) < 12: continue
                 if max(abs(x) for x, _ in r) > R or max(abs(z) for _, z in r) > R: continue
-                r = simplify(r, 0.35)[:40]
+                r = fit(r, 0.35, 40)
                 if area(r) > 0: r = r[::-1]                     # clockwise seen from above (x east, z south): walls face out
                 kind = t.get('building', 'yes')
                 try: h = float(t['height'].split()[0])
@@ -338,7 +368,8 @@ def main():
             for r in rings(el, P):
                 raster(r, N, R, cell, cover, COVER[key])
                 if COVER[key] == 'w' and abs(area(r)) > 400:
-                    water.append([round(v, 1) for p in simplify(r, 1.5)[:400] for v in p])
+                    wr = clip_square(r, R * 1.02)
+                    if len(wr) >= 3: water.append([round(v, 1) for p in fit(wr, 1.0, 900) for v in p])
     # water level per lake: the median terrain height inside it (Terrarium already has the lake surface)
     lakes = []
     for poly in water:

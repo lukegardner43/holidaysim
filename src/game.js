@@ -1008,7 +1008,7 @@ function loadVillaModels(){loadHeroHouses();
 const POST_WANT=Q.post&&typeof WebGL2RenderingContext!=='undefined'&&!/[?&]nopost\b/.test(location.search);
 let PP=null,postNight=0,renderScale=1;
 const PP_VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
-const PP_LIB='vec3 ppLin(vec3 c){return mix(c/12.92,pow((c+0.055)/1.055,vec3(2.4)),step(0.04045,c));}\n'+
+const PP_LIB='vec3 ppSafe(vec3 c){\n#if __VERSION__ >= 300\nif(any(isnan(c)))return vec3(0.0);\n#endif\nreturn clamp(c,0.0,64.0);}\n'+'vec3 ppLin(vec3 c){return mix(c/12.92,pow((c+0.055)/1.055,vec3(2.4)),step(0.04045,c));}\n'+
   'vec3 ppSRGB(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(0.0031308,c));}\n'+
   'float ppLum(vec3 c){return dot(c,vec3(0.2126,0.7152,0.0722));}\n';
 function ppMat(fs,uni,defs,blend){return new T.ShaderMaterial({uniforms:uni,vertexShader:PP_VS,fragmentShader:PP_LIB+fs,defines:defs||{},
@@ -1027,7 +1027,7 @@ function initPost(){
     const mips=[];for(let i=0;i<5;i++){const m=new T.WebGLRenderTarget(4,4,{type,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,stencilBuffer:false});m.texture.generateMipmaps=false;mips.push(m);}
     // bright pass + first downsample: soft-knee threshold, Karis average to stop sparkle
     const bright=ppMat('uniform sampler2D tSrc;uniform vec2 uTexel;uniform float uThr,uKnee,uExp;varying vec2 vUv;\n'+
-      'vec3 pre(vec2 o){vec3 c=texture2D(tSrc,vUv+o*uTexel).rgb;\n#ifdef HDR\nc*=uExp;\n#else\nc=ppLin(c);\n#endif\n'+
+      'vec3 pre(vec2 o){vec3 c=ppSafe(texture2D(tSrc,vUv+o*uTexel).rgb);\n#ifdef HDR\nc*=uExp;\n#else\nc=ppLin(c);\n#endif\n'+
       'float br=max(c.r,max(c.g,c.b));float rq=clamp(br-uThr+uKnee,0.0,2.0*uKnee);rq=rq*rq/(4.0*uKnee+1e-4);return c*max(rq,br-uThr)/max(br,1e-4);}\n'+
       'void main(){vec3 a=pre(vec2(-1.0,-1.0)),b=pre(vec2(1.0,-1.0)),c=pre(vec2(-1.0,1.0)),d=pre(vec2(1.0,1.0));\n'+
       'float wa=1.0/(1.0+ppLum(a)),wb=1.0/(1.0+ppLum(b)),wc=1.0/(1.0+ppLum(c)),wd=1.0/(1.0+ppLum(d));\n'+
@@ -1069,7 +1069,7 @@ function initPost(){
       Object.assign(depU(),{uSun:{value:new T.Vector2()},uAsp:{value:1}}));
     // depth-of-field source (half resolution): a soft disc blur of the scene, mixed in by distance from focus
     const dofB=ppMat('uniform sampler2D tSrc;uniform vec2 uTexel;varying vec2 vUv;\n'+
-      'void main(){vec3 s=vec3(0.0);for(int i=0;i<16;i++){float t=(float(i)+0.5)/16.0;float a=float(i)*2.39996;s+=texture2D(tSrc,vUv+vec2(cos(a),sin(a))*sqrt(t)*uTexel*5.0).rgb;}gl_FragColor=vec4(s/16.0,1.0);}',
+      'void main(){vec3 s=vec3(0.0);for(int i=0;i<16;i++){float t=(float(i)+0.5)/16.0;float a=float(i)*2.39996;s+=ppSafe(texture2D(tSrc,vUv+vec2(cos(a),sin(a))*sqrt(t)*uTexel*5.0).rgb);}gl_FragColor=vec4(s/16.0,1.0);}',
       {tSrc:{value:rt.texture},uTexel:{value:new T.Vector2()}});
     const fin=ppMat(DEP+'uniform sampler2D tScene,tBloom,tAO,tShaft,tDof;uniform float uExp,uBloom,uSat,uWarm,uVig,uAO,uShaft,uHaze,uFocus,uDof;uniform vec3 uSunV,uSunCol;varying vec2 vUv;\n'+
       'vec3 RRTAndODTFit(vec3 v){vec3 a=v*(v+0.0245786)-0.000090537;vec3 b=v*(0.983729*v+0.4329510)+0.238081;return a/b;}\n'+
@@ -1077,7 +1077,7 @@ function initPost(){
       'const mat3 O=mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602));\n'+
       'c*=uExp/0.6;c=I*c;c=RRTAndODTFit(c);c=O*c;return clamp(c,0.0,1.0);}\n'+
       'vec3 dec(vec3 c){\n#ifdef HDR\nreturn c;\n#else\nreturn ppLin(c);\n#endif\n}\n'+
-      'uniform float uView;\nvoid main(){vec4 s=texture2D(tScene,vUv);vec3 c=dec(s.rgb);float z=vzAt(vUv);bool sky=-z>min(6000.0,uFar*0.9);\n'+
+      'uniform float uView;\nvoid main(){vec4 s=texture2D(tScene,vUv);vec3 c=ppSafe(dec(s.rgb));float z=vzAt(vUv);bool sky=-z>min(6000.0,uFar*0.9);\n'+
       'if(uView>0.5){float v=uView<1.5?texture2D(tAO,vUv).r:texture2D(tShaft,vUv).r;gl_FragColor=vec4(vec3(v),1.0);return;}\n'+
       'if(uDof>0.0){float coc=clamp(abs(-z-uFocus)/max(uFocus,1.0)*1.8-0.15,0.0,1.0)*uDof;c=mix(c,dec(texture2D(tDof,vUv).rgb),coc);}\n'+
       'if(!sky){c*=mix(1.0,texture2D(tAO,vUv).r,uAO);\n'+
@@ -4564,7 +4564,13 @@ function updateSleeps(){const el=$('sleeps');if(!el)return;const now=new Date(),
   if(n<0){el.hidden=true;return;}el.hidden=false;$('sleepsN').textContent=n>0?n.toLocaleString():'🎉';$('sleepsT').textContent=n>1?'sleeps until Seville':n===1?'sleep until Seville!':'No more sleeps. Seville today!';}
 updateSleeps();setInterval(updateSleeps,60000);
 try{init();requestAnimationFrame(animate);}catch(err){document.getElementById('loadmsg').textContent='Error: '+err.message;console.error(err);}
-if(/[?&]debug\b/.test(location.search))window.VillaDebug={SND,get camera(){return cam;},get fam(){return fam;},get scene(){return scene;},get plaza(){return plaza;},get renderer(){return renderer;},setScene,setPlayerChar,playIntro,enterBedroom,exitBedroom,startPhoto,doAction,
+if(/[?&]debug\b/.test(location.search))window.VillaDebug={SND,get camera(){return cam;},get fam(){return fam;},get scene(){return scene;},get plaza(){return plaza;},get renderer(){return renderer;},
+  // NaN/Inf finder: scans the first bloom mip (HDR only) and names what lies under each bad pixel
+  nan:()=>{if(!PP||!PP.hdr)return {off:true};const m=PP.mips[0],w=m.width,h=m.height,buf=new Uint16Array(w*h*4);renderer.readRenderTargetPixels(m,0,0,w,h,buf);let n=0;const pts=[];
+    for(let i=0;i<w*h;i++)for(let c=0;c<4;c++){const v=buf[i*4+c];if((v&0x7C00)===0x7C00){n++;if(pts.length<6){const x=(i%w+0.5)/w,y=(Math.floor(i/w)+0.5)/h,rc=new T.Raycaster();rc.setFromCamera(new T.Vector2(x*2-1,y*2-1),cam);
+      const hit=rc.intersectObjects(scene.children,true).filter(o=>{for(let q=o.object;q;q=q.parent)if(!q.visible)return false;return true;})[0];
+      pts.push([+x.toFixed(3),+y.toFixed(3),v&0x3ff?'nan':'inf',hit?(hit.object.name||hit.object.type)+'<'+(hit.object.parent&&(hit.object.parent.name||hit.object.parent.type))+' '+hit.distance.toFixed(1)+' '+(hit.object.material&&hit.object.material.type):'sky']);}break;}}
+    return {w,h,n,pts};},setScene,setPlayerChar,playIntro,enterBedroom,exitBedroom,startPhoto,doAction,
   setTime:t=>{timeOfDay=t;applyTime();refreshEnv(true);},start:()=>{started=true;world.userData.lampPosts.forEach(l=>l.visible=true);$('title').classList.add('hidden');document.body.classList.remove('ontitle');setScene('villa');},
   tp:(x,z,yaw)=>{placePerson(playerP,x,z,yaw==null?Math.PI:yaw);playerYaw=player.rotation.y;cam.position.set(x-Math.sin(camYaw)*15,9,z-Math.cos(camYaw)*15);},
   view:(yaw,pitch)=>{camYaw=yaw;if(pitch!=null)camPitch=pitch;},sim:(secs)=>{const px=player.position.x,pz=player.position.z;for(let i=0;i<secs*20;i++){update(0.05);}return VillaDebug.state();},cam:(a)=>{debugCam=a;},postSet:o=>{if(PP)Object.keys(o).forEach(k=>{PP.dbg[k]=o[k];});},post:()=>PP?{on:true,hdr:PP.hdr,samples:PP.samples,w:PP.rt.width,h:PP.rt.height,scale:renderScale}:{on:false},models:()=>({load:{..._modelLoad},loaded:Object.keys(_models),glow:NIGHT_GLOW.length,swapped:Object.keys(SWAP).filter(k=>SWAP[k].some(g=>g.userData.swapped))}),info:()=>renderer.info.render,stats:()=>{const r={};const walk=(o,tag)=>{if(!o.visible)return;if(o.isMesh){const k=tag+':'+(o.isInstancedMesh?'inst':(Array.isArray(o.material)?'arr':(o.material.transparent?'transp':(o.geometry.attributes.color?'vcol':'mesh'))));r[k]=(r[k]||0)+1;}o.children.forEach(c=>walk(c,tag));};scene.children.forEach(c=>walk(c,c===world?'world':c===skyGroup?'sky':(c.userData.person?'person':'other')));return r;},handT:()=>{const h=handTarget();return h?(h.give?'give:':'take:')+h.n.id:null;},doHand,state:()=>({scn,timeOfDay,vibes,kid:kid.minder,npcs:npcs.map(n=>n.id+':'+n.state+':'+(n.hauntId||''))})};

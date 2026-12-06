@@ -27,6 +27,11 @@ read back or uploaded. On nearly transparent pixels that noise becomes coloured 
 
 ## Rendering
 
+**Black shapes flashing across the screen.** A NaN or Inf pixel in the HDR buffer is smeared by bloom into a big
+black block. On phones, a sun glint on a glossy surface (roughness under ~0.1) overflows the half-float target to
+Inf; headless SwiftShader doesn't overflow, so it never shows in tests. Every post pass that reads the scene goes
+through `ppSafe()` (NaN to 0, clamp to 64). `VillaDebug.nan()` lists any bad pixels with the object under each.
+
 **Washed-out colours.** Colours are authored as sRGB hex and converted once by `linearizeScene()` at the end
 of `init()`.
 - Materials created later (props in hands, runtime effects) must use `stdM()`/`mc()` with `lin()`, or they

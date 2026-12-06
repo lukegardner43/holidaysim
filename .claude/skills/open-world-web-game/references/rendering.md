@@ -32,6 +32,9 @@
 
 ## Post (`30_post.js`)
 - **Bloom:** a bright pass with a soft knee and Karis average (no fireflies), 5 mips down, then additive up.
+- **ppSafe:** every read of the scene clamps to 0–64 and zeroes NaN. A sharp sun glint on glass or water overflows
+  the half-float target to Inf on phones (SwiftShader doesn't overflow, so headless tests miss it). The Karis
+  average turns Inf into NaN, and the blur spreads it into black blocks that flash across the screen.
 - **Grade:** ACES, then a +6% saturation lift, a 20% vignette and dither.
 - **Depth:** a 24-bit depth texture on the target; 16-bit z-fights at kilometre range.
 - **Extending it:** Villa Escape's chain also had half-res SSAO (Alchemy style, depth-aware blur), quarter-res sun

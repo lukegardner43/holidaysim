@@ -115,12 +115,12 @@ OW.town=function(W,ter,style,opts){const ST=Object.assign({},OW.STYLES.city,type
     for(let i=0;i<flat.length;i+=2)pts.push([flat[i],flat[i+1]]);if(pts.length<3)return;
     {let s2=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];s2+=p[0]*q[1]-q[0]*p[1];}if(s2<0)pts.reverse();}   // clockwise from above: wall normals face out
     let g0=1e9,g1=-1e9,cx=0,cz=0;pts.forEach(p=>{const y=ter.heightAt(p[0],p[1]);g0=Math.min(g0,y);g1=Math.max(g1,y);cx+=p[0];cz+=p[1];});cx/=pts.length;cz/=pts.length;
-    if(ter.isWater(cx,cz))return;
+    const wet=pts.filter(p=>ter.isWater(p[0],p[1])).length/pts.length;   // over the water: a timber boathouse on the lake
     let area=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];area+=p[0]*q[1]-q[0]*p[1];}area=Math.abs(area)/2;
-    const shed=bk===3,isPitched=shape===1||shape===2||shape===4||(shape!==3&&pitched&&area<900);
+    const shed=bk===3||wet>=0.5,isPitched=shape===1||shape===2||shape===4||(shape!==3&&pitched&&area<900);
     const st=ST.storey,ns=Math.max(1,lv||Math.round((h-(isPitched?2.4:0.8))/st)),base=g0-0.3,f0=g1-base+(shed?0.05:0.3),topR=f0+ns*st+(shed?0.1:0.35),top=base+topR;
     const tint=OW.linArr(wc>=0?wc:pick(ST.walls)),roofc=OW.linArr(rc>=0?rc:pick(ST.roofs)),seed=bi%997+1,T0=tileOf(cx,cz);
-    const wk=wm===2||(shed&&ST.timber>0&&R()<0.7)?2:wm===3||wm===4?3:0;
+    const wk=wm===2||wet>=0.5||(shed&&ST.timber>0&&R()<0.7)?2:wm===3||wm===4?3:0;
     const flags=(R()<ST.shutters&&!shed?1:0)+(R()<ST.quoins?2:0)+(R()<ST.bands&&ns>1?4:0)+(R()<ST.timber&&ns>1&&!wk?8:0)+(shed||bk===4?16:0);
     // walls: the door goes on the longest wall that faces downhill (or the longest)
     const dn=ter.normalAt(cx,cz,_b),dd=Math.hypot(dn.x,dn.z)>0.02?[dn.x,dn.z]:[0,0];let best=-1,bs=-1e9;
@@ -214,12 +214,12 @@ OW.town=function(W,ter,style,opts){const ST=Object.assign({},OW.STYLES.city,type
         'else if(kind>4.5&&kind<5.5){col=tint;wRo=0.6;wFl=1.0;}\n'+
         'if(kind<0.5){\n'+
         ' if(v<f0-0.05){col=s2l(texture2D(tSt,vec2(u,v)/2.4).rgb)*0.8;wRo=0.88;}\n'+
-        ' else{float fs=floor((v-f0)/uSt);\n'+
+        ' {float fs=floor((v-f0)/uSt);\n'+
         '  if(mod(floor(flags/8.0),2.0)>0.5&&fs>=max(1.0,ns-1.0)){col=s2l(texture2D(tWd,vec2(u,v)/2.4).rgb)*1.7;wRo=0.8;}\n'+
         '  float nb=max(1.0,floor(L/uBay+0.5)),bw=L/nb,bx=floor(u/bw),cu=u-(bx+0.5)*bw,cv=v-f0-fs*uSt,few=mod(floor(flags/16.0),2.0);\n'+
-        '  bool isDoor=fs<0.5&&abs(bx-door)<0.5;vec2 hw=vec2(min(uWin.x,bw*0.62),uWin.y)*0.5;float sill=fs<0.5?uWin.z+0.12:uWin.z;\n'+
+        '  bool isDoor=abs(fs)<0.5&&abs(bx-door)<0.5;vec2 hw=vec2(min(uWin.x,bw*0.62),uWin.y)*0.5;float sill=fs<0.5?uWin.z+0.12:uWin.z;\n'+
         '  if(isDoor){hw=vec2(0.55,1.08);sill=0.02;}if(few>0.5&&!isDoor){hw*=vec2(0.8,0.6);sill+=0.35;}\n'+
-        '  bool has=L>2.4&&fs<ns&&v<top-0.3&&(few<0.5||mod(bx,2.0)<0.5||isDoor);\n'+
+        '  bool has=L>2.4&&fs<ns&&v<top-0.3&&(fs>-0.5||f0+fs*uSt>0.4)&&(few<0.5||mod(bx,2.0)<0.5||isDoor);\n'+
         '  if(has){vec2 p=vec2(cu,cv-sill-hw.y);vec3 V=normalize(cameraPosition-vWP),n=normalize(vWN),tg=vec3(-n.z,0.0,n.x);\n'+
         '   float vn=max(dot(V,n),0.12);vec2 vd=vec2(dot(V,tg),V.y)/vn;vec2 q=p-vd*(isDoor?0.16:0.2);\n'+
         '   if(abs(p.x)<hw.x&&abs(p.y)<hw.y){wFl=1.0;\n'+
