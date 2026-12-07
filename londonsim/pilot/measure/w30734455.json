@@ -1,0 +1,43 @@
+{
+ "src": "elevation north_00 (partly behind trees)",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "portland",
+   "col": "#d9d1bf",
+   "trim": "#e0d9c8",
+   "frame": "#f3f1ea",
+   "floors": 6,
+   "gh": 5.5,
+   "fh": 3.4,
+   "top": 23.0,
+   "bays": 4,
+   "bayw": 0.45,
+   "win": "6/6",
+   "sur": "band",
+   "floor": {
+    "1": {
+     "head": "arch",
+     "sur": "arch"
+    }
+   },
+   "balus": true,
+   "cornice": true,
+   "cd": 0.7,
+   "ground": {
+    "kind": "arcade",
+    "doors": [
+     0.25,
+     0.5,
+     0.75
+    ],
+    "dw": 2.2,
+    "dh": 4.2,
+    "arch": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "src": "near side 440",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "portland",
+   "col": "#e4dccd",
+   "trim": "#e9e2d4",
+   "frame": "#2b3136",
+   "floors": 7,
+   "gh": 4.4,
+   "fh": 3.2,
+   "top": 23.6,
+   "bays": 2,
+   "bayw": 0.46,
+   "win": "plate",
+   "winh": 0.82,
+   "bands": [
+    0,
+    1
+   ],
+   "cornice": false,
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "LEON",
+      0,
+      1,
+      "#2a1f1a",
+      "#e63a2e"
+     ]
+    ]
+   }
+  }
+ ]
+}

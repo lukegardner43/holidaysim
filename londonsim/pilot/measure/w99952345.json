@@ -1,0 +1,42 @@
+{
+ "src": "side north 508",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "portland",
+   "col": "#d9d0bd",
+   "trim": "#e0d8c7",
+   "frame": "#3b4246",
+   "floors": 6,
+   "gh": 4.4,
+   "fh": 3.2,
+   "top": 21.8,
+   "bays": 3,
+   "bayw": 0.55,
+   "win": "case",
+   "floor": {
+    "5": {
+     "head": "arch",
+     "winh": 0.8
+    }
+   },
+   "cornice": true,
+   "cd": 0.5,
+   "pil": true,
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "",
+      0,
+      1,
+      "#2a2a2a"
+     ]
+    ]
+   }
+  }
+ ]
+}

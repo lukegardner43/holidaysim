@@ -1,0 +1,51 @@
+{
+ "src": "side north 358",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "portland",
+   "col": "#d8d0c0",
+   "trim": "#ddd6c6",
+   "frame": "#2b4a5a",
+   "floors": 6,
+   "gh": 4.3,
+   "fh": 3.1,
+   "top": 21.0,
+   "bays": 2,
+   "bayw": 0.6,
+   "win": "case",
+   "floor": {
+    "5": {
+     "head": "arch"
+    }
+   },
+   "cornice": true,
+   "cd": 0.25,
+   "panels": [
+    {
+     "f": [
+      0.82,
+      0.97
+     ],
+     "y0": 5.0,
+     "y1": 6.3,
+     "col": "#1d3b6e"
+    }
+   ],
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "",
+      0,
+      1,
+      "#1d2b4a"
+     ]
+    ]
+   }
+  }
+ ]
+}

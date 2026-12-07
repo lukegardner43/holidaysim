@@ -1,0 +1,86 @@
+{
+ "src": "side north 562/614/626",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "terracotta",
+   "col": "#ece9e1",
+   "trim": "#e6e2d8",
+   "frame": "#f4f4f2",
+   "floors": 8,
+   "gh": 4.8,
+   "fh": 3.0,
+   "top": 26.8,
+   "bays": 16,
+   "bayw": 0.46,
+   "win": "1/1",
+   "sur": "band",
+   "bands": [
+    1
+   ],
+   "cornice": true,
+   "cd": 0.7,
+   "ch": 0.8,
+   "balus": true,
+   "panels": [
+    {
+     "f": [
+      0.04,
+      0.16
+     ],
+     "y0": 6.2,
+     "y1": 7.0,
+     "text": "HOTEL",
+     "col": "#ece9e1",
+     "fg": "#7a5a2a"
+    }
+   ],
+   "canopy": {
+    "y": 3.2,
+    "h": 0.5,
+    "d": 1.5,
+    "col": "#1fa3b0"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "G-R",
+      0,
+      0.18,
+      "#1d1d1d",
+      "#e9e2d0"
+     ],
+     [
+      "Travelbag",
+      0.18,
+      0.36,
+      "#1d1d1d"
+     ],
+     [
+      "Strand Palace Hotel",
+      0.36,
+      0.64,
+      "#1d1d1d",
+      "#e9d9a6"
+     ],
+     [
+      "",
+      0.64,
+      0.82,
+      "#1d1d1d"
+     ],
+     [
+      "",
+      0.82,
+      1,
+      "#1d1d1d"
+     ]
+    ]
+   }
+  }
+ ]
+}

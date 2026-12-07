@@ -1,0 +1,92 @@
+{
+ "src": "side north 477/495",
+ "segs": [
+  {
+   "frac": [
+    0,
+    0.45
+   ],
+   "mat": "stucco",
+   "col": "#efe8d6",
+   "trim": "#f4efe4",
+   "frame": "#f3f1ea",
+   "floors": 4,
+   "gh": 4.2,
+   "fh": 3.1,
+   "top": 14.6,
+   "bays": 3,
+   "bayw": 0.45,
+   "win": "2/2",
+   "floor": {
+    "3": {
+     "head": "arch"
+    }
+   },
+   "cornice": true,
+   "canopy": {
+    "y": 3.1,
+    "h": 0.45,
+    "d": 1.6,
+    "col": "#2f5aa0"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "THE REAL GREEK",
+      0,
+      1,
+      "#f2f2f2",
+      "#1d3b72"
+     ]
+    ]
+   }
+  },
+  {
+   "frac": [
+    0.45,
+    1
+   ],
+   "mat": "redbrick",
+   "col": "#a24b34",
+   "trim": "#e4dccb",
+   "frame": "#f3f1ea",
+   "floors": 5,
+   "gh": 4.2,
+   "fh": 3.0,
+   "top": 16.4,
+   "bays": 3,
+   "bayw": 0.45,
+   "win": "2/2",
+   "head": "arch",
+   "bands": [
+    1,
+    2,
+    3
+   ],
+   "bal": [
+    2
+   ],
+   "baltype": "stone",
+   "cornice": true,
+   "mansard": {
+    "h": 2.4,
+    "set": 1.8,
+    "col": "#6b4a3a",
+    "dormers": false
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "Allday mart",
+      0,
+      1,
+      "#111111",
+      "#7ed957"
+     ]
+    ]
+   }
+  }
+ ]
+}

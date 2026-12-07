@@ -1,0 +1,75 @@
+{
+ "src": "near side 547",
+ "name": "Savoy Hotel",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "terracotta",
+   "col": "#e2dccd",
+   "trim": "#e8e2d4",
+   "frame": "#f3f1ea",
+   "floors": 7,
+   "gh": 5.0,
+   "fh": 3.2,
+   "top": 24.2,
+   "bays": 14,
+   "bayw": 0.44,
+   "win": "2/2",
+   "sur": "band",
+   "bands": [
+    0,
+    1
+   ],
+   "cornice": true,
+   "cd": 0.6,
+   "mansard": {
+    "h": 3.6,
+    "set": 1.2,
+    "col": "#5a6068"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "Simpson's in the Strand",
+      0,
+      0.25,
+      "#2a1a10",
+      "#d9b24a"
+     ],
+     [
+      "London Camera Exchange",
+      0.27,
+      0.45,
+      "#1a1a1a",
+      "#ffffff"
+     ],
+     [
+      "Casa Manolo",
+      0.47,
+      0.62,
+      "#1a1a1a",
+      "#ffffff"
+     ],
+     [
+      "Laird Hatters",
+      0.64,
+      0.8,
+      "#1a3a2a",
+      "#e8c66a"
+     ],
+     [
+      "Cards Galore",
+      0.82,
+      1,
+      "#7a1f2b",
+      "#ffffff"
+     ]
+    ]
+   }
+  }
+ ]
+}

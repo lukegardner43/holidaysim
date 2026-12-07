@@ -1,0 +1,105 @@
+{
+ "name": "Compressed London v1.1",
+ "note": "Real London (Charing Cross frame, metres, x east, z south) cut into zones that keep their streets and buildings at 1:1; each zone is moved by (dx,dz). The strips between zones are dropped and their shared edges become seam roads.",
+ "zones": [
+  {
+   "name": "Camden",
+   "x0": -1300,
+   "x1": 1060,
+   "z0": -4750,
+   "z1": -3200,
+   "dx": 0,
+   "dz": 1750
+  },
+  {
+   "name": "Hyde Park",
+   "x0": -3500,
+   "x1": -2150,
+   "z0": -3000,
+   "z1": 1700,
+   "dx": 850,
+   "dz": 0
+  },
+  {
+   "name": "West End",
+   "x0": -1300,
+   "x1": 1060,
+   "z0": -1450,
+   "z1": 1700,
+   "dx": 0,
+   "dz": 0
+  },
+  {
+   "name": "Chelsea West",
+   "x0": -3150,
+   "x1": -2550,
+   "z0": 2100,
+   "z1": 4650,
+   "dx": 500,
+   "dz": -400
+  },
+  {
+   "name": "Chelsea & Battersea",
+   "x0": -2050,
+   "x1": 1060,
+   "z0": 2100,
+   "z1": 3700,
+   "dx": 0,
+   "dz": -400
+  },
+  {
+   "name": "Brixton",
+   "x0": -400,
+   "x1": 1060,
+   "z0": 4450,
+   "z1": 5400,
+   "dx": 0,
+   "dz": -1150
+  },
+  {
+   "name": "Angel",
+   "x0": 1480,
+   "x1": 2900,
+   "z0": -4150,
+   "z1": -2650,
+   "dx": -420,
+   "dz": 1150
+  },
+  {
+   "name": "City & Southwark",
+   "x0": 1480,
+   "x1": 4300,
+   "z0": -1500,
+   "z1": 1950,
+   "dx": -420,
+   "dz": 0
+  },
+  {
+   "name": "Camberwell & Peckham",
+   "x0": 1480,
+   "x1": 4300,
+   "z0": 3250,
+   "z1": 5550,
+   "dx": -420,
+   "dz": -1300
+  },
+  {
+   "name": "Mile End & Bow",
+   "x0": 6200,
+   "x1": 7600,
+   "z0": -3000,
+   "z1": -1500,
+   "dx": -3720,
+   "dz": 0
+  },
+  {
+   "name": "Battersea South",
+   "x0": -2050,
+   "x1": -400,
+   "z0": 3700,
+   "z1": 4650,
+   "dx": 0,
+   "dz": -400
+  }
+ ]
+}

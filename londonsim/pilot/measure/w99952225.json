@@ -1,0 +1,89 @@
+{
+ "src": "north_07",
+ "name": "",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "portland",
+   "col": "#d8d0bf",
+   "trim": "#e2dccf",
+   "frame": "#2b2f33",
+   "floors": 5,
+   "gh": 4.6,
+   "fh": 2.9,
+   "top": 16.6,
+   "bays": 6,
+   "bayw": 0.48,
+   "win": "1/1",
+   "sur": "band",
+   "bal": [
+    1,
+    2,
+    3
+   ],
+   "baltype": "iron",
+   "bands": [
+    0,
+    3
+   ],
+   "rust": "ground",
+   "cornice": true,
+   "cd": 0.45,
+   "mansard": {
+    "h": 3.4,
+    "set": 0.9,
+    "col": "#5a5f66"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "GREGGS",
+      0.0,
+      0.46,
+      "#1f3a68",
+      "#ffffff"
+     ],
+     [
+      "GOURMET BURGER",
+      0.47,
+      0.78,
+      "#141414",
+      "#d9b46a"
+     ],
+     [
+      "",
+      0.79,
+      1.0,
+      "#2c3e32"
+     ]
+    ]
+   },
+   "oriels": [
+    {
+     "f": [
+      0.345,
+      0.49
+     ],
+     "z0": 4.6,
+     "z1": 17.2,
+     "d": 0.75,
+     "frame": "#1f2326"
+    },
+    {
+     "f": [
+      0.83,
+      0.985
+     ],
+     "z0": 4.6,
+     "z1": 17.2,
+     "d": 0.75,
+     "frame": "#1f2326"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "src": "side north 446",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "redbrick",
+   "col": "#9a4b36",
+   "trim": "#e2d9c8",
+   "frame": "#f3f1ea",
+   "floors": 4,
+   "gh": 4.2,
+   "fh": 3.2,
+   "top": 14.6,
+   "bays": 2,
+   "bayw": 0.55,
+   "win": "2/2",
+   "head": "arch",
+   "floor": {
+    "1": {
+     "winh": 0.75,
+     "head": "flat",
+     "bars": "plate"
+    }
+   },
+   "bands": [
+    0,
+    1
+   ],
+   "cornice": true,
+   "cd": 0.3,
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "RUSH HAIR",
+      0,
+      1,
+      "#1c2c66",
+      "#ffffff"
+     ]
+    ]
+   }
+  }
+ ]
+}

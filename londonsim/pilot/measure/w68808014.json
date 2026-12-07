@@ -1,0 +1,49 @@
+{
+ "src": "near side 312",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "portland",
+   "col": "#e0d9c8",
+   "trim": "#e6dfcf",
+   "frame": "#1f2326",
+   "floors": 9,
+   "gh": 5.0,
+   "fh": 3.15,
+   "top": 30.2,
+   "bays": 6,
+   "bayw": 0.42,
+   "win": "case",
+   "bands": [
+    1
+   ],
+   "cornice": false,
+   "mansard": {
+    "h": 3.0,
+    "set": 2.5,
+    "col": "#d9d2c1",
+    "dormers": false
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "",
+      0,
+      0.4,
+      "#1f2326"
+     ],
+     [
+      "",
+      0.42,
+      1,
+      "#8ccfcf"
+     ]
+    ]
+   }
+  }
+ ]
+}

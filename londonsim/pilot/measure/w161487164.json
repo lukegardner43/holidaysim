@@ -1,0 +1,88 @@
+{
+ "src": "near side 440/462",
+ "segs": [
+  {
+   "frac": [
+    0,
+    0.35
+   ],
+   "mat": "portland",
+   "col": "#e7e0d1",
+   "trim": "#ece6d9",
+   "frame": "#1f2a36",
+   "floors": 7,
+   "gh": 4.6,
+   "fh": 3.2,
+   "top": 24.0,
+   "bays": 6,
+   "bayw": 0.42,
+   "win": "case",
+   "sur": "band",
+   "cornice": true,
+   "mansard": {
+    "h": 2.8,
+    "set": 1.5,
+    "col": "#d4cdbd",
+    "dormers": false
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "",
+      0,
+      1,
+      "#1f2a36"
+     ]
+    ]
+   }
+  },
+  {
+   "mat": "portland",
+   "col": "#e2d9c6",
+   "trim": "#a9573f",
+   "frame": "#f3f1ea",
+   "floors": 6,
+   "gh": 5.0,
+   "fh": 3.3,
+   "top": 22.6,
+   "bays": 10,
+   "bayw": 0.42,
+   "win": "1/1",
+   "sur": "band",
+   "pil": true,
+   "bands": [
+    0,
+    4
+   ],
+   "cornice": true,
+   "cd": 0.6,
+   "mansard": {
+    "h": 3.2,
+    "set": 1.2,
+    "col": "#5a6068"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "",
+      0,
+      0.5,
+      "#2b1d16"
+     ],
+     [
+      "",
+      0.5,
+      1,
+      "#2b1d16"
+     ]
+    ]
+   },
+   "frac": [
+    0.35,
+    1
+   ]
+  }
+ ]
+}

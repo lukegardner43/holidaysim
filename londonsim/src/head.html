@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Project London: Strand pilot</title>
+<style>
+  /* VOICE: a quiet game HUD that stays out of the city's way. IDEA: the London Underground's signage — roundel, bar,
+     Johnston-like humanist sans. PICTURE: the city itself, full bleed. COLOUR: night-navy glass panels, TfL red accent.
+     TYPE: system humanist sans, 4 sizes. LAYOUT: place top-left, clock and weather top-right, stick bottom-left. */
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0f18;font-family:"Gill Sans","Gill Sans MT","Segoe UI",Calibri,system-ui,sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .hud{position:fixed;z-index:2;background:rgba(10,16,30,.58);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:9px 13px}
+  #place{top:calc(env(safe-area-inset-top) + 12px);left:12px;display:flex;align-items:center;gap:10px;max-width:min(62vw,420px)}
+  #place .rd{flex:none;width:30px;height:30px;border-radius:50%;border:6px solid #dc241f;box-sizing:border-box;position:relative}
+  #place .rd::after{content:"";position:absolute;left:-9px;right:-9px;top:5px;height:8px;background:#0019a8;border-radius:1px}
+  #place b{display:block;font-size:15px;letter-spacing:.02em;line-height:1.15}
+  #place small{display:block;font-size:12px;opacity:.78;margin-top:2px}
+  #clock{top:calc(env(safe-area-inset-top) + 12px);right:12px;display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums;font-size:14px}
+  #clock input{width:96px;accent-color:#dc241f}
+  #clock button{font:inherit;font-size:13px;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 9px;min-height:32px;cursor:pointer}
+  #clock button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  #help{bottom:calc(env(safe-area-inset-bottom) + 12px);left:50%;transform:translateX(-50%);font-size:12px;opacity:.85;white-space:nowrap}
+  #credit{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 6px);right:10px;z-index:2;font-size:10px;opacity:.7}
+  #load{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 60%,#1a2440,#070a12 70%);transition:opacity .8s}
+  #load .box{text-align:center;width:min(86vw,420px)}
+  #load h1{font-size:40px;line-height:1.05;margin:18px 0 6px;font-weight:600;letter-spacing:.01em;text-wrap:balance}
+  #load p{font-size:15px;opacity:.75;margin:0 0 20px}
+  #load .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+  #load .bar i{display:block;height:100%;width:0;background:#dc241f;transition:width .3s}
+  #load .st{font-size:13px;opacity:.7;margin-top:10px;font-variant-numeric:tabular-nums}
+  #load .big{width:84px;height:84px;margin:0 auto;border-radius:50%;border:16px solid #dc241f;box-sizing:border-box;position:relative}
+  #load .big::after{content:"";position:absolute;left:-22px;right:-22px;top:18px;height:16px;background:#0019a8}
+  .ow-stick{position:fixed;left:22px;bottom:calc(env(safe-area-inset-bottom) + 30px);width:120px;height:120px;border-radius:50%;z-index:3;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);touch-action:none}
+  .ow-knob{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}
+  @media (max-width:600px){#help{display:none}#clock input{width:70px}#place{max-width:56vw}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="load"><div class="box"><div class="big"></div><h1>Project London</h1><p>A real-scale modern London, built from open map data</p><div class="bar"><i id="lbar"></i></div><div class="st" id="lst">Loading the city…</div></div></div>
+<div id="place" class="hud"><span class="rd" aria-hidden="true"></span><div><b id="pname">London</b><small id="psub">Charing Cross</small></div></div>
+<div id="clock" class="hud"><span id="hour">10:00</span><input id="time" type="range" min="0" max="24" step="0.05" value="10" aria-label="Time of day"><button id="wx" type="button" aria-label="Change the weather">Clear</button></div>
+<div id="help" class="hud">WASD walk · Shift run · drag to look · wheel to zoom · R rain · T clock</div>
+<div id="credit"></div>

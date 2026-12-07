@@ -1,0 +1,41 @@
+{
+ "src": "side north 495/508",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "concrete",
+   "col": "#5c6166",
+   "trim": "#6a7076",
+   "frame": "#1f2326",
+   "floors": 6,
+   "gh": 4.3,
+   "fh": 3.3,
+   "top": 22.0,
+   "bays": 3,
+   "bayw": 0.62,
+   "win": "plate",
+   "floor": {
+    "5": {
+     "head": "arch"
+    }
+   },
+   "cornice": true,
+   "cd": 0.3,
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "Holland & Barrett",
+      0,
+      1,
+      "#0d6b4d",
+      "#ffffff"
+     ]
+    ]
+   }
+  }
+ ]
+}

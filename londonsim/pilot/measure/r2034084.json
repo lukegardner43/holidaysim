@@ -1,0 +1,59 @@
+{
+ "src": "elevation north_01",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "portland",
+   "col": "#d6d2c8",
+   "trim": "#8a8d92",
+   "frame": "#3e3f44",
+   "floors": 6,
+   "gh": 4.4,
+   "fh": 3.2,
+   "top": 20.4,
+   "bays": 14,
+   "bayw": 0.8,
+   "win": "case",
+   "bands": [
+    1
+   ],
+   "cornice": false,
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "Tortilla",
+      0,
+      0.2,
+      "#c0392b",
+      "#ffffff"
+     ],
+     [
+      "Co-op Food",
+      0.22,
+      0.48,
+      "#00b1e7",
+      "#ffffff"
+     ],
+     [
+      "Spells & Charms",
+      0.5,
+      0.72,
+      "#3a2a5a",
+      "#f0d9ff"
+     ],
+     [
+      "PizzaExpress",
+      0.74,
+      1,
+      "#1d2a3a",
+      "#ffffff"
+     ]
+    ]
+   }
+  }
+ ]
+}

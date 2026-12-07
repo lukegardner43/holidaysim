@@ -1,0 +1,490 @@
+{
+ "name": "Project London map v3 (continuous warp)",
+ "cell": 50,
+ "extent": [
+  -5200,
+  -6000,
+  8800,
+  7000
+ ],
+ "aoi_box": [
+  -3600,
+  -4000,
+  5200,
+  5300
+ ],
+ "w_base": 0.08,
+ "w_conformal": 0.5,
+ "w_smooth": 6.0,
+ "w_anchor": 0.05,
+ "rigid": [
+  {
+   "name": "West End & Westminster",
+   "w": 2.0,
+   "feather": 450,
+   "box": [
+    -1150,
+    -1100,
+    950,
+    1000
+   ]
+  },
+  {
+   "name": "City & Southwark",
+   "w": 2.0,
+   "feather": 450,
+   "box": [
+    2150,
+    -900,
+    3350,
+    400
+   ]
+  },
+  {
+   "name": "Hyde Park",
+   "w": 0.8,
+   "feather": 350,
+   "box": [
+    -2900,
+    -500,
+    -2000,
+    600
+   ]
+  },
+  {
+   "name": "Camden",
+   "circle": [
+    -1100,
+    -3650,
+    500
+   ],
+   "w": 0.8,
+   "feather": 300
+  },
+  {
+   "name": "King's Cross",
+   "circle": [
+    274,
+    -2550,
+    350
+   ],
+   "w": 0.8,
+   "feather": 300
+  },
+  {
+   "name": "Angel",
+   "circle": [
+    1522,
+    -2766,
+    350
+   ],
+   "w": 0.8,
+   "feather": 300
+  },
+  {
+   "name": "Shoreditch",
+   "circle": [
+    3607,
+    -1798,
+    400
+   ],
+   "w": 0.8,
+   "feather": 300
+  },
+  {
+   "name": "Brixton",
+   "circle": [
+    919,
+    4970,
+    450
+   ],
+   "w": 0.8,
+   "feather": 300
+  },
+  {
+   "name": "Camberwell",
+   "circle": [
+    2429,
+    3701,
+    350
+   ],
+   "w": 0.8,
+   "feather": 300
+  },
+  {
+   "name": "Battersea",
+   "box": [
+    -2300,
+    2600,
+    -900,
+    3600
+   ],
+   "w": 0.8,
+   "feather": 300
+  },
+  {
+   "name": "Elephant",
+   "circle": [
+    1903,
+    1419,
+    300
+   ],
+   "w": 0.8,
+   "feather": 300
+  },
+  {
+   "name": "Chelsea",
+   "circle": [
+    -1991,
+    1664,
+    400
+   ],
+   "w": 0.8,
+   "feather": 300
+  },
+  {
+   "name": "Vauxhall",
+   "circle": [
+    309,
+    2366,
+    250
+   ],
+   "w": 0.8,
+   "feather": 300
+  }
+ ],
+ "anchors": [
+  {
+   "name": "Charing Cross",
+   "real": [
+    0,
+    0
+   ],
+   "to": [
+    0,
+    0
+   ],
+   "w": 4
+  },
+  {
+   "name": "Serpentine",
+   "real": [
+    -2580,
+    228
+   ],
+   "to": [
+    -2150,
+    228
+   ]
+  },
+  {
+   "name": "Harrods",
+   "real": [
+    -2456,
+    885
+   ],
+   "to": [
+    -2050,
+    850
+   ]
+  },
+  {
+   "name": "Kensington Pal",
+   "real": [
+    -4153,
+    173
+   ],
+   "to": [
+    -3050,
+    173
+   ]
+  },
+  {
+   "name": "Paddington",
+   "real": [
+    -3308,
+    -896
+   ],
+   "to": [
+    -2550,
+    -780
+   ]
+  },
+  {
+   "name": "Marble Arch",
+   "real": [
+    -2158,
+    -640
+   ],
+   "to": [
+    -1850,
+    -600
+   ]
+  },
+  {
+   "name": "Sloane Sq",
+   "real": [
+    -1991,
+    1664
+   ],
+   "to": [
+    -1700,
+    1500
+   ]
+  },
+  {
+   "name": "Albert Bridge",
+   "real": [
+    -2698,
+    2777
+   ],
+   "to": [
+    -2300,
+    2150
+   ]
+  },
+  {
+   "name": "Battersea PS",
+   "real": [
+    -1160,
+    2855
+   ],
+   "to": [
+    -950,
+    2150
+   ]
+  },
+  {
+   "name": "Battersea Park",
+   "real": [
+    -1998,
+    3156
+   ],
+   "to": [
+    -1700,
+    2450
+   ]
+  },
+  {
+   "name": "Vauxhall",
+   "real": [
+    309,
+    2366
+   ],
+   "to": [
+    300,
+    1950
+   ]
+  },
+  {
+   "name": "Oval",
+   "real": [
+    1023,
+    2833
+   ],
+   "to": [
+    950,
+    2200
+   ]
+  },
+  {
+   "name": "Stockwell",
+   "real": [
+    344,
+    3902
+   ],
+   "to": [
+    350,
+    2580
+   ]
+  },
+  {
+   "name": "Brixton",
+   "real": [
+    919,
+    4970
+   ],
+   "to": [
+    850,
+    3100
+   ]
+  },
+  {
+   "name": "Camberwell",
+   "real": [
+    2429,
+    3701
+   ],
+   "to": [
+    2050,
+    2500
+   ]
+  },
+  {
+   "name": "Elephant",
+   "real": [
+    1903,
+    1419
+   ],
+   "to": [
+    1650,
+    1280
+   ]
+  },
+  {
+   "name": "Bermondsey",
+   "real": [
+    4418,
+    1041
+   ],
+   "to": [
+    3650,
+    830
+   ]
+  },
+  {
+   "name": "Tower Bridge",
+   "real": [
+    3628,
+    206
+   ],
+   "to": [
+    3330,
+    190
+   ]
+  },
+  {
+   "name": "Bank",
+   "real": [
+    2686,
+    -662
+   ],
+   "to": [
+    2420,
+    -630
+   ]
+  },
+  {
+   "name": "Wapping",
+   "real": [
+    4972,
+    317
+   ],
+   "to": [
+    3800,
+    290
+   ]
+  },
+  {
+   "name": "Whitechapel",
+   "real": [
+    4716,
+    -1353
+   ],
+   "to": [
+    3550,
+    -1050
+   ]
+  },
+  {
+   "name": "Shoreditch",
+   "real": [
+    3607,
+    -1798
+   ],
+   "to": [
+    2900,
+    -1450
+   ]
+  },
+  {
+   "name": "Hoxton",
+   "real": [
+    3448,
+    -2688
+   ],
+   "to": [
+    2700,
+    -2000
+   ]
+  },
+  {
+   "name": "Angel",
+   "real": [
+    1522,
+    -2766
+   ],
+   "to": [
+    1350,
+    -2150
+   ]
+  },
+  {
+   "name": "King's Cross",
+   "real": [
+    274,
+    -2610
+   ],
+   "to": [
+    220,
+    -2050
+   ]
+  },
+  {
+   "name": "Euston",
+   "real": [
+    -412,
+    -2321
+   ],
+   "to": [
+    -380,
+    -1850
+   ]
+  },
+  {
+   "name": "Camden Town",
+   "real": [
+    -1028,
+    -3546
+   ],
+   "to": [
+    -950,
+    -2350
+   ]
+  },
+  {
+   "name": "Primrose Hill",
+   "real": [
+    -2289,
+    -3568
+   ],
+   "to": [
+    -2000,
+    -2400
+   ]
+  },
+  {
+   "name": "Regent's Park",
+   "real": [
+    -2026,
+    -2666
+   ],
+   "to": [
+    -1800,
+    -1880
+   ]
+  },
+  {
+   "name": "Albert Hall",
+   "real": [
+    -3439,
+    707
+   ],
+   "to": [
+    -2600,
+    650
+   ]
+  }
+ ],
+ "global_scale": 0.88
+}

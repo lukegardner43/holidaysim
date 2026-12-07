@@ -1,0 +1,18 @@
+{
+ "name": "Compressed London v2",
+ "note": "About 30 km2: the river core (West End, City & Southwark) whole; Hyde Park beside Mayfair; a top row of Camden, King's Cross, Angel, Shoreditch, Mile End & Bow; a bottom row of Chelsea & Battersea, Brixton and Camberwell. Real streets and buildings at 1:1 inside each block.",
+ "zones": [
+  {"name": "Camden",              "x0": -1500, "x1": -300,  "z0": -4100, "z1": -3200, "dx": -900,  "dz": 1750},
+  {"name": "King's Cross",        "x0": -150,  "x1": 800,   "z0": -2950, "z1": -2050, "dx": -1050, "dz": 600},
+  {"name": "Angel",               "x0": 1000,  "x1": 2310,  "z0": -3200, "z1": -2300, "dx": -1250, "dz": 850},
+  {"name": "Shoreditch",          "x0": 3300,  "x1": 4420,  "z0": -2300, "z1": -1400, "dx": -2240, "dz": -100},
+  {"name": "Mile End & Bow",      "x0": 6200,  "x1": 7600,  "z0": -2700, "z1": -1800, "dx": -4020, "dz": 300},
+  {"name": "Hyde Park",           "x0": -2850, "x1": -1750, "z0": -1450, "z1": 1700,  "dx": 450,   "dz": 0},
+  {"name": "West End",            "x0": -1300, "x1": 1060,  "z0": -1450, "z1": 1700,  "dx": 0,     "dz": 0},
+  {"name": "City & Southwark",    "x0": 1480,  "x1": 4000,  "z0": -1500, "z1": 1650,  "dx": -420,  "dz": 0},
+  {"name": "Chelsea West",        "x0": -2750, "x1": -2400, "z0": 2100,  "z1": 3300,  "dx": 350,   "dz": -400},
+  {"name": "Chelsea & Battersea", "x0": -2050, "x1": 1060,  "z0": 2100,  "z1": 3300,  "dx": 0,     "dz": -400},
+  {"name": "Brixton",             "x0": 400,   "x1": 1500,  "z0": 4450,  "z1": 5650,  "dx": 660,   "dz": -2800},
+  {"name": "Camberwell",          "x0": 1800,  "x1": 3220,  "z0": 3250,  "z1": 4450,  "dx": 360,   "dz": -1600}
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "src": "near side 462",
+ "segs": [
+  {
+   "mat": "portland",
+   "col": "#e2d9c6",
+   "trim": "#a9573f",
+   "frame": "#f3f1ea",
+   "floors": 6,
+   "gh": 5.0,
+   "fh": 3.3,
+   "top": 22.6,
+   "bays": 3,
+   "bayw": 0.42,
+   "win": "1/1",
+   "sur": "band",
+   "pil": true,
+   "bands": [
+    0,
+    4
+   ],
+   "cornice": true,
+   "cd": 0.6,
+   "mansard": {
+    "h": 3.2,
+    "set": 1.2,
+    "col": "#5a6068"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "SUSHIDOG",
+      0,
+      0.5,
+      "#2b1d16",
+      "#e8c66a"
+     ],
+     [
+      "BREAK POINT",
+      0.5,
+      1,
+      "#2b1d16",
+      "#ffffff"
+     ]
+    ]
+   },
+   "frac": [
+    0,
+    1
+   ]
+  }
+ ]
+}

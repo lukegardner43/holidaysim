@@ -1,0 +1,183 @@
+{
+ "src": "side views 225/260/276 (labelled south, show the north side)",
+ "segs": [
+  {
+   "frac": [
+    0,
+    0.26
+   ],
+   "mat": "glass",
+   "col": "#5f7480",
+   "trim": "#c9ccc9",
+   "frame": "#2e3a40",
+   "floors": 5,
+   "gh": 4.6,
+   "fh": 3.3,
+   "top": 18.5,
+   "bays": 8,
+   "bayw": 0.9,
+   "win": "plate",
+   "cornice": false,
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "Coutts",
+      0,
+      1,
+      "#1f2a3a",
+      "#e9e2d0"
+     ]
+    ]
+   }
+  },
+  {
+   "frac": [
+    0.26,
+    0.9
+   ],
+   "mat": "stucco",
+   "col": "#ece4cc",
+   "trim": "#f2ebd8",
+   "frame": "#f4f2ec",
+   "floors": 4,
+   "gh": 4.5,
+   "fh": 3.3,
+   "top": 15.6,
+   "bays": 21,
+   "bayw": 0.45,
+   "win": "6/6",
+   "sur": "band",
+   "floor": {
+    "1": {
+     "sur": "pediment"
+    }
+   },
+   "bal": [
+    1
+   ],
+   "baltype": "iron",
+   "balus": true,
+   "bands": [
+    0
+   ],
+   "cornice": true,
+   "cd": 0.55,
+   "panels": [
+    {
+     "f": [
+      0.82,
+      0.95
+     ],
+     "y0": 7.6,
+     "y1": 8.2,
+     "text": "WEST STRAND",
+     "col": "#ece4cc",
+     "fg": "#2a2a2a"
+    }
+   ],
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "Social Bite",
+      0.0,
+      0.125,
+      "#1f2a2a",
+      "#ffffff"
+     ],
+     [
+      "Accessorize",
+      0.125,
+      0.25,
+      "#111111",
+      "#ffffff"
+     ],
+     [
+      "Coffee & Real",
+      0.25,
+      0.375,
+      "#2f3e2a",
+      "#ffffff"
+     ],
+     [
+      "Jigsaw",
+      0.375,
+      0.5,
+      "#111111",
+      "#ffffff"
+     ],
+     [
+      "GAIL's",
+      0.5,
+      0.625,
+      "#2c2c2c",
+      "#f3e7cf"
+     ],
+     [
+      "Three",
+      0.625,
+      0.75,
+      "#111111",
+      "#ffffff"
+     ],
+     [
+      "Whittard",
+      0.75,
+      0.875,
+      "#1f3a5f",
+      "#ffffff"
+     ],
+     [
+      "The Stranded",
+      0.875,
+      1.0,
+      "#1f4a32",
+      "#e8c66a"
+     ]
+    ]
+   }
+  },
+  {
+   "frac": [
+    0.9,
+    1
+   ],
+   "mat": "stucco",
+   "col": "#ece4cc",
+   "trim": "#f2ebd8",
+   "frame": "#f4f2ec",
+   "floors": 5,
+   "gh": 4.5,
+   "fh": 3.3,
+   "top": 19.0,
+   "bays": 2,
+   "bayw": 0.42,
+   "win": "6/6",
+   "head": "arch",
+   "bal": [
+    1
+   ],
+   "baltype": "iron",
+   "balus": true,
+   "cornice": true,
+   "mansard": {
+    "h": 3.2,
+    "set": 2.0,
+    "col": "#6a6f74",
+    "dormers": false
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "",
+      0,
+      1,
+      "#2a2a2a"
+     ]
+    ]
+   }
+  }
+ ]
+}

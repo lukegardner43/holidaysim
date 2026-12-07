@@ -1,0 +1,59 @@
+{
+ "src": "near side 611",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "portland",
+   "col": "#dcd5c6",
+   "trim": "#e2dbcd",
+   "frame": "#1d2226",
+   "floors": 7,
+   "gh": 4.4,
+   "fh": 3.2,
+   "top": 23.6,
+   "bays": 9,
+   "bayw": 0.45,
+   "win": "case",
+   "floor": {
+    "1": {
+     "winh": 0.8
+    }
+   },
+   "bands": [
+    0,
+    1
+   ],
+   "cornice": true,
+   "cd": 0.4,
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "Oche",
+      0,
+      0.3,
+      "#b3201f",
+      "#ffffff"
+     ],
+     [
+      "Boots",
+      0.32,
+      0.62,
+      "#1b3f8f",
+      "#ffffff"
+     ],
+     [
+      "Cards Galore",
+      0.64,
+      1,
+      "#7a1f2b",
+      "#ffffff"
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,94 @@
+{
+ "src": "north_07+north_08",
+ "segs": [
+  {
+   "frac": [
+    0,
+    0.24
+   ],
+   "mat": "render",
+   "col": "#efebe3",
+   "trim": "#2a2a2a",
+   "frame": "#2a2a2a",
+   "floors": 4,
+   "gh": 4.2,
+   "fh": 3.0,
+   "top": 13.6,
+   "bays": 2,
+   "bayw": 0.62,
+   "win": "case",
+   "bands": [
+    0,
+    1,
+    2
+   ],
+   "cornice": false,
+   "mansard": {
+    "h": 2.6,
+    "set": 1.6,
+    "col": "#4a4038",
+    "dormers": false
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "",
+      0,
+      1,
+      "#1f4e79"
+     ]
+    ]
+   }
+  },
+  {
+   "frac": [
+    0.24,
+    1
+   ],
+   "mat": "stucco",
+   "col": "#e4ddcf",
+   "trim": "#ece6da",
+   "frame": "#f1efe8",
+   "floors": 4,
+   "gh": 4.2,
+   "fh": 3.1,
+   "top": 14.6,
+   "bays": 5,
+   "bayw": 0.42,
+   "win": "2/2",
+   "sur": "band",
+   "bal": [
+    1,
+    2
+   ],
+   "balus": true,
+   "cornice": true,
+   "cd": 0.6,
+   "ch": 0.7,
+   "mansard": {
+    "h": 3.0,
+    "set": 1.2,
+    "col": "#5d636b"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "",
+      0.0,
+      0.22,
+      "#3a3f44"
+     ],
+     [
+      "nationwide",
+      0.22,
+      1.0,
+      "#f3f3f1",
+      "#1d2a6b"
+     ]
+    ]
+   }
+  }
+ ]
+}

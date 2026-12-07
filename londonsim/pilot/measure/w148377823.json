@@ -1,0 +1,35 @@
+{
+ "src": "side north 331",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "portland",
+   "col": "#a39a88",
+   "trim": "#aaa290",
+   "frame": "#e9e6df",
+   "floors": 6,
+   "gh": 5.0,
+   "fh": 3.1,
+   "top": 21.6,
+   "bays": 2,
+   "bayw": 0.5,
+   "win": "2/2",
+   "sur": "band",
+   "cornice": true,
+   "cd": 0.6,
+   "ground": {
+    "kind": "arcade",
+    "doors": [
+     0.27,
+     0.73
+    ],
+    "dw": 2.6,
+    "dh": 4.4,
+    "arch": true
+   }
+  }
+ ]
+}

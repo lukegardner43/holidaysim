@@ -2,6 +2,8 @@
 
 **Villa Escape 3D**: a family holiday in Chiclana, Andalucía, in a single `index.html` built on Three.js r128. It's playable at https://lukegardner43.github.io/holidaysim/.
 
+Also in this repo: [`londonsim/`](londonsim/), **Project London**, a real-scale London you can walk around, with the Strand's buildings modelled from street photos (https://lukegardner43.github.io/holidaysim/londonsim/).
+
 ## The family
 
 Six of you on this holiday. You play one of the five adults, and everyone else lives their own holiday around you:
