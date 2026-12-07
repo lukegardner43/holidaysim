@@ -37,6 +37,30 @@ Each building is rebuilt from the photos as real geometry, not a painted texture
 The measurements are by eye, so the models are faithful to the layout, materials and shops, but simplified in their
 detail (carved stonework, columns and exact window spacing).
 
+## Materials and light
+
+Walls, roads and pavements use photo-scanned materials instead of flat colours:
+
+- **Photo-scanned surfaces.** Nine CC0 scans from Poly Haven: London stock brick, red brick, Portland stone ashlar,
+  stucco, concrete, slate, asphalt, concrete paving flags and granite kerbs. Each is tinted by the colour measured from
+  the street photos, so a building keeps its own shade but gains real bricks, mortar, joints and stone grain, with
+  normal and roughness maps. The rest of London (the generic buildings) uses the same set.
+- **Weathering.** Soot streaks, grime at the foot of walls, large-scale staining, darker window reveals and soffits, and
+  rusticated channels on the ground floors.
+- **Windows with rooms behind them.** Each pane traces a view into a room: walls, floor and ceiling, a piece of furniture,
+  and blinds or curtains on some windows. Offices have ceiling lights. Shops are lit and stocked. The glass reflects
+  the sky and the street.
+- **Light.** Ambient occlusion darkens the corners and creases. The shade is a neutral grey instead of navy blue, because
+  bounce light from the sunlit buildings opposite is now counted. At night, street lamps and shop light warm the
+  pavements and the lower floors, and the moonlight is fainter.
+
+| Quality tier | Texture set | Download | GPU memory |
+| --- | --- | --- | --- |
+| High | 1k albedo, 512 normals | 3.2 MB | about 75 MB |
+| Medium and Low | 512 throughout | 1.3 MB | about 25 MB |
+
+`tools/tex_prep.py` builds `assets/tex/` from the Poly Haven downloads, using the layer list at the top of the script.
+
 ## How it was made
 
 1. `pilot/frontages.py` lists every building fronting the Strand and the walls that face the street.
@@ -56,4 +80,6 @@ photo scripts need your own Mapillary token in `MAPILLARY_TOKEN`.
 - Map data © OpenStreetMap contributors (ODbL).
 - Terrain: Mapzen / AWS Terrain Tiles.
 - Façade measurements from Mapillary street-level photos (CC BY-SA 4.0), mainly the 2025 360° sequence by NatchaponJ.
+- Materials: CC0 scans from Poly Haven (polyhaven.com): yellow_brick, red_brick, sandstone_blocks_08, white_stucco,
+  concrete_wall_001, roof_slates_03, asphalt_07, concrete_tiles_02 and granite_tile_04.
 - Engine: Three.js r128 and the open-world-web-game skill.

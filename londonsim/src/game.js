@@ -5,7 +5,7 @@
 OW.init(document.getElementById('c'));
 // London light: a cooler, softer palette than the skill's default (lower sun, more haze), and the sun path of 51.5 N
 OW.PAL.forEach(k=>{if(k.t===19.7){k.mid=0x8a7c9c;k.top=0x2c3a72;}if(k.t===20.6){k.mid=0x343a6c;}k.fd*=1.15;if(k.t>=9&&k.t<=16.5){k.hor=0xd6e2ea;k.fog=0xc9d6df;k.mid=0x6ea6d8;}});
-OW.sky({lat:51.5}).shadows({near:52,far:520}).postFX({bloom:0.3,sat:1.02,vignette:0.22});
+OW.sky({lat:51.5}).shadows({near:52,far:520}).postFX({bloom:0.3,sat:1.0,vignette:0.22,wb:[1.035,1.0,0.95]});
 OW.camera.far=12000;OW.camera.updateProjectionMatrix();OW.scene.fog.density=0.00018;
 const lbar=document.getElementById('lbar'),lst=document.getElementById('lst'),loadEl=document.getElementById('load');
 const fmtMB=b=>(b/1048576).toFixed(1)+' MB';

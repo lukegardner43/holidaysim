@@ -3842,18 +3842,18 @@ OW.start=function(){let last=performance.now();
 // stars and a moon. OW.setTime(hour) blends the palette keyframes below and moves the lights; OW.night is 0 by day
 // and 1 at night (use it for window and lamp glow). Sun path: rises in the east (+x), crosses the south (+z), sets west.
 OW.PAL=[
-  {t:0,   top:0x040914,mid:0x0a1428,hor:0x18284a,gnd:0x0b0f18,sun:0x9fb4ff,si:0.3, hs:0x40508a,hg:0x141418,hi:0.45,fog:0x16223a,fd:0.00030,ex:1.0, glow:0x000000},
-  {t:5.6, top:0x050b18,mid:0x0e1832,hor:0x2a2a50,gnd:0x0b0f18,sun:0x9fb4ff,si:0.3, hs:0x40508a,hg:0x141418,hi:0.45,fog:0x1e2440,fd:0.00030,ex:1.0, glow:0x000000},
+  {t:0,   top:0x040914,mid:0x0a1428,hor:0x18284a,gnd:0x0b0f18,sun:0xa8b4d8,si:0.2, hs:0x3c4058,hg:0x1c1814,hi:0.38,fog:0x16223a,fd:0.00030,ex:1.0, glow:0x000000},
+  {t:5.6, top:0x050b18,mid:0x0e1832,hor:0x2a2a50,gnd:0x0b0f18,sun:0xa8b4d8,si:0.2, hs:0x3c4058,hg:0x1c1814,hi:0.38,fog:0x1e2440,fd:0.00030,ex:1.0, glow:0x000000},
   {t:6.5, top:0x1a2c60,mid:0x5a4a80,hor:0xf09a78,gnd:0x3a3036,sun:0xffb890,si:0.5, hs:0x8a8ab0,hg:0x5a4a40,hi:0.45,fog:0xc08878,fd:0.00034,ex:1.05,glow:0xff9a60},
   {t:7.6, top:0x2a64b0,mid:0x86b4e0,hor:0xffd4a8,gnd:0x8a7a60,sun:0xffd8a8,si:1.0, hs:0xb8d4f0,hg:0xb09070,hi:0.45,fog:0xe8c8a8,fd:0.00026,ex:1.05,glow:0xffc080},
-  {t:9.3, top:0x1d62b8,mid:0x58a6e6,hor:0xcfe8f6,gnd:0xa89878,sun:0xfff2dc,si:1.3, hs:0xcfe6ff,hg:0xc8ad85,hi:0.42,fog:0xc0dcee,fd:0.00020,ex:1.03,glow:0xfff0c0},
-  {t:12.5,top:0x1656ae,mid:0x3c9ae0,hor:0xc0e6fc,gnd:0xb0a080,sun:0xfffaf0,si:1.4, hs:0xd0e8ff,hg:0xd0b48a,hi:0.42,fog:0xb8daf0,fd:0.00018,ex:1.02,glow:0xfff4d0},
-  {t:16.5,top:0x1a5aae,mid:0x48a0e0,hor:0xd4eaf4,gnd:0xb0a080,sun:0xfff0d6,si:1.35,hs:0xd0e6ff,hg:0xd0b48a,hi:0.42,fog:0xc8e0ec,fd:0.00020,ex:1.03,glow:0xfff0c0},
+  {t:9.3, top:0x2a6ab8,mid:0x68ade4,hor:0xcfe8f6,gnd:0xa89878,sun:0xfff2dc,si:1.3, hs:0xcfe6ff,hg:0xc8ad85,hi:0.42,fog:0xc0dcee,fd:0.00020,ex:1.03,glow:0xfff0c0},
+  {t:12.5,top:0x2462b0,mid:0x58a6e0,hor:0xc0e6fc,gnd:0xb0a080,sun:0xfffaf0,si:1.4, hs:0xd0e8ff,hg:0xd0b48a,hi:0.42,fog:0xb8daf0,fd:0.00018,ex:1.02,glow:0xfff4d0},
+  {t:16.5,top:0x2864b0,mid:0x60a8e0,hor:0xd4eaf4,gnd:0xb0a080,sun:0xfff0d6,si:1.35,hs:0xd0e6ff,hg:0xd0b48a,hi:0.42,fog:0xc8e0ec,fd:0.00020,ex:1.03,glow:0xfff0c0},
   {t:18.4,top:0x2a58a0,mid:0x80a8cc,hor:0xffcc88,gnd:0x9a8060,sun:0xffc88a,si:1.2, hs:0xc8ccdc,hg:0xb89878,hi:0.45,fog:0xf0c890,fd:0.00026,ex:1.08,glow:0xffa040},
   {t:19.7,top:0x2c3470,mid:0xb46a8c,hor:0xffa058,gnd:0x6a5048,sun:0xffa870,si:0.75,hs:0xa89ab8,hg:0x8a6858,hi:0.42,fog:0xe0a080,fd:0.00034,ex:1.1, glow:0xff6020},
   {t:20.6,top:0x10183e,mid:0x3a3070,hor:0xb8605a,gnd:0x2a2028,sun:0x9a88ff,si:0.35,hs:0x5a5890,hg:0x2a2028,hi:0.42,fog:0x4a3a5a,fd:0.00034,ex:1.05,glow:0xc04030},
-  {t:21.5,top:0x040914,mid:0x0a1428,hor:0x18284a,gnd:0x0b0f18,sun:0x9fb4ff,si:0.3, hs:0x40508a,hg:0x141418,hi:0.45,fog:0x16223a,fd:0.00030,ex:1.0, glow:0x000000},
-  {t:24,  top:0x040914,mid:0x0a1428,hor:0x18284a,gnd:0x0b0f18,sun:0x9fb4ff,si:0.3, hs:0x40508a,hg:0x141418,hi:0.45,fog:0x16223a,fd:0.00030,ex:1.0, glow:0x000000}];
+  {t:21.5,top:0x040914,mid:0x0a1428,hor:0x18284a,gnd:0x0b0f18,sun:0xa8b4d8,si:0.2, hs:0x3c4058,hg:0x1c1814,hi:0.38,fog:0x16223a,fd:0.00030,ex:1.0, glow:0x000000},
+  {t:24,  top:0x040914,mid:0x0a1428,hor:0x18284a,gnd:0x0b0f18,sun:0xa8b4d8,si:0.2, hs:0x3c4058,hg:0x1c1814,hi:0.38,fog:0x16223a,fd:0.00030,ex:1.0, glow:0x000000}];
 OW.hour=10;OW.night=0;OW.lightDir=new T.Vector3(0,1,0);   // lightDir: toward the sun (or the moon at night)
 OW.sky=function(opts){opts=opts||{};const S=OW.scene;
   const sm=new T.ShaderMaterial({uniforms:{top:{value:new T.Color()},mid:{value:new T.Color()},hor:{value:new T.Color()},gnd:{value:new T.Color()},sunDir:{value:new T.Vector3(0,1,0)},sunCol:{value:new T.Color()},glow:{value:1}},
@@ -3949,21 +3949,36 @@ OW.postFX=function(opts){opts=opts||{};const R=OW.renderer;
   const down=mat('uniform sampler2D tSrc;uniform vec2 uTexel;varying vec2 vUv;\nvoid main(){vec2 h=uTexel;vec3 s=texture2D(tSrc,vUv).rgb*4.0+texture2D(tSrc,vUv-h).rgb+texture2D(tSrc,vUv+h).rgb+texture2D(tSrc,vUv+vec2(h.x,-h.y)).rgb+texture2D(tSrc,vUv+vec2(-h.x,h.y)).rgb;gl_FragColor=vec4(s/8.0,1.0);}',tex());
   const up=mat('uniform sampler2D tSrc;uniform vec2 uTexel;varying vec2 vUv;\nvoid main(){vec2 h=uTexel;vec3 s=texture2D(tSrc,vUv+vec2(-h.x,0.0)).rgb+texture2D(tSrc,vUv+vec2(h.x,0.0)).rgb+texture2D(tSrc,vUv+vec2(0.0,-h.y)).rgb+texture2D(tSrc,vUv+vec2(0.0,h.y)).rgb;\n'+
     's+=2.0*(texture2D(tSrc,vUv+0.5*h).rgb+texture2D(tSrc,vUv-0.5*h).rgb+texture2D(tSrc,vUv+0.5*vec2(h.x,-h.y)).rgb+texture2D(tSrc,vUv+0.5*vec2(-h.x,h.y)).rgb);gl_FragColor=vec4(s/12.0,1.0);}',tex(),T.AdditiveBlending);
-  const fin=mat('uniform sampler2D tScene,tBloom;uniform float uExp,uBloom,uSat,uVig;varying vec2 vUv;\n'+
+  // ambient occlusion from the depth buffer: pairs of taps either side of the pixel; on a plane 1/z is linear across the
+  // screen, so the pair's sum cancels and only creases (wall into pavement, reveals, under cornices, between buildings)
+  // darken. Radius about 0.5 m in the world, fades out past 150 m and on the sky. Costs 12 depth reads a pixel.
+  const AO_FS='uniform sampler2D tDepth;uniform float uNear,uFar,uPS,uAO;uniform vec2 uTx;varying vec2 vUv;\n'+
+    'float lz(vec2 uv){float z=texture2D(tDepth,uv).x*2.0-1.0;return 2.0*uNear*uFar/(uFar+uNear-z*(uFar-uNear));}\n'+
+    'void main(){if(uAO<=0.0){gl_FragColor=vec4(1.0);return;}float z0=lz(vUv);float fade=1.0-smoothstep(70.0,150.0,z0);if(fade<=0.0){gl_FragColor=vec4(1.0);return;}\n'+
+    ' float r=clamp(0.5*uPS/z0,2.0,60.0),h=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))),occ=0.0;\n'+
+    ' for(int i=0;i<6;i++){float a=(float(i)+h)*0.5236,rr=r*(0.3+0.7*fract(h*5.37+float(i)*0.618));vec2 o=vec2(cos(a),sin(a))*rr*uTx;\n'+
+    '  float z1=lz(vUv+o),z2=lz(vUv-o),c=(z0/z1+z0/z2-2.0)*z0;float rg=(1.0-smoothstep(0.8,2.0,abs(z0-z1)))*(1.0-smoothstep(0.8,2.0,abs(z0-z2)));occ+=clamp(c/0.18,0.0,1.0)*rg;}\n'+
+    ' gl_FragColor=vec4(vec3(1.0-uAO*fade*occ/6.0),1.0);}';
+  const aoU={tDepth:{value:rt.depthTexture},uNear:{value:0.1},uFar:{value:1000},uPS:{value:500},uTx:{value:new T.Vector2()},uAO:{value:opts.ao==null?(OW.QUALITY==='high'?0.6:0.45):opts.ao}};
+  const aoMat=mat(AO_FS,aoU),aoRT=new T.WebGLRenderTarget(4,4,{format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});aoRT.texture.generateMipmaps=false;
+  const fin=mat('uniform sampler2D tScene,tBloom,tAO;uniform float uExp,uBloom,uSat,uVig;uniform vec2 uAoTx;uniform vec3 uWB;varying vec2 vUv;\n'+
+    'float ssao(){vec2 d=uAoTx*0.75;return 0.25*(texture2D(tAO,vUv+d).r+texture2D(tAO,vUv-d).r+texture2D(tAO,vUv+vec2(d.x,-d.y)).r+texture2D(tAO,vUv+vec2(-d.x,d.y)).r);}\n'+
     'vec3 RRT(vec3 v){vec3 a=v*(v+0.0245786)-0.000090537;vec3 b=v*(0.983729*v+0.4329510)+0.238081;return a/b;}\n'+
     'vec3 aces(vec3 c){const mat3 I=mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777));\n'+
     'const mat3 O=mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602));c*=uExp/0.6;c=I*c;c=RRT(c);c=O*c;return clamp(c,0.0,1.0);}\n'+
-    'void main(){vec3 c=ppSafe(texture2D(tScene,vUv).rgb)+texture2D(tBloom,vUv).rgb*uBloom;c=aces(max(c,0.0));float l=ppLum(c);c=max(mix(vec3(l),c,uSat),0.0);\n'+
+    'void main(){vec3 c=ppSafe(texture2D(tScene,vUv).rgb)*ssao()+texture2D(tBloom,vUv).rgb*uBloom;c*=uWB;c=aces(max(c,0.0));float l=ppLum(c);c=max(mix(vec3(l),c,uSat),0.0);\n'+
     'vec2 q=(vUv-0.5)*1.55;c*=1.0-uVig*pow(dot(q,q),1.35);c=ppSRGB(clamp(c,0.0,1.0));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/255.0;gl_FragColor=vec4(c,1.0);}',
-    {tScene:{value:rt.texture},tBloom:{value:mips[0].texture},uExp:{value:1},uBloom:{value:opts.bloom||0.25},uSat:{value:opts.sat||1.06},uVig:{value:opts.vignette||0.2}});
+    {tScene:{value:rt.texture},tBloom:{value:mips[0].texture},tAO:{value:aoRT.texture},uAoTx:{value:new T.Vector2()},uExp:{value:1},uBloom:{value:opts.bloom||0.25},uSat:{value:opts.sat||1.06},uVig:{value:opts.vignette||0.2},
+     uWB:{value:new T.Vector3(1,1,1).fromArray(opts.wb||[1,1,1])}});
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),fin),qs=new T.Scene(),oc=new T.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;qs.add(quad);
   const pass=(m,src,dst,w,h)=>{quad.material=m;if(m.uniforms.tSrc)m.uniforms.tSrc.value=src;if(m.uniforms.uTexel)m.uniforms.uTexel.value.set(1/w,1/h);R.setRenderTarget(dst);R.render(qs,oc);};
-  OW.post={on:true,rt,fin,
-    resize(){const s=new T.Vector2();R.getDrawingBufferSize(s);rt.setSize(s.x,s.y);let w=s.x,h=s.y;mips.forEach(m=>{w=Math.max(1,w>>1);h=Math.max(1,h>>1);m.setSize(w,h);});},
+  OW.post={on:true,rt,fin,ao:aoU.uAO,
+    resize(){const s=new T.Vector2();R.getDrawingBufferSize(s);rt.setSize(s.x,s.y);aoRT.setSize(Math.max(1,s.x>>1),Math.max(1,s.y>>1));let w=s.x,h=s.y;mips.forEach(m=>{w=Math.max(1,w>>1);h=Math.max(1,h>>1);m.setSize(w,h);});},
     render(){R.toneMapping=T.NoToneMapping;R.setRenderTarget(rt);R.render(OW.scene,OW.camera);const ex=OW.exposure||1;bright.uniforms.uExp.value=ex;
       pass(bright,rt.texture,mips[0],mips[0].width,mips[0].height);for(let i=1;i<mips.length;i++)pass(down,mips[i-1].texture,mips[i],mips[i-1].width,mips[i-1].height);
       for(let i=mips.length-1;i>0;i--){R.autoClear=false;pass(up,mips[i].texture,mips[i-1],mips[i].width,mips[i].height);R.autoClear=true;}
-      fin.uniforms.uExp.value=ex;quad.material=fin;R.setRenderTarget(null);R.render(qs,oc);}};
+      {const C=OW.camera;aoU.uNear.value=C.near;aoU.uFar.value=C.far;aoU.uTx.value.set(1/rt.width,1/rt.height);aoU.uPS.value=0.5*rt.height/Math.tan(C.fov*Math.PI/360);pass(aoMat,null,aoRT,aoRT.width,aoRT.height);}
+      fin.uniforms.uAoTx.value.set(1/aoRT.width,1/aoRT.height);fin.uniforms.uExp.value=ex;quad.material=fin;R.setRenderTarget(null);R.render(qs,oc);}};
   OW.post.resize();return OW;};
 // ===================== batching: static merges, shadow proxies, instancing, model LODs =====================
 // The draw-call tools that kept a 1.5M-triangle phone scene under 250 calls:
@@ -4272,6 +4287,41 @@ OW.ldnFarGround=function(){const L=OW.L,HM=L.W.heights,step=2,nx=Math.floor((HM.
   for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,d=a+nx,e=d+1;I.push(a,d,b,b,d,e);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('color',new T.BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();g.computeBoundingSphere();
   const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));m.receiveShadow=true;m.name='farGround';OW.scene.add(m);return m;};
+// ===================== London PBR layers: photo-scanned CC0 materials as two texture arrays =====================
+// assets/tex/<1k|512>/ holds one albedo and one normal+roughness JPEG per material (tools/tex_prep.py, from Poly Haven
+// CC0 scans). Albedo is divided by its own mean colour, so x2 in the shader gives a mean of 1 that is then multiplied by a
+// tint (a measured façade colour, or the material's own mean); normals are OpenGL x,y with roughness in blue.
+// Both go into one sampler2DArray each, so a façade, road or pavement shader picks its layer by index in one draw call.
+// Until the images arrive the arrays hold neutral texels (flat normal, albedo 1): everything renders from its tint alone.
+// WebGL1 has no texture arrays: OW.ldnPBR().ok is false and the shaders keep their procedural fallbacks.
+OW.PBR_L={stock:0,redbrick:1,portland:2,stucco:3,concrete:4,slate:5,asphalt:6,flags:7,granite:8};
+OW.ldnPBR=function(){if(OW._pbr)return OW._pbr;const R=OW.renderer,ok=!!(R&&R.capabilities&&R.capabilities.isWebGL2),N=9;
+  const mk=(r,g,b)=>{const d=new Uint8Array(4*4*4*N);for(let i=0;i<d.length;i+=4){d[i]=r;d[i+1]=g;d[i+2]=b;d[i+3]=255;}
+    const t=new T.DataTexture2DArray(d,4,4,N);t.format=T.RGBAFormat;t.type=T.UnsignedByteType;t.wrapS=t.wrapT=T.RepeatWrapping;
+    t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(OW.QUALITY==='low'?4:8,R?R.capabilities.getMaxAnisotropy():1);t.needsUpdate=true;return t;};
+  const P={ok,N,U:{tAlb:{value:ok?mk(187,187,187):null},tNrm:{value:ok?mk(128,128,200):null},uPBR:{value:0}},
+    // GLSL: albedo (mean 1 before tint), normal+roughness, and a normal perturbed with a frame from screen derivatives of
+    // (position, uv in any units): works on any face without tangents, mirrored UVs included
+    glsl:ok?`precision highp sampler2DArray;
+uniform sampler2DArray tAlb,tNrm;
+vec3 pbrAlb(vec2 uv,float L){return pow(texture(tAlb,vec3(uv,L)).rgb,vec3(2.2))*2.0;}
+vec3 pbrNR(vec2 uv,float L){return texture(tNrm,vec3(uv,L)).rgb;}
+vec3 pbrPerturb(vec3 pos,vec3 N,vec2 uv,vec2 nxy,float k){vec3 q0=dFdx(pos),q1=dFdy(pos);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 q1p=cross(q1,N),q0p=cross(N,q0);
+  vec3 Tg=q1p*s0.x+q0p*s1.x,Bg=q1p*s0.y+q0p*s1.y;float det=max(dot(Tg,Tg),dot(Bg,Bg));float sc=det==0.0?0.0:inversesqrt(det);vec2 m=(nxy*2.0-1.0)*k;
+  return normalize(Tg*(m.x*sc)+Bg*(m.y*sc)+N);}
+`:''};
+  OW._pbr=P;if(!ok)return P;
+  // load: 1k albedo + 512 normals on High, all 512 on Medium and Low (about 75 MB and 25 MB of GPU memory with mipmaps); rows flipped so v runs up the image (OpenGL normal maps stay right)
+  const dir=OW.ASSETS+'tex/'+(OW.QUALITY==='high'?'1k':'512')+'/';
+  const img=src=>new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>rej(new Error(src));im.src=src;});
+  (async()=>{try{const meta=await (await fetch(dir+'tex.json')).json(),n=Math.min(N,meta.layers.length);
+      const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
+      const fill=async(tex,pre,S)=>{cv.width=cv.height=S;const d=new Uint8Array(S*S*4*N);
+        for(let i=0;i<N;i++){if(i<n){const im=await img(dir+pre+String(i).padStart(2,'0')+'.jpg');g.setTransform(1,0,0,-1,0,S);g.drawImage(im,0,0,S,S);d.set(g.getImageData(0,0,S,S).data,i*S*S*4);}}
+        tex.image={data:d,width:S,height:S,depth:N};tex.onUpdate=()=>{tex.image={data:null,width:S,height:S,depth:N};tex.onUpdate=null;};tex.needsUpdate=true;};
+      await fill(P.U.tAlb.value,'alb_',meta.size);await fill(P.U.tNrm.value,'nrm_',meta.nsize||meta.size);P.U.uPBR.value=1;P.meta=meta;
+    }catch(e){console.warn('PBR textures not loaded:',e.message);}})();
+  return P;};
 // ===================== town: buildings and roads from WORLD data =====================
 // OW.town(WORLD, terrain, style, opts) turns OSM footprints into merged meshes per tile (opts.tile metres): two draw
 // calls a tile (walls, roofs) and one shadow proxy.
@@ -4681,24 +4731,32 @@ OW.ldnLabels=(()=>{const cv=document.createElement('canvas');cv.width=2048;cv.he
     flush(){if(dirty){tex.needsUpdate=true;dirty=false;}}};})();
 OW.ldnNightU={value:0};OW.ldnWetU={value:0};OW.ldnBuiltTex=null;
 // ---- materials (shared by every tile)
-OW.ldnMats=function(){if(OW._ldnMats)return OW._ldnMats;const TX=OW.ldnTextures();
+OW.ldnMats=function(){if(OW._ldnMats)return OW._ldnMats;const TX=OW.ldnTextures(),PB=OW.ldnPBR();
   const SKY=OW.skyParts?OW.skyParts.sm.uniforms:{top:{value:new T.Color(0x6a9ad0)},hor:{value:new T.Color(0xc8dcee)},gnd:{value:new T.Color(0x807060)}};
   const shopCols=OW.LSTY.shopCols.map(c=>OW.lin(c));
-  const wallMat=new T.MeshStandardMaterial({vertexColors:true,roughness:0.9});
+  const wallMat=new T.MeshStandardMaterial({vertexColors:true,roughness:0.9});if(PB.ok)wallMat.defines.LDN_PBR='';
   const U={uNight:OW.ldnNightU,uWet:OW.ldnWetU,uZen:SKY.top,uHor:SKY.hor,uGnd:SKY.gnd,tPl:{value:TX.plaster},tSl:{value:TX.slate},tAtlas:{value:OW.ldnLabels.tex},uShop:{value:shopCols},
-    tBuilt:{value:null},uTiles:{value:new T.Vector4(0,0,1,1)}};
+    tBuilt:{value:null},uTiles:{value:new T.Vector4(0,0,1,1)}};if(PB.ok)Object.assign(U,PB.U);else U.uPBR={value:0};
   OW.ldnWallU=U;
   const VS_HEAD='attribute vec4 aW;\nattribute vec4 aB;\nattribute vec4 aC;\nattribute float aT;\nuniform sampler2D tBuilt;\nuniform vec4 uTiles;\nvarying vec4 vW;\nvarying vec4 vB;\nvarying vec4 vC;\nvarying vec2 vF;\nvarying vec3 vWP;\nvarying vec3 vWN;\n';
   const VS_BODY='#include <project_vertex>\nvW=aW;vB=aB;vC=aC;vF=uv;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);\n'+
     '#ifdef LDN_FAR\n{float ti=mod(aT,1024.0),tj=floor(aT/1024.0);if(texture2D(tBuilt,(vec2(ti,tj)+0.5)/uTiles.zw).r>0.5)gl_Position=vec4(0.0,0.0,-2.0,1.0);}\n#endif\n';
-  const FS_HEAD=`uniform float uNight,uWet;uniform vec3 uZen,uHor,uGnd;uniform vec3 uShop[12];uniform sampler2D tPl,tSl,tAtlas;
+  const FS_HEAD=PB.glsl+`uniform float uPBR;
+vec3 palb(vec2 uv,float l){
+#ifdef LDN_PBR
+return mix(vec3(1.0),pbrAlb(uv,l),uPBR);
+#else
+return vec3(1.0);
+#endif
+}
+uniform float uNight,uWet;uniform vec3 uZen,uHor,uGnd;uniform vec3 uShop[12];uniform sampler2D tPl,tSl,tAtlas;
 varying vec4 vW;varying vec4 vB;varying vec4 vC;varying vec2 vF;varying vec3 vWP;varying vec3 vWN;
 float h31(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 s2l(vec3 c){return c*c*(0.3+0.7*c);}
 `;
   const FS_COL=`#include <color_fragment>
-float wRo=0.88,wFl=0.0;vec3 wEm=vec3(0.0);
+float wRo=0.88,wFl=0.0;vec3 wEm=vec3(0.0);float pL=-1.0,pK=0.0;vec2 pUV=vec2(0.0);
 {vec3 tint=diffuseColor.rgb;float u=vF.x,v=vF.y,seed=floor(vW.x+0.5),f0=vW.y,top=vW.z,L=vW.w;
 float door=floor(vB.x+0.5),flags=floor(vB.y+0.5),sty=floor(vB.z+0.5),ns=floor(vB.w+0.5),shop=floor(vC.x+0.5),slot=floor(vC.y+0.5),gf=vC.z,par=vC.w;
 float hs=fract(sin(seed*12.9898)*43758.5453),hs2=fract(hs*91.7+0.31),roofl=top-par;
@@ -4716,25 +4774,43 @@ else if(sty<7.5){st=3.6;bay=1.7;ww=1.38;wh=1.85;sil=0.9;bars=3.0;rec=0.12;frame=
 else if(sty<8.5){st=5.5;bay=6.0;ww=2.6;wh=1.0;sil=3.4;bars=3.0;rec=0.06;frame=vec3(0.45);}
 else{st=max(top-f0,1.0);bay=2.6;ww=0.95;wh=1.25;sil=0.45;bars=2.0;rec=0.45;}
 vec3 col=tint;float far=smoothstep(0.01,0.035,fw);
-if(sty<1.5){vec2 bp=vec2(u,v)/vec2(0.225,0.075);float row=floor(bp.y);bp.x+=mod(row,2.0)*0.5;vec2 cl=floor(bp),fb=fract(bp);
+if(sty<1.5){
+#ifdef LDN_PBR
+pL=sty<0.5?0.0:1.0;pK=1.0;pUV=vec2(u+seed*3.7,v)/(sty<0.5?2.0:1.4);col=tint*palb(pUV,pL)*(0.84+0.22*big)*(0.9+0.15*pl.g);wRo=0.9;
+#else
+vec2 bp=vec2(u,v)/vec2(0.225,0.075);float row=floor(bp.y);bp.x+=mod(row,2.0)*0.5;vec2 cl=floor(bp),fb=fract(bp);
   float bv=h21(cl+seed*7.0),bv2=h21(cl*1.37+seed);vec3 bc=tint*(0.66+0.6*bv)*(1.0-0.35*step(0.93,h21(cl*1.7+3.0)));bc=mix(bc,vec3(dot(bc,vec3(0.33)))*vec3(0.95,0.95,1.0),step(0.8,bv2)*0.5);bc=mix(bc,bc*vec3(1.2,0.85,0.7),step(0.92,bv2)*0.6);float mort=max(step(fb.y,0.13),step(fb.x,0.045));
   col=mix(mix(bc,vec3(0.6,0.58,0.54)*(0.75+0.3*pl.g),mort),tint*0.93,far);col*=(0.82+0.3*pl.g)*(0.84+0.22*big);wRo=0.9;
+#endif
+
   if(mod(floor(flags/64.0),2.0)>0.5){float aw2=9.0,ax2=mod(u,aw2)-aw2*0.5,ah=min(top-1.6,5.2),ar=aw2*0.36;bool inA=abs(ax2)<ar&&(v<ah-ar||length(vec2(ax2,v-(ah-ar)))<ar);
     bool ring=abs(ax2)<ar+0.36&&(v<ah-ar||length(vec2(ax2,v-(ah-ar)))<ar+0.36);float fill=h21(vec2(floor(u/aw2),seed));
     if(inA){col=fill<0.5?vec3(0.035,0.03,0.028)*(1.0+0.6*smoothstep(0.0,ah,v)):tint*0.55*(0.8+0.3*pl.g);if(fill>=0.5&&v<2.6&&abs(ax2)<1.4){col=vec3(0.1,0.11,0.12);wEm=vec3(1.0,0.8,0.55)*uNight*0.8;}wRo=0.95;}
     else if(ring)col*=0.78;}}
-else if(sty<2.5){col=tint*(0.86+0.16*pl.g);wRo=0.82;if(v<f0+gf&&v>f0&&fract((v-f0)/0.42)<0.07)col*=0.68;}
-else if(sty<3.5){vec2 sp=vec2(u,v)/vec2(0.76,0.38);sp.x+=mod(floor(sp.y),2.0)*0.5;vec2 sf=fract(sp);float j=max(step(sf.y,0.04),step(sf.x,0.02));
+else if(sty<2.5){pL=3.0;pK=0.45;pUV=vec2(u+seed,v)/2.0;col=tint*(0.86+0.16*pl.g)*palb(pUV,pL);wRo=0.82;if(v<f0+gf&&v>f0&&fract((v-f0)/0.42)<0.07)col*=0.68;}
+else if(sty<3.5){
+#ifdef LDN_PBR
+pL=2.0;pK=0.75;pUV=vec2(u+seed*2.3,v)/2.4;col=tint*(0.86+0.16*pl.g)*palb(pUV,pL);
+#else
+vec2 sp=vec2(u,v)/vec2(0.76,0.38);sp.x+=mod(floor(sp.y),2.0)*0.5;vec2 sf=fract(sp);float j=max(step(sf.y,0.04),step(sf.x,0.02));
   col=tint*(0.86+0.16*pl.g)*(0.92+0.12*h21(floor(sp)+seed));col=mix(col,col*0.86,j*(1.0-far));
+#endif
+
   if(v<f0+gf&&v>f0){float rj=fract((v-f0)/0.46);col*=rj<0.1?0.6:1.0;}
   col=mix(col,col*0.45,smoothstep(0.55,0.85,grime)*0.6*smoothstep(0.0,0.3,pl.r));wRo=0.85;}
 else if(sty<4.5){col=tint;}
-else if(sty<5.5){col=tint*(0.84+0.2*pl.g)*(0.95+0.05*sin(v*41.0));float jx=fract(u/bay),jy=fract((v-f0)/st);if(jx<0.012||jy<0.02)col*=0.72;col=mix(col,col*0.6,smoothstep(0.6,0.9,grime)*0.5);wRo=0.92;}
+else if(sty<5.5){pL=4.0;pK=0.8;pUV=vec2(u+seed,v)/1.5;col=tint*(0.84+0.2*pl.g)*(0.95+0.05*sin(v*41.0))*palb(pUV,pL);float jx=fract(u/bay),jy=fract((v-f0)/st);if(jx<0.012||jy<0.02)col*=0.72;col=mix(col,col*0.6,smoothstep(0.6,0.9,grime)*0.5);wRo=0.92;}
 else if(sty<6.5){vec2 bp=vec2(u,v)/vec2(0.225,0.075);bp.x+=mod(floor(bp.y),2.0)*0.5;vec2 fb=fract(bp);float mort=max(step(fb.y,0.12),step(fb.x,0.04));
   col=mix(tint*(0.9+0.15*h21(floor(bp)+seed)),tint*1.08,mort*0.8);col=mix(col,tint,far);col*=0.9+0.12*pl.g;}
-else if(sty<7.5){col=tint*(0.86+0.16*pl.g);}
+else if(sty<7.5){pL=2.0;pK=0.4;pUV=vec2(u+seed,v)/2.4;col=tint*(0.86+0.16*pl.g)*palb(pUV,pL);}
 else if(sty<8.5){col=tint*(0.78+0.22*(0.5+0.5*sin(u*41.9)))*(0.85+0.2*pl.g);wRo=0.55;}
-else{col=tint*s2l(texture2D(tSl,vec2(u,v)/1.2).rgb)*2.1;wRo=0.7;}
+else{
+#ifdef LDN_PBR
+pL=5.0;pK=1.0;pUV=vec2(u,v)/3.0;col=tint*palb(pUV,pL)*0.95;
+#else
+col=tint*s2l(texture2D(tSl,vec2(u,v)/1.2).rgb)*2.1;
+#endif
+wRo=0.7;}
 if(sty>3.5&&sty<4.5){
   float fl=floor((v-f0)/st),fv=(v-f0)-fl*st,mw=1.5,pu=fract(u/mw)*mw;vec3 Rf=reflect(-V,n);float fres=0.1+0.9*pow(1.0-max(dot(V,n),0.0),4.0);
   vec3 sky=mix(uHor,uZen,smoothstep(0.0,0.6,Rf.y));float cb=smoothstep(0.16,0.0,Rf.y+0.05*sin(Rf.x*31.0+seed)+0.03*sin(Rf.z*57.0));sky=mix(sky,uGnd*0.45+tint*0.12,cb*0.85);
@@ -4804,10 +4880,10 @@ diffuseColor.rgb=col;}`;
   wallMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=VS_HEAD+sh.vertexShader.replace('#include <project_vertex>',VS_BODY);
     sh.fragmentShader=FS_HEAD+sh.fragmentShader.replace('#include <color_fragment>',FS_COL)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=wRo;')
-      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normal,wFl));')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n#ifdef LDN_PBR\nif(pL>-0.5&&wFl<0.25&&uPBR>0.5){vec3 pnr=pbrNR(pUV,pL);normal=pbrPerturb(-vViewPosition,normal,pUV,pnr.xy,pK);roughnessFactor=mix(roughnessFactor,roughnessFactor*(0.75+0.5*pnr.z),0.6);}\n#endif')
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=wEm*1.9;');};
-  wallMat.customProgramCacheKey=()=>'ldnFacade1';
-  const wallFar=wallMat.clone();wallFar.onBeforeCompile=sh=>{wallMat.onBeforeCompile(sh);sh.vertexShader='#define LDN_FAR\n'+sh.vertexShader;};wallFar.customProgramCacheKey=()=>'ldnFacade1F';
+  wallMat.customProgramCacheKey=()=>'ldnFacade2';
+  const wallFar=wallMat.clone();Object.assign(wallFar.defines,wallMat.defines);wallFar.onBeforeCompile=sh=>{wallMat.onBeforeCompile(sh);sh.vertexShader='#define LDN_FAR\n'+sh.vertexShader;};wallFar.customProgramCacheKey=()=>'ldnFacade2F';
   // roofs: the skill's roof shader, plus lead, gravel membrane and copper
   const roofMat=new T.MeshStandardMaterial({vertexColors:true,roughness:0.8});
   const RVS='attribute float aK;\nattribute float aT;\nuniform sampler2D tBuilt;\nuniform vec4 uTiles;\nvarying float vK;\nvarying vec2 vF;\nvarying vec3 vWP;\n';
@@ -4954,17 +5030,25 @@ OW.ldnMeshes=function(res,far){const M=OW.ldnMats(),out=[];
 //    brick viaducts with arches, railings round the squares, walls and hedges.
 // OW.ldnStreets(tile, data) -> {group, roadMask, streetAt(x,z)}. Masks are 1 m rasters: 1 carriageway, 2 pavement.
 OW.LCOV={'.':0,r:1,g:2,f:3,p:4,c:5,k:6,i:7,b:8};
-OW.ldnStreetMats=function(){if(OW._ldnSM)return OW._ldnSM;const TX=OW.ldnTextures(),U=OW.ldnMats().U,wet=OW.ldnWetU,night=OW.ldnNightU;
+OW.ldnStreetMats=function(){if(OW._ldnSM)return OW._ldnSM;const TX=OW.ldnTextures(),U=OW.ldnMats().U,wet=OW.ldnWetU,night=OW.ldnNightU,PB=OW.ldnPBR(),PU=PB.ok?PB.U:{uPBR:{value:0}},DEF=PB.ok?{LDN_PBR:''}:{};
+  // photo layers (54_ldn_pbr.js): asphalt, concrete flags, granite; a normal from the layer, perturbed in view space
+  const PNRM=(uv,k)=>PB.ok?'normal=pbrPerturb(-vViewPosition,normal,'+uv+',sNR.xy,'+k+');':'';
   const s2l='vec3 s2l(vec3 c){return c*c*(0.3+0.7*c);}\n';
   const wpVS=sh=>{sh.vertexShader='varying vec3 vWP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');};
   // ground with the cover raster (a per-tile texture, so each tile gets its own material sharing one program)
   const ground=new T.MeshStandardMaterial({roughness:0.95,color:0xffffff});
-  ground.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tCov:ground.userData.tCov,uO:ground.userData.uO,tGr:{value:TX.grass},tFl:{value:TX.flags},tAs:{value:TX.asph},tGv:{value:TX.gravel},tDi:{value:TX.dirt},uWet:wet});wpVS(sh);
-    sh.fragmentShader='uniform sampler2D tCov,tGr,tFl,tAs,tGv,tDi;uniform vec2 uO;uniform float uWet;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-float gRo=0.95;{vec2 w=vWP.xz,j=1.7*vec2(sin(w.x*0.83+sin(w.y*1.31)*1.7),cos(w.y*0.77+sin(w.x*1.13)*1.9));
+  ground.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tCov:ground.userData.tCov,uO:ground.userData.uO,tGr:{value:TX.grass},tFl:{value:TX.flags},tAs:{value:TX.asph},tGv:{value:TX.gravel},tDi:{value:TX.dirt},uWet:wet,uNight:night},PU);wpVS(sh);
+    sh.fragmentShader=PB.glsl+'uniform float uPBR,uNight;\nuniform sampler2D tCov,tGr,tFl,tAs,tGv,tDi;uniform vec2 uO;uniform float uWet;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float gRo=0.95;vec3 gNL=vec3(0.0);{vec2 w=vWP.xz,j=1.7*vec2(sin(w.x*0.83+sin(w.y*1.31)*1.7),cos(w.y*0.77+sin(w.x*1.13)*1.9));
 float id=floor(texture2D(tCov,(w-uO+j)/400.0).r*255.0+0.5);vec3 gr=s2l(texture2D(tGr,w/3.0).rgb)*1.25,c;
 float n=texture2D(tDi,w*0.037).g;
-if(id<0.5){c=mix(s2l(texture2D(tFl,w/2.4).rgb)*0.62,s2l(texture2D(tAs,w/6.0).rgb)*0.85,smoothstep(0.4,0.6,n));gRo=0.9;}
+if(id<0.5){
+#ifdef LDN_PBR
+c=mix(vec3(0.2,0.195,0.185)*pbrAlb(w/1.825,7.0),vec3(0.095,0.093,0.09)*pbrAlb(w/2.5,6.0),smoothstep(0.4,0.6,n));
+#else
+c=mix(s2l(texture2D(tFl,w/2.4).rgb)*0.62,s2l(texture2D(tAs,w/6.0).rgb)*0.85,smoothstep(0.4,0.6,n));
+#endif
+gRo=0.9;}
 else if(id<1.5){c=mix(gr*0.9,s2l(texture2D(tDi,w/4.0).rgb)*0.8,smoothstep(0.55,0.75,n)*0.6);}
 else if(id<2.5){c=gr*(0.92+0.16*n);}
 else if(id<3.5){c=mix(gr*0.6,s2l(texture2D(tDi,w/4.0).rgb)*0.7,0.35);}
@@ -4973,35 +5057,57 @@ else if(id<5.5){c=s2l(texture2D(tDi,w/4.0).rgb)*0.9;}
 else if(id<6.5){c=s2l(texture2D(tGv,w/2.0).rgb)*0.55;}
 else if(id<7.5){c=s2l(texture2D(tAs,w/6.0).rgb)*0.95;gRo=0.88;}
 else{c=vec3(0.75,0.68,0.5)*(0.85+0.2*n);}
-diffuseColor.rgb=c;gRo=mix(gRo,0.35,uWet*step(id,0.5)+uWet*step(6.5,id)*step(id,7.5));}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=gRo;');};
-  ground.customProgramCacheKey=()=>'ldnGround';
+gNL=c*uNight*vec3(0.95,0.86,0.72)*(id<0.5||(id>6.5&&id<7.5)?0.45:0.1);diffuseColor.rgb=c;gRo=mix(gRo,0.35,uWet*step(id,0.5)+uWet*step(6.5,id)*step(id,7.5));}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=gRo;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gNL;');};
+  ground.customProgramCacheKey=()=>'ldnGround2';Object.assign(ground.defines,DEF);
   // asphalt: world-space texture, tyre polish, patches; wet = dark and glossy
-  const asph=new T.MeshStandardMaterial({roughness:0.9,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-  asph.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tAs:{value:TX.asph},tDi:{value:TX.dirt},uWet:wet,uNight:night});wpVS(sh);
-    sh.fragmentShader='uniform sampler2D tAs,tDi;uniform float uWet,uNight;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-float aRo;{vec2 w=vWP.xz;float n=texture2D(tDi,w*0.021).g,p=texture2D(tDi,w*0.11+0.3).g;vec3 c=s2l(texture2D(tAs,w/6.0).rgb)*0.78;c*=0.86+0.24*n;c=mix(c,c*0.7,step(0.72,p)*0.6);
-float pud=smoothstep(0.55,0.75,texture2D(tDi,w*0.05+0.7).g);c*=1.0-0.45*uWet;aRo=mix(0.9,mix(0.32,0.05,pud),uWet);diffuseColor.rgb=c;}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=aRo;');};
-  asph.customProgramCacheKey=()=>'ldnAsph';
-  const pave=new T.MeshStandardMaterial({roughness:0.85,normalMap:TX.flagsN,normalScale:new T.Vector2(0.5,0.5)});
-  pave.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tFl:{value:TX.flags},tDi:{value:TX.dirt},uWet:wet});wpVS(sh);
-    sh.fragmentShader='uniform sampler2D tFl,tDi;uniform float uWet;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-float pRo;{vec2 w=vWP.xz;vec3 c=s2l(texture2D(tFl,w/2.4).rgb)*0.82;float n=texture2D(tDi,w*0.03).g;c*=0.88+0.2*n;c*=1.0-0.35*uWet;pRo=mix(0.85,0.3,uWet);diffuseColor.rgb=c;}`)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=pRo;').replace('#include <normal_fragment_maps>','vec3 mapN=texture2D(normalMap,vWP.xz/2.4).xyz*2.0-1.0;mapN.xy*=normalScale;normal=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);');};
-  pave.customProgramCacheKey=()=>'ldnPave';
+  const asph=new T.MeshStandardMaterial({roughness:0.9,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});Object.assign(asph.defines,DEF);
+  asph.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tAs:{value:TX.asph},tDi:{value:TX.dirt},uWet:wet,uNight:night},PU);wpVS(sh);
+    sh.fragmentShader=PB.glsl+'uniform float uPBR;\nuniform sampler2D tAs,tDi;uniform float uWet,uNight;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float aRo;vec3 sNR=vec3(0.5,0.5,0.9),sNL=vec3(0.0);{vec2 w=vWP.xz;float n=texture2D(tDi,w*0.021).g,p=texture2D(tDi,w*0.11+0.3).g;
+#ifdef LDN_PBR
+vec3 c=vec3(0.1,0.098,0.094)*mix(vec3(1.0),pbrAlb(w/2.5,6.0),uPBR);sNR=mix(sNR,pbrNR(w/2.5,6.0),uPBR);
+#else
+vec3 c=s2l(texture2D(tAs,w/6.0).rgb)*0.78;
+#endif
+c*=0.84+0.28*n;c=mix(c,c*0.72,step(0.72,p)*0.6);c=mix(c,c*1.18,smoothstep(0.62,0.8,texture2D(tDi,w*0.013+0.5).g)*0.5);
+float pud=smoothstep(0.55,0.75,texture2D(tDi,w*0.05+0.7).g);c*=1.0-0.45*uWet;sNL=c*uNight*vec3(0.95,0.86,0.72)*(0.45+0.35*n);aRo=mix(0.82+0.15*sNR.z,mix(0.32,0.05,pud),uWet);diffuseColor.rgb=c;}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=aRo;').replace('#include <normal_fragment_maps>',PNRM('vWP.xz/2.5','0.9*(1.0-uWet*0.7)')).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sNL;');};
+  asph.customProgramCacheKey=()=>'ldnAsph2';
+  const pave=PB.ok?new T.MeshStandardMaterial({roughness:0.85}):new T.MeshStandardMaterial({roughness:0.85,normalMap:TX.flagsN,normalScale:new T.Vector2(0.5,0.5)});Object.assign(pave.defines,DEF);
+  pave.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tFl:{value:TX.flags},tDi:{value:TX.dirt},uWet:wet,uNight:night},PU);wpVS(sh);
+    sh.fragmentShader=PB.glsl+'uniform float uPBR,uNight;\nuniform sampler2D tFl,tDi;uniform float uWet;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float pRo;vec3 sNR=vec3(0.5,0.5,0.9),sNL=vec3(0.0);{vec2 w=vWP.xz;
+#ifdef LDN_PBR
+vec3 c=vec3(0.2,0.196,0.188)*mix(vec3(1.0),mix(vec3(1.0),pbrAlb(w/1.825,7.0),0.85),uPBR);sNR=mix(sNR,pbrNR(w/1.825,7.0),uPBR);
+#else
+vec3 c=s2l(texture2D(tFl,w/2.4).rgb)*0.82;
+#endif
+float n=texture2D(tDi,w*0.03).g;c*=0.84+0.26*n;c*=1.0-0.12*smoothstep(0.6,0.85,texture2D(tDi,w*0.17+0.2).g);c*=1.0-0.35*uWet;pRo=mix(0.78+0.2*sNR.z,0.3,uWet);sNL=c*uNight*vec3(1.0,0.85,0.66)*(0.4+0.3*n);diffuseColor.rgb=c;}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sNL;')
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=pRo;').replace('#include <normal_fragment_maps>',PB.ok?PNRM('vWP.xz/1.825','1.0'):'vec3 mapN=texture2D(normalMap,vWP.xz/2.4).xyz*2.0-1.0;mapN.xy*=normalScale;normal=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);');};
+  pave.customProgramCacheKey=()=>'ldnPave2';
   const kerbT=TX.kerb.clone();kerbT.needsUpdate=true;
   const kerb=new T.MeshStandardMaterial({map:kerbT,color:0xc8c6c0,roughness:0.75});
+  if(PB.ok){kerb.map=null;kerb.color.setRGB(0.26,0.255,0.25);Object.assign(kerb.defines,DEF);
+    kerb.onBeforeCompile=sh=>{Object.assign(sh.uniforms,PU);sh.vertexShader='varying vec3 vWP;\nvarying vec3 vWN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
+      sh.fragmentShader=PB.glsl+'uniform float uPBR;\nvarying vec3 vWP;\nvarying vec3 vWN;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+vec3 sNR;vec2 kUV;{vec3 wn=abs(normalize(vWN));kUV=wn.y>0.7?vWP.xz:(wn.x>wn.z?vWP.zy:vWP.xy);kUV/=1.0;diffuseColor.rgb*=mix(vec3(1.0),pbrAlb(kUV,8.0),uPBR);sNR=mix(vec3(0.5,0.5,0.9),pbrNR(kUV,8.0),uPBR);}`)
+        .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=0.55+0.35*sNR.z;').replace('#include <normal_fragment_maps>','normal=pbrPerturb(-vViewPosition,normal,kUV,sNR.xy,0.7);');};
+    kerb.customProgramCacheKey=()=>'ldnKerb2';}
   // markings on ribbons: aR = (w, class, oneway, flags: 1 red route, 2/4 bus lane fwd/back), aJ = (junction dist, crossing du, crossing type, 0)
   const mark=new T.MeshStandardMaterial({roughness:0.6,alphaTest:0.5,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});mark.alphaToCoverage=!!(OW.post&&OW.Q.msaa);
-  mark.onBeforeCompile=sh=>{sh.uniforms.tAs={value:TX.asph};sh.uniforms.uWet=wet;
+  Object.assign(mark.defines,DEF);mark.onBeforeCompile=sh=>{sh.uniforms.tAs={value:TX.asph};sh.uniforms.uWet=wet;sh.uniforms.uNight=night;Object.assign(sh.uniforms,PU);
     sh.vertexShader='attribute vec4 aR;\nattribute vec4 aJ;\nvarying vec4 vR;\nvarying vec4 vJ;\nvarying vec2 vF;\nvarying vec3 vWP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvR=aR;vJ=aJ;vF=uv;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader='uniform sampler2D tAs;uniform float uWet;varying vec4 vR;varying vec4 vJ;varying vec2 vF;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-float mRo=0.55;{float u=vF.x,v=vF.y,av=abs(v),w=vR.x,hw=w*0.5,cls=floor(vR.y+0.5),ow=floor(vR.z+0.5),fl=floor(vR.w+0.5),ed=vJ.x,du=vJ.y,ct=floor(vJ.z+0.5),adu=abs(du);
+    sh.fragmentShader=PB.glsl+'uniform float uPBR,uNight;\nuniform sampler2D tAs;uniform float uWet;varying vec4 vR;varying vec4 vJ;varying vec2 vF;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float mRo=0.55,bus=0.0;vec3 sNR=vec3(0.5,0.5,0.9),ASP=vec3(1.0),mNL=vec3(0.0);
+#ifdef LDN_PBR
+ASP=mix(vec3(1.0),pbrAlb(vWP.xz/2.5,6.0),uPBR);sNR=mix(sNR,pbrNR(vWP.xz/2.5,6.0),uPBR);
+#endif
+{float u=vF.x,v=vF.y,av=abs(v),w=vR.x,hw=w*0.5,cls=floor(vR.y+0.5),ow=floor(vR.z+0.5),fl=floor(vR.w+0.5),ed=vJ.x,du=vJ.y,ct=floor(vJ.z+0.5),adu=abs(du);
 float red=mod(fl,2.0),busF=mod(floor(fl/2.0),2.0),busB=mod(floor(fl/4.0),2.0);
 vec3 white=vec3(0.86),yel=vec3(0.86,0.66,0.08),rr=vec3(0.62,0.05,0.04);vec3 c=white;float m=0.0;
 float wear=0.75+0.25*texture2D(tAs,vWP.xz/1.3).g;
 // bus lanes: the nearside lane in each direction, red surface with a solid white line
-if(busF>0.5&&v<-(hw-3.1)&&ed>2.0&&adu>2.5){c=vec3(0.36,0.07,0.06)*(0.85+0.15*wear);m=1.0;mRo=0.85;if(abs(v+(hw-3.1))<0.13)c=white;}
-if(busB>0.5&&v>(hw-3.1)&&ed>2.0&&adu>2.5){c=vec3(0.36,0.07,0.06)*(0.85+0.15*wear);m=1.0;mRo=0.85;if(abs(v-(hw-3.1))<0.13)c=white;}
+if(busF>0.5&&v<-(hw-3.1)&&ed>2.0&&adu>2.5){c=vec3(0.2,0.042,0.036)*(0.85+0.15*wear);bus=1.0;m=1.0;mRo=0.85;if(abs(v+(hw-3.1))<0.13)c=white;}
+if(busB>0.5&&v>(hw-3.1)&&ed>2.0&&adu>2.5){c=vec3(0.2,0.042,0.036)*(0.85+0.15*wear);bus=1.0;m=1.0;mRo=0.85;if(abs(v-(hw-3.1))<0.13)c=white;}
 // centre line (hazard dashes near junctions and crossings), lane lines on wide roads
 if(ow<0.5&&w>=5.4&&ed>max(w*0.5,4.5)+1.0&&!(ct>0.5&&adu<2.2)){float near=ed<w+12.0||(ct>0.5&&adu<14.0)?1.0:0.0;float d=near>0.5?step(fract(u/4.5),0.66):step(fract(u/9.0),0.33);
   if(av<0.06&&d>0.5){c=white;m=1.0;}}
@@ -5015,15 +5121,15 @@ if(ct==1.0){if(adu<1.4&&av<hw-0.15){if(fract(v/1.2+0.5)<0.5){c=white;m=1.0;}else
   else if(adu>=1.4&&adu<13.0){float t=fract(u/1.5);float zz=abs(t-0.5)*2.0;float zlat=hw-0.45+(zz-0.5)*0.5;if(abs(av-zlat)<0.06||(ow<0.5&&abs(v-(zz-0.5)*0.5*sign(du))<0.06)){c=white;m=1.0;}}}
 if(ct==2.0){if(abs(adu-1.6)<0.09&&fract(v/0.45)<0.45&&av<hw-0.2){c=white;m=1.0;}
   if(adu>2.9&&adu<3.2&&((du<0.0&&v<0.1)||(du>0.0&&v>-0.1))&&av<hw-0.15){c=white;m=1.0;}}
-c*=wear;c*=1.0-0.3*uWet;diffuseColor=vec4(c,m);}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mRo,0.2,uWet);');};
-  mark.customProgramCacheKey=()=>'ldnMark';
+c*=wear;c*=mix(vec3(1.0),ASP,bus>0.5&&c.g<0.2?1.0:0.4);c*=1.0-0.3*uWet;diffuseColor=vec4(c,m);mNL=c*uNight*vec3(0.95,0.86,0.72)*0.45;}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=mNL;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mRo,0.2,uWet);').replace('#include <normal_fragment_maps>',PNRM('vWP.xz/2.5','0.8*(1.0-uWet*0.7)'));};
+  mark.customProgramCacheKey=()=>'ldnMark2';
   const path=new T.MeshStandardMaterial({roughness:0.9,alphaTest:0.5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});path.alphaToCoverage=!!(OW.post&&OW.Q.msaa);
-  path.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tAs:{value:TX.asph},tSe:{value:TX.setts},tGv:{value:TX.gravel},tDi:{value:TX.dirt},tFl:{value:TX.flags},uWet:wet});
+  path.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tAs:{value:TX.asph},tSe:{value:TX.setts},tGv:{value:TX.gravel},tDi:{value:TX.dirt},tFl:{value:TX.flags},uWet:wet,uNight:night});
     sh.vertexShader='attribute vec2 aP;\nvarying vec2 vP;\nvarying vec2 vF;\nvarying vec3 vWP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvP=aP;vF=uv;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader='uniform sampler2D tAs,tSe,tGv,tDi,tFl;uniform float uWet;varying vec2 vP;varying vec2 vF;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-{float k=floor(vP.y+0.5),hw=vP.x*0.5,av=abs(vF.y);vec2 w=vWP.xz;vec3 c;float nz=texture2D(tDi,w*0.08).g;
+    sh.fragmentShader='uniform sampler2D tAs,tSe,tGv,tDi,tFl;uniform float uWet,uNight;varying vec2 vP;varying vec2 vF;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+vec3 pNL=vec3(0.0);{float k=floor(vP.y+0.5),hw=vP.x*0.5,av=abs(vF.y);vec2 w=vWP.xz;vec3 c;float nz=texture2D(tDi,w*0.08).g;
 if(k<0.5)c=s2l(texture2D(tAs,w/6.0).rgb)*0.85;else if(k<1.5)c=s2l(texture2D(tFl,w/2.4).rgb)*0.9;else if(k<2.5)c=s2l(texture2D(tGv,w/3.0).rgb)*0.85;else if(k<3.5)c=s2l(texture2D(tDi,w/4.0).rgb);else{c=s2l(texture2D(tSe,w/1.6).rgb)*0.8;if(fract(vF.x/0.32)<0.1)c*=0.55;}
-float edge=av-hw+(nz-0.5)*0.35;c*=1.0-0.3*uWet;diffuseColor=vec4(c,1.0-smoothstep(-0.05,0.2,edge));}`);};
+float edge=av-hw+(nz-0.5)*0.35;c*=1.0-0.3*uWet;diffuseColor=vec4(c,1.0-smoothstep(-0.05,0.2,edge));pNL=c*uNight*vec3(0.95,0.86,0.72)*0.3;}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=pNL;');};
   path.customProgramCacheKey=()=>'ldnPath';
   const stoneT=TX.stone.clone();stoneT.needsUpdate=true;stoneT.repeat.set(1/2.4,1/2.4);
   const bridge=new T.MeshStandardMaterial({map:stoneT,color:0xbab4aa,roughness:0.85});
@@ -5068,7 +5174,7 @@ OW.ldnStreets=function(ti,tj,D){const L=OW.L,TL=L.T,tx=ti*TL,tz=tj*TL,M=OW.ldnSt
     const ct=new T.DataTexture(cov,100,100,T.RedFormat,T.UnsignedByteType);ct.minFilter=ct.magFilter=T.NearestFilter;ct.flipY=false;ct.needsUpdate=true;
     const gm=M.ground.clone();gm.userData.tCov={value:ct};gm.userData.uO={value:new T.Vector2(tx,tz)};gm.onBeforeCompile=sh=>{sh.uniforms.tCov=gm.userData.tCov;sh.uniforms.uO=gm.userData.uO;M.ground.onBeforeCompile.call(gm,sh);};
     // the shared hook reads ground.userData: point it at this tile's uniforms during compile
-    gm.onBeforeCompile=sh=>{const keep=M.ground.userData;M.ground.userData=gm.userData;M.ground.onBeforeCompile(sh);M.ground.userData=keep;};gm.customProgramCacheKey=()=>'ldnGround';
+    gm.onBeforeCompile=sh=>{const keep=M.ground.userData;M.ground.userData=gm.userData;M.ground.onBeforeCompile(sh);M.ground.userData=keep;};gm.customProgramCacheKey=()=>'ldnGround2';Object.assign(gm.defines,M.ground.defines);
     add(g,gm,false,'ground');grp.userData.disposeTex=[ct];}
   // ---- carriageway and pavement
   if(D.C)add(OW._ldnDrape(D.C,tx,tz,0.03,5),M.asph,false,'carriageway');
@@ -5167,31 +5273,111 @@ OW.ldnStreets=function(ti,tj,D){const L=OW.L,TL=L.T,tx=ti*TL,tz=tj*TL,M=OW.ldnSt
 //    ground:{kind:'shop'|'door'|'blank'|'arcade', units:[{x0, x1, bg, fg, text, door:{x, w}}], doors:[{x, w, h}], h},
 //    bands:[z...], cornice:{z, d, h}, pil:{xs:[x], w}, quoins:bool, rust:'none'|'ground'}
 // Everything is real geometry (reveals, sills, frames, glazing bars, cornices, fascias), merged per material.
-OW.ldnFacadeMats=function(){if(OW._fMats)return OW._fMats;const TX=OW.ldnTextures();
-  const night=OW.ldnNightU;
-  const wall=new T.MeshStandardMaterial({vertexColors:true,roughness:0.9});
-  wall.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tPl:{value:TX.plaster},uWet:OW.ldnWetU});
-    sh.vertexShader='attribute float aM;\nvarying float vM;\nvarying vec2 vQ;\n'+sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvM=aM;vQ=uv;');
-    sh.fragmentShader='uniform sampler2D tPl;uniform float uWet;\nvarying float vM;\nvarying vec2 vQ;\nfloat fh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-float fRo=0.9;{vec3 c=diffuseColor.rgb;float m=floor(vM+0.5);vec2 q=vQ;float n=texture2D(tPl,q/3.0).g,big=texture2D(tPl,q*vec2(0.05,0.03)).g;
-float fw=length(fwidth(q));
-if(m>0.5&&m<2.5){vec2 bp=q/vec2(0.225,0.075);bp.x+=mod(floor(bp.y),2.0)*0.5;vec2 cl=floor(bp),fb=fract(bp);float bv=fh(cl);
-  vec3 bc=c*(0.72+0.5*bv)*(1.0-0.3*step(0.94,fh(cl*1.7)));float mort=max(step(fb.y,0.13),step(fb.x,0.04));bc=mix(bc,vec3(0.62,0.6,0.55),mort*(1.0-smoothstep(0.02,0.05,fw)));c=mix(bc,c,smoothstep(0.03,0.08,fw));c*=0.85+0.25*n;fRo=0.92;}
-else if(m>2.5&&m<3.5){vec2 sp=q/vec2(0.9,0.38);sp.x+=mod(floor(sp.y),2.0)*0.5;vec2 sf=fract(sp);float j=max(step(sf.y,0.03),step(sf.x,0.015));c*=(0.9+0.12*fh(floor(sp)))*(0.88+0.18*n);c=mix(c,c*0.8,j*(1.0-smoothstep(0.02,0.06,fw)));fRo=0.85;}
-else if(m>3.5&&m<4.5){vec2 sp=q/vec2(1.2,0.5);sp.x+=mod(floor(sp.y),2.0)*0.5;vec2 sf=fract(sp);float j=max(smoothstep(0.08,0.0,sf.y),smoothstep(0.04,0.0,sf.x));c*=(0.85+0.15*fh(floor(sp)))*(0.85+0.2*n);c*=1.0-0.45*j;fRo=0.88;}
-else if(m>4.5&&m<5.5){vec2 sp=q/vec2(0.6,0.3);vec2 sf=fract(sp);float j=max(step(sf.y,0.04),step(sf.x,0.03));c*=(0.92+0.08*fh(floor(sp)))*(0.94+0.08*n);c=mix(c,c*0.75,j);fRo=0.4;}
-else if(m>5.5&&m<6.5){c*=0.8+0.3*n;fRo=0.95;}
-else if(m>7.5&&m<8.5){float g=fract(q.y/0.46);c*=(0.88+0.14*n)*(g<0.07?0.62:1.0);fRo=0.8;}
-else{c*=0.88+0.16*n;fRo=0.8;}
-c*=0.86+0.2*big;c*=1.0-0.22*uWet*smoothstep(1.5,0.0,q.y);diffuseColor.rgb=c;}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=fRo;');};
-  wall.customProgramCacheKey=()=>'ldnFWall';
-  const trim=new T.MeshStandardMaterial({vertexColors:true,roughness:0.78});
+OW.ldnGroundU={value:0};   // street level under the camera (night light on the dressings fades with height above it)
+OW.ldnFacadeMats=function(){if(OW._fMats)return OW._fMats;OW.onUpdate(()=>{const c=OW.camera;if(c&&OW.L&&OW.L.heightAt){const h=OW.L.heightAt(c.position.x,c.position.z);if(isFinite(h))OW.ldnGroundU.value=h;}});const TX=OW.ldnTextures(),PB=OW.ldnPBR();
+  const night=OW.ldnNightU;OW.ldnLookU=OW.ldnLookU||{uAlbK:{value:0.8},uInDay:{value:0.09},uInShop:{value:0.2}};const LK=OW.ldnLookU;
+  const DEF=PB.ok?{LDN_PBR:''}:{};
+  // vertex: uv in metres (vQ), world position and normal; fragment helpers shared by the opaque façade materials
+  const VS=(extra,body)=>sh=>{sh.vertexShader=extra+'varying vec2 vQ;\nvarying vec3 vWP;\nvarying vec3 vWN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvQ=uv;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);'+body);};
+  const FSH=PB.glsl+'uniform sampler2D tPl;uniform float uWet,uPBR,uAlbK,uNight;\nvarying vec2 vQ;\nvarying vec3 vWP;\nvarying vec3 vWN;\n';
+  const NRM='#ifdef LDN_PBR\nnormal=pbrPerturb(-vViewPosition,normal,fUV,fNR.xy,fK);\n#endif';
+  const U0=sh=>Object.assign(sh.uniforms,{tPl:{value:TX.plaster},uWet:OW.ldnWetU,uNight:night},PB.ok?PB.U:{uPBR:{value:0}},{uAlbK:LK.uAlbK});
+  // walls: one photo-scanned layer per material, tinted by the measured colour; rusticated channels; weathering
+  // (soot streaks washed down from sills and cornices, splash grime at the foot, large-scale staining), soffits darker
+  const wall=new T.MeshStandardMaterial({vertexColors:true,roughness:0.9});Object.assign(wall.defines,DEF);
+  wall.onBeforeCompile=sh=>{U0(sh);VS('attribute float aM;\nvarying float vM;\n','vM=aM;')(sh);
+    sh.fragmentShader=FSH+'varying float vM;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float fRo=0.9,fK=0.0;vec3 fNR=vec3(0.5,0.5,0.9),fNL=vec3(0.0);vec2 fUV=vQ;
+{vec3 c=diffuseColor.rgb*uAlbK;float m=floor(vM+0.5);vec2 q=vQ;float n=texture2D(tPl,q/3.0).g,big=texture2D(tPl,q*vec2(0.05,0.03)).g;
+float L=2.0,sz=2.4,ro=0.9,k=0.8,rk=1.0,ru=0.0;
+if(m<0.5){L=3.0;sz=2.0;k=0.45;ro=0.72;}
+else if(m<1.5){L=0.0;sz=2.0;k=1.0;}
+else if(m<2.5){L=1.0;sz=1.4;k=1.0;}
+else if(m<3.5){L=2.0;sz=2.4;k=0.7;}
+else if(m<4.5){L=2.0;sz=2.4;k=0.9;ru=0.46;}
+else if(m<5.5){L=2.0;sz=1.6;k=0.45;ro=0.28;rk=0.0;}
+else if(m<6.5){L=4.0;sz=1.5;k=0.8;}
+else if(m<7.5){L=4.0;sz=1.5;k=0.2;ro=0.22;rk=0.0;}
+else{L=3.0;sz=2.0;k=0.45;ro=0.72;ru=0.42;}
+fUV=q/sz;
+#ifdef LDN_PBR
+c*=mix(vec3(1.0),mix(vec3(1.0),pbrAlb(fUV,L),L>1.5&&L<2.5?0.6:1.0),uPBR);fNR=mix(vec3(0.5,0.5,0.9),pbrNR(fUV,L),uPBR);fK=k;fRo=mix(ro,ro*(0.7+0.6*fNR.z),rk);
+#else
+c*=0.88+0.16*n;fRo=ro;
+#endif
+if(ru>0.0){float g=fract(q.y/ru),d=min(g,1.0-g)*ru,w=1.0-smoothstep(0.0,0.035,d);c*=1.0-0.45*w;fNR.y=mix(fNR.y,g<0.5?0.15:0.85,w);fK=max(fK,0.9*w);}
+vec3 wn=normalize(vWN);float hgt=q.y,streak=texture2D(tPl,vec2(q.x*0.43+0.37,q.y*0.011)).g,soot=smoothstep(0.5,0.78,streak)*(0.6+0.4*smoothstep(0.3,0.7,big));
+c*=1.0-0.3*soot*(m>0.5&&m<2.5?0.45:1.0)*(rk);
+c*=0.84+0.3*big;c*=mix(0.68,1.0,smoothstep(0.05,1.3,hgt));if(wn.y<-0.5)c*=0.62;
+c*=1.0-0.22*uWet*smoothstep(1.5,0.0,q.y);diffuseColor.rgb=c;fRo=mix(fRo,0.4,uWet*smoothstep(2.0,0.0,q.y));fNL=c*uNight*vec3(1.0,0.8,0.58)*(0.05+0.5*smoothstep(10.0,0.5,hgt)*(0.7+0.3*big));}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=fRo;').replace('#include <normal_fragment_maps>',NRM).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fNL;');};
+  wall.customProgramCacheKey=()=>'ldnFWall2';
+  // stone dressings (sills, surrounds, cornices, balustrades): fine Portland stone, soffits dark, soot under drips
+  const trim=new T.MeshStandardMaterial({vertexColors:true,roughness:0.8});Object.assign(trim.defines,DEF);
+  trim.onBeforeCompile=sh=>{U0(sh);sh.uniforms.uBase=OW.ldnGroundU;VS('','')(sh);
+    sh.fragmentShader=FSH+'uniform float uBase;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float fRo=0.8,fK=0.0;vec3 fNR=vec3(0.5,0.5,0.9),fNL=vec3(0.0);vec2 fUV=vQ/2.4;
+{vec3 c=diffuseColor.rgb*uAlbK;vec3 wn=normalize(vWN);
+#ifdef LDN_PBR
+c*=mix(vec3(1.0),mix(vec3(1.0),pbrAlb(fUV,2.0),0.7),uPBR);fNR=mix(vec3(0.5,0.5,0.9),pbrNR(fUV,2.0),uPBR);fK=0.45;fRo=0.62+0.35*fNR.z;
+#endif
+float big=texture2D(tPl,vWP.xz*0.03+vec2(vWP.y*0.05)).g,dirt=texture2D(tPl,vec2(dot(vWP.xz,vec2(0.7))*0.6,vWP.y*0.03)).g;
+c*=0.86+0.24*big;c*=1.0-0.25*smoothstep(0.55,0.85,dirt);if(wn.y<-0.5)c*=0.55;else if(wn.y>0.5)c*=0.92;
+diffuseColor.rgb=c;fNL=c*uNight*vec3(1.0,0.8,0.58)*(0.05+0.5*smoothstep(10.0,0.5,vWP.y-uBase));}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=fRo;').replace('#include <normal_fragment_maps>',NRM).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fNL;');};
+  trim.customProgramCacheKey=()=>'ldnFTrim2';
   const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:0.42});
-  const glass=new T.MeshStandardMaterial({vertexColors:true,roughness:0.05,metalness:0.0,envMapIntensity:1.3});
-  glass.onBeforeCompile=sh=>{sh.uniforms.uNight=night;sh.vertexShader='attribute float aE;\nvarying float vE;\n'+sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvE=aE;');
-    sh.fragmentShader='uniform float uNight;\nvarying float vE;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfloat shop=step(0.95,vE);totalEmissiveRadiance+=vec3(1.0,0.78,0.5)*vE*uNight*mix(1.6,0.75,shop)+vec3(0.55,0.5,0.44)*shop*(1.0-uNight)*0.35;');};
-  glass.customProgramCacheKey=()=>'ldnFGlass';
-  const roof=new T.MeshStandardMaterial({vertexColors:true,roughness:0.85});
+  // glass with a room behind it: the view ray is traced through a box (walls, floor, ceiling, a piece of furniture),
+  // with blinds or curtains on some windows, office ceiling lights, shops lit and stocked; reflection from the sky
+  // and the city (environment map) by Fresnel, a little stronger than single glazing. aR = (room width, room height,
+  // seed, lit at night), aS = (window half width, sill, head above the floor, kind 0 room 1 shop 2 hall 3 plain).
+  const glass=new T.MeshStandardMaterial({vertexColors:true,roughness:0.07,metalness:0.0,envMapIntensity:1.0});
+  glass.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uNight:night,uInDay:LK.uInDay,uInShop:LK.uInShop});
+    sh.vertexShader='attribute vec4 aR;\nattribute vec4 aS;\nvarying vec4 vR;\nvarying vec4 vS;\nvarying vec2 vQ;\nvarying vec3 vWP;\nvarying vec3 vWN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvR=aR;vS=aS;vQ=uv;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
+    sh.fragmentShader='uniform float uNight,uInDay,uInShop;\nvarying vec4 vR;\nvarying vec4 vS;\nvarying vec2 vQ;\nvarying vec3 vWP;\nvarying vec3 vWN;\nfloat gh1(float x){return fract(sin(x*91.345)*47453.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+vec3 gIn=vec3(0.0);
+{vec3 V=normalize(vWP-cameraPosition),N=normalize(vWN);float cv=clamp(-dot(V,N),0.02,1.0),fres=0.06+0.94*pow(1.0-cv,5.0);
+float kind=floor(vS.w+0.5),seed=floor(vR.z*997.0+0.5)/997.0,lit=vR.w,s1=gh1(seed),s2=gh1(seed+1.7),s3=gh1(seed+3.1),s4=gh1(seed+5.3);
+float dayL=(1.0-uNight)*uInDay,nightL=uNight*(lit>0.5?1.0:0.012);vec3 lc=mix(vec3(1.0,0.82,0.6),vec3(0.96,0.97,1.0),step(0.55,s2));
+float camD=length(vWP-cameraPosition),pxw=length(fwidth(vQ));
+if(kind<2.5){vec3 Tg=sign(vS.x)*normalize(vec3(-N.z,0.0,N.x)+vec3(1e-6,0.0,0.0)),Bg=vec3(0.0,1.0,0.0);
+  vec3 rd=vec3(dot(V,Tg),dot(V,Bg),min(dot(V,N),-0.02));if(abs(rd.x)<1e-4)rd.x=1e-4;if(abs(rd.y)<1e-4)rd.y=1e-4;
+  vec3 p=vec3(vQ,0.0);float hx=vR.x*0.5,fh=vR.y,D=kind>0.5&&kind<1.5?6.5:(kind>1.5?3.0:4.6);
+  float tx=((rd.x>0.0?hx:-hx)-p.x)/rd.x,ty=((rd.y>0.0?fh:0.0)-p.y)/rd.y,tz=-D/rd.z,t=min(min(tx,ty),tz);vec3 h=p+rd*t;
+  vec3 wc=mix(vec3(0.78,0.75,0.69),vec3(0.62,0.66,0.7),step(0.55,s1));wc=mix(wc,vec3(0.5,0.38,0.27),step(0.86,s1));
+  vec3 fc=mix(vec3(0.16,0.11,0.07),vec3(0.24,0.24,0.26),step(0.5,s2)),col;float lamp=0.0;
+  if(kind>0.5&&kind<1.5){wc=mix(vec3(0.7,0.68,0.64),vec3(0.32,0.3,0.28),step(0.6,s4));fc=mix(vec3(0.45,0.43,0.4),vec3(0.24,0.17,0.11),step(0.5,s2));
+    if(t==tz||t==tx){vec2 sp=t==tz?h.xy:vec2(h.z,h.y);float row=floor(sp.y/0.42),cell=floor(sp.x/0.3),r=gh1(row*7.1+cell*1.3+seed*11.0);float fw=clamp(pxw*(camD+t)/camD/0.12,0.0,1.0);
+      col=wc;if(sp.y>0.25&&sp.y<2.3){vec3 pr=0.05+0.42*vec3(gh1(r),gh1(r+0.3),gh1(r+0.6))*vec3(1.0,0.88,0.75);pr=mix(pr,vec3(0.24,0.22,0.2),fw);col=fract(sp.y/0.42)<0.1?mix(vec3(0.55),pr,fw):pr;}}
+    else if(rd.y>0.0){col=vec3(0.8);lamp=step(0.85,fract(h.z/1.6))*step(0.45,fract(h.x/1.2))*(1.0-clamp(pxw*(camD+t)/camD/0.25,0.0,0.8));}else col=fc;
+    float zf=D*0.45,tf=-zf/rd.z;vec3 hf=p+rd*tf;if(tf<t&&hf.y<0.95&&abs(hf.x)<hx*0.55)col=mix(vec3(0.85,0.83,0.8),vec3(0.2,0.18,0.16),step(0.5,s3));
+    col*=mix(1.0,0.6,clamp(-h.z/D,0.0,1.0));gIn=col*((1.0-uNight)*uInShop+uNight*0.6)*mix(vec3(1.0),lc,0.6)+vec3(0.9)*lamp*(1.0-0.3*uNight);}
+  else{bool office=s2>0.55;
+    if(t==tz){col=wc;vec2 b=h.xy;if(abs(b.x-(s3-0.5)*vR.x*0.45)<0.35+0.3*s4&&abs(b.y-1.65)<0.28+0.1*s1)col=mix(vec3(0.15,0.2,0.26),vec3(0.55,0.3,0.18),s4);
+      if(abs(b.x+(s1-0.5)*vR.x*0.5)<0.45&&b.y<2.1&&s4>0.45)col*=0.3;}
+    else if(t==tx)col=wc*0.78;
+    else if(rd.y>0.0){col=vec3(0.86);if(office)lamp=step(0.78,fract(h.z/1.8+0.3))*step(abs(h.x),hx*0.6);}
+    else col=fc;
+    col*=mix(1.0,0.5,clamp(-h.z/D,0.0,1.0));
+    float zf=D*(0.3+0.35*s3),tf=-zf/rd.z;vec3 hf=p+rd*tf;if(tf<t&&hf.y<0.72+0.35*s1&&abs(hf.x-(s2-0.5)*hx*0.8)<0.45+0.55*s4)col=mix(vec3(0.1,0.085,0.07),vec3(0.4,0.38,0.35),s1);
+    if(kind>1.5)col*=0.6;
+    gIn=col*(dayL*vec3(0.95,0.97,1.0)+nightL*lc*1.3)+lamp*(office&&lit>0.5?1.0:0.0)*(0.55*(1.0-uNight)+1.5*uNight)*lc;
+    if(kind<0.5){float hw=abs(vS.x),y0=vS.y,y1=vS.z,bl=s1>0.5?mix(0.12,0.7,s4):0.0;
+      if(bl>0.0&&vQ.y>y1-bl*(y1-y0)){float fw=clamp(pxw/0.03,0.0,1.0);gIn=vec3(0.8,0.78,0.72)*mix(0.8+0.2*step(0.35,fract(vQ.y/0.05)),0.88,fw)*(dayL*1.6+nightL*1.3*lc);}
+      else if(s3<0.4&&abs(vQ.x)>hw*0.6){gIn=mix(vec3(0.42,0.1,0.08),vec3(0.72,0.67,0.58),step(0.3,s2))*(0.75+0.25*sin(vQ.x*37.0)*(1.0-clamp(pxw*12.0,0.0,1.0)))*(dayL*1.3+nightL*lc);}}}}
+else gIn=vec3(0.04)*(dayL*6.0)+lc*nightL*0.4;
+diffuseColor.rgb=vec3(0.004);gIn*=1.0-fres;}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gIn;')
+      .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor=vec3(0.075);').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.22,uNight);');};
+  glass.customProgramCacheKey=()=>'ldnFGlass2';
+  // roofs: slate on the mansards, felt and lead on the flats
+  const roof=new T.MeshStandardMaterial({vertexColors:true,roughness:0.85});Object.assign(roof.defines,DEF);
+  roof.onBeforeCompile=sh=>{U0(sh);VS('','')(sh);
+    sh.fragmentShader=FSH+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float fRo=0.85,fK=0.0;vec3 fNR=vec3(0.5,0.5,0.9);vec2 fUV=vQ/3.0;
+{vec3 c=diffuseColor.rgb;vec3 wn=normalize(vWN);float flat_=step(0.85,wn.y),L=flat_>0.5?4.0:5.0;fUV=flat_>0.5?vQ/2.0:vQ/3.0;
+#ifdef LDN_PBR
+c*=mix(vec3(1.0),pbrAlb(fUV,L),uPBR);fNR=mix(vec3(0.5,0.5,0.9),pbrNR(fUV,L),uPBR);fK=flat_>0.5?0.5:1.0;fRo=flat_>0.5?0.9:0.55+0.4*fNR.z;
+#endif
+c*=0.85+0.3*texture2D(tPl,vWP.xz*0.02).g;diffuseColor.rgb=c;fRo=mix(fRo,0.3,uWet);}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=fRo;').replace('#include <normal_fragment_maps>',NRM);};
+  roof.customProgramCacheKey=()=>'ldnFRoof2';
   // fascia lettering: one canvas atlas, 8 x 16 slots of 256 x 64
   const cv=document.createElement('canvas');cv.width=2048;cv.height=1024;const g=cv.getContext('2d');
   const signTex=new T.CanvasTexture(cv);signTex.anisotropy=8;signTex.encoding=T.sRGBEncoding;
@@ -5204,13 +5390,14 @@ c*=0.86+0.2*big;c*=1.0-0.22*uWet*smoothstep(1.5,0.0,q.y);diffuseColor.rgb=c;}`).
   OW._fMats={wall,trim,paint,glass,roof,sign,signSlot};return OW._fMats;};
 
 OW.ldnFacades=function(specs,o){const M=OW.ldnFacadeMats(),groundAt=o.groundAt;
-  const mk=()=>({P:[],N:[],C:[],U:[],X:[]}),Bf={wall:mk(),trim:mk(),paint:mk(),glass:mk(),roof:mk(),sign:mk()};
+  const mk=()=>({P:[],N:[],C:[],U:[],X:[]}),Bf={wall:mk(),trim:mk(),paint:mk(),glass:Object.assign(mk(),{R:[],S:[]}),roof:mk(),sign:mk()};
+  let GA=null;   // the current pane's room attributes, pushed with every glass vertex
   const MAT={render:0,stock:1,redbrick:2,yellowbrick:1,brick:1,stone:3,portland:3,granite:4,rusticated:4,terracotta:5,faience:5,concrete:6,glass:7,stucco:0,ruststucco:8};
   const col=h=>{const c=OW.lin(typeof h==='string'?parseInt(h.replace('#',''),16):h);return [c.r,c.g,c.b];};
   // one quad in world space; flips so the face looks along n
   const quad=(B,v,n,c,uv,x)=>{const ax=v[1][0]-v[0][0],ay=v[1][1]-v[0][1],az=v[1][2]-v[0][2],bx=v[2][0]-v[0][0],by=v[2][1]-v[0][1],bz=v[2][2]-v[0][2];
     const cx=ay*bz-az*by,cy=az*bx-ax*bz,cz=ax*by-ay*bx,flip=cx*n[0]+cy*n[1]+cz*n[2]<0,ord=v.length===4?(flip?[0,3,2,0,2,1]:[0,1,2,0,2,3]):(flip?[0,2,1]:[0,1,2]);
-    for(const i of ord){const p=v[i];B.P.push(p[0],p[1],p[2]);B.N.push(n[0],n[1],n[2]);B.C.push(c[0],c[1],c[2]);B.U.push(uv[i][0],uv[i][1]);B.X.push(x||0);}};
+    for(const i of ord){const p=v[i];B.P.push(p[0],p[1],p[2]);B.N.push(n[0],n[1],n[2]);B.C.push(c[0],c[1],c[2]);B.U.push(uv[i][0],uv[i][1]);B.X.push(x||0);if(B.R){const g=GA||[3,3,0.5,0,0.5,0.5,2.5,3];B.R.push(g[0],g[1],g[2],g[3]);B.S.push(g[4],g[5],g[6],g[7]);}}};
   for(const S of specs){
     let base=1e9;for(const p of S.foot)base=Math.min(base,groundAt(p[0],p[1]));if(!isFinite(base))base=0;
     const fc=S.foot.reduce((a,p)=>[a[0]+p[0]/S.foot.length,a[1]+p[1]/S.foot.length],[0,0]);
@@ -5219,7 +5406,7 @@ OW.ldnFacades=function(specs,o){const M=OW.ldnFacadeMats(),groundAt=o.groundAt;
     // ---- the fronts
     for(const F of S.fronts){const a=F.a,b=F.b,L=Math.hypot(b[0]-a[0],b[1]-a[1]),e=[(b[0]-a[0])/L,(b[1]-a[1])/L];
       const nv=out((a[0]+b[0])/2,(a[1]+b[1])/2,[e[1],-e[0]]);
-      const W=(u,v,w)=>[a[0]+e[0]*u+nv[0]*w,base+v,a[1]+e[1]*u+nv[1]*w];
+      const W=(u,v,w)=>[a[0]+e[0]*u+nv[0]*w,base+v,a[1]+e[1]*u+nv[1]*w],sgU=Math.sign(e[0]*(-nv[1])+e[1]*nv[0])||1;
       const NF=[nv[0],0,nv[1]],NB=[-nv[0],0,-nv[1]],NU=[0,1,0],ND=[0,-1,0],NL=[-e[0],0,-e[1]],NR=[e[0],0,e[1]];
       const q4=(B,u0,u1,v0,v1,w,n,c,x)=>quad(B,[W(u0,v0,w),W(u1,v0,w),W(u1,v1,w),W(u0,v1,w)],n,c,[[u0,v0],[u1,v0],[u1,v1],[u0,v1]],x);
       const box=(B,u0,u1,v0,v1,w0,w1,c,x,nob)=>{q4(B,u0,u1,v0,v1,w1,NF,c,x);
@@ -5236,9 +5423,13 @@ OW.ldnFacades=function(specs,o){const M=OW.ldnFacadeMats(),groundAt=o.groundAt;
             if(solid&&run===null)run=xs[i];if((!solid||i===xs.length-2)&&run!==null){const xe=solid?xs[i+1]:xs[i];if(xe>run)q4(Bf.wall,run,xe,ys[j],ys[j+1],0,NF,c,(rustH&&ym<rustH)?8:m);run=null;}}}
         for(const h of holes)if(h.arch){const r=(h.x1-h.x0)/2,xc=h.x0+r,K=10;for(let k=0;k<K;k++){const t0=Math.PI*k/K,t1=Math.PI*(k+1)/K,p0=[xc+r*Math.cos(t0),h.y1+r*Math.sin(t0)],p1=[xc+r*Math.cos(t1),h.y1+r*Math.sin(t1)];
           const cx=k<K/2?h.x1:h.x0;quad(Bf.wall,[W(p0[0],p0[1],0),W(p1[0],p1[1],0),W(cx,h.y1+r,0)],NF,c,[[p0[0],p0[1]],[p1[0],p1[1]],[cx,h.y1+r]],m);}}};
-      const glassAt=(x0,x1,y0,y1,w,lit,arch)=>{q4(Bf.glass,x0,x1,y0,y1,w,NF,col('#15191d'),lit);
-        if(arch){const r=(x1-x0)/2,xc=x0+r,K=10;for(let k=0;k<K;k++){const t0=Math.PI*k/K,t1=Math.PI*(k+1)/K;quad(Bf.glass,[W(xc,y1,w),W(xc+r*Math.cos(t0),y1+r*Math.sin(t0),w),W(xc+r*Math.cos(t1),y1+r*Math.sin(t1),w)],NF,col('#15191d'),[[0,0],[0,0],[0,0]],lit);}}};
-      const reveal=(h,d,c,m)=>{const top=h.y1;
+      // a pane: uv in metres from the window centre and the floor below it, so the shader can trace the room behind
+      const glassAt=(x0,x1,y0,y1,w,lit,arch,R)=>{R=R||{};const xc=(x0+x1)/2,top=y1+(arch?(x1-x0)/2:0),fz=R.fz??Math.max(0,y0-0.9),fh=Math.max(R.fh||3.2,top-fz+0.25);
+        const sd=Math.sin(xc*12.9898+fz*78.233+S.id.length*3.1)*43758.5453;GA=[R.rw||Math.max(3.0,(x1-x0)*2+0.6),fh,Math.round((sd-Math.floor(sd))*997)/997,lit,sgU*(x1-x0)/2,y0-fz,top-fz,R.kind||0];
+        const UV=(u,v)=>[u-xc,v-fz];quad(Bf.glass,[W(x0,y0,w),W(x1,y0,w),W(x1,y1,w),W(x0,y1,w)],NF,col('#15191d'),[UV(x0,y0),UV(x1,y0),UV(x1,y1),UV(x0,y1)],lit);
+        if(arch){const r=(x1-x0)/2,K=10;for(let k=0;k<K;k++){const t0=Math.PI*k/K,t1=Math.PI*(k+1)/K,a0=[xc+r*Math.cos(t0),y1+r*Math.sin(t0)],a1=[xc+r*Math.cos(t1),y1+r*Math.sin(t1)];
+          quad(Bf.glass,[W(xc,y1,w),W(a0[0],a0[1],w),W(a1[0],a1[1],w)],NF,col('#15191d'),[UV(xc,y1),UV(a0[0],a0[1]),UV(a1[0],a1[1])],lit);}}GA=null;};
+      const reveal=(h,d,c0,m)=>{const top=h.y1,c=c0.map(x=>x*0.8);
         quad(Bf.wall,[W(h.x0,h.y0,0),W(h.x0,h.y0,-d),W(h.x0,top,-d),W(h.x0,top,0)],NR,c,[[0,h.y0],[d,h.y0],[d,top],[0,top]],m);
         quad(Bf.wall,[W(h.x1,h.y0,0),W(h.x1,h.y0,-d),W(h.x1,top,-d),W(h.x1,top,0)],NL,c,[[0,h.y0],[d,h.y0],[d,top],[0,top]],m);
         quad(Bf.wall,[W(h.x0,h.y0,0),W(h.x1,h.y0,0),W(h.x1,h.y0,-d),W(h.x0,h.y0,-d)],NU,c,[[h.x0,0],[h.x1,0],[h.x1,d],[h.x0,d]],m);
@@ -5269,8 +5460,8 @@ OW.ldnFacades=function(specs,o){const M=OW.ldnFacadeMats(),groundAt=o.groundAt;
         wallHoles(u0,u1,0,top,holes,m,c,G.rust==='ground'?gh:(G.rust==='all'?top:0));
         // openings: reveals, glazing, frames, sills, surrounds, balconies
         for(const h of holes){if(h.shop)continue;const d=h.door?0.32:rec;reveal(h,d,c,m);
-          if(h.door){q4(Bf.paint,h.x0,h.x1,h.y0,h.y1,-d,NF,col(G.door||'#1c2430'));if(h.arch)glassAt(h.x0,h.x1,h.y1,h.y1,-d+0.01,0.6,true);continue;}
-          glassAt(h.x0,h.x1,h.y0,h.y1,-d,lit(h.f*31+h.ci),h.arch);sash(h.x0,h.x1,h.y0,h.y1,-d+0.04,h.W.bars||'2/2',fcol);
+          if(h.door){q4(Bf.paint,h.x0,h.x1,h.y0,h.y1,-d,NF,col(G.door||'#1c2430'));if(h.arch)glassAt(h.x0,h.x1,h.y1,h.y1,-d+0.01,0.6,true,{fz:0,fh:h.y1+(h.x1-h.x0)/2+0.4,kind:2});continue;}
+          glassAt(h.x0,h.x1,h.y0,h.y1,-d,lit(h.f*31+h.ci),h.arch,h.f>0?{fz:fbase[h.f],fh:fl[h.f]}:{fz:0,fh:gh-0.3});sash(h.x0,h.x1,h.y0,h.y1,-d+0.04,h.W.bars||'2/2',fcol);
           box(Bf.trim,h.x0-0.07,h.x1+0.07,h.y0-0.11,h.y0,-0.02,0.09,tc);
           const sur=h.W.sur||'none',top2=h.y1+(h.arch?(h.x1-h.x0)/2:0);
           if(sur==='band'||sur==='pediment'||sur==='cap'){if(sur!=='cap'){box(Bf.trim,h.x0-0.13,h.x0,h.y0,top2,0,0.04,tc);box(Bf.trim,h.x1,h.x1+0.13,h.y0,top2,0,0.04,tc);box(Bf.trim,h.x0-0.13,h.x1+0.13,top2,top2+0.13,0,0.04,tc);}
@@ -5293,10 +5484,10 @@ OW.ldnFacades=function(specs,o){const M=OW.ldnFacadeMats(),groundAt=o.groundAt;
           box(Bf.paint,gx0,gx1,0,riser,-dg,-dg+0.06,col(un.riserCol||un.bg||'#20262e'));
           quad(Bf.paint,[W(gx0,riser,0),W(gx0,riser,-dg),W(gx0,ys,-dg),W(gx0,ys,0)],NR,bg,[[0,0],[1,0],[1,1],[0,1]]);quad(Bf.paint,[W(gx1,riser,0),W(gx1,riser,-dg),W(gx1,ys,-dg),W(gx1,ys,0)],NL,bg,[[0,0],[1,0],[1,1],[0,1]]);
           quad(Bf.paint,[W(gx0,ys,0),W(gx1,ys,0),W(gx1,ys,-dg),W(gx0,ys,-dg)],ND,bg,[[0,0],[1,0],[1,1],[0,1]]);
-          glassAt(gx0,gx1,riser,ys,-dg,1.0,false);
+          glassAt(gx0,gx1,riser,ys,-dg,1.0,false,{fz:0,fh:ys+0.5,rw:gx1-gx0+0.8,kind:1});
           const nm=Math.max(1,Math.round((gx1-gx0)/1.7));for(let k=1;k<nm;k++){const xx=gx0+(gx1-gx0)*k/nm;box(Bf.paint,xx-0.04,xx+0.04,riser,ys,-dg,-dg+0.07,bg);}
           box(Bf.paint,gx0,gx1,ys-0.06,ys,-dg,-dg+0.07,bg);
-          if(un.door){const dx0=U.x0+un.door.x-un.door.w/2,dx1=dx0+un.door.w;box(Bf.paint,dx0,dx1,0,Math.min(2.5,ys-0.1),-dg-0.01,-dg+0.08,col(un.doorCol||'#2a2a2a'));glassAt(dx0+0.12,dx1-0.12,0.9,Math.min(2.3,ys-0.2),-dg+0.085,0.8,false);}}
+          if(un.door){const dx0=U.x0+un.door.x-un.door.w/2,dx1=dx0+un.door.w;box(Bf.paint,dx0,dx1,0,Math.min(2.5,ys-0.1),-dg-0.01,-dg+0.08,col(un.doorCol||'#2a2a2a'));glassAt(dx0+0.12,dx1-0.12,0.9,Math.min(2.3,ys-0.2),-dg+0.085,1.0,false,{fz:0,fh:ys+0.5,rw:gx1-gx0+0.8,kind:1});}}
         // horizontal mouldings, cornice, pilasters, quoins
         for(const z of (G.bands||[]))box(Bf.trim,u0,u1,z-0.12,z+0.12,0,0.07,tc);
         if(G.cornice){const C=G.cornice,z=C.z,d=C.d||0.5,hh=C.h||0.6,pr=[[0,0],[0.25*d,0],[0.25*d,0.22*hh],[0.5*d,0.35*hh],[0.85*d,0.72*hh],[d,0.78*hh],[d,hh],[0,hh]];
@@ -5317,7 +5508,7 @@ OW.ldnFacades=function(specs,o){const M=OW.ldnFacadeMats(),groundAt=o.groundAt;
           for(const [uu,nn] of [[u0,NL],[u1,NR]]){quad(Bf.roof,[W(uu,y0,-0.25),W(uu,y1,-0.25-st),W(uu,y1,-4.25-st),W(uu,y0,-4.25-st)],nn,mc,[[0,0],[1,0],[1,1],[0,1]]);}
           if(Mn.dormers!==false)for(const cc of (G.cols||[])){const dw=Math.min(cc.w+0.3,1.6),x0=u0+cc.x-dw/2,x1=x0+dw,dz0=y0+0.35,dz1=Math.min(y1-0.3,dz0+1.9),wf=-0.25-st*(dz0-y0)/hm+0.05;
             box(Bf.trim,x0,x1,dz0,dz1,wf-1.2,wf,tc);box(Bf.trim,x0-0.08,x1+0.08,dz1,dz1+0.14,wf-1.2,wf+0.08,tc);
-            glassAt(x0+0.15,x1-0.15,dz0+0.15,dz1-0.15,wf+0.005,lit(cc.x*7),false);sash(x0+0.15,x1-0.15,dz0+0.15,dz1-0.15,wf+0.03,'2/2',fcol);}}
+            glassAt(x0+0.15,x1-0.15,dz0+0.15,dz1-0.15,wf+0.005,lit(cc.x*7),false,{fz:dz0-0.6,fh:2.7});sash(x0+0.15,x1-0.15,dz0+0.15,dz1-0.15,wf+0.03,'2/2',fcol);}}
         // oriel bays
         for(const O of (G.oriels||[])){const x0=u0+O.x0,x1=u0+O.x1,z0=O.z0,z1=O.z1,d=O.d||0.7,oc=col(O.col||G.col||'#d8d0bf'),fr=col(O.frame||G.frame||'#2b2f33');
           box(Bf.trim,x0,x1,z0-0.25,z0,0,d+0.05,oc);box(Bf.trim,x0-0.05,x1+0.05,z1,z1+0.22,0,d+0.1,oc);
@@ -5325,15 +5516,15 @@ OW.ldnFacades=function(specs,o){const M=OW.ldnFacadeMats(),groundAt=o.groundAt;
           while(fz<z1-0.6){const top2=Math.min(fz+fhh,z1),wy0=fz+0.55,wy1=top2-0.35;
             box(Bf.trim,x0,x1,fz,wy0,0,d,oc);box(Bf.trim,x0,x1,wy1,top2,0,d,oc);
             box(Bf.trim,x0,x0+0.22,wy0,wy1,0,d,oc);box(Bf.trim,x1-0.22,x1,wy0,wy1,0,d,oc);
-            glassAt(x0+0.22,x1-0.22,wy0,wy1,d-0.06,lit(fz*13+x0),false);const nm=Math.max(2,Math.round((x1-x0)/0.9));
+            glassAt(x0+0.22,x1-0.22,wy0,wy1,d-0.06,lit(fz*13+x0),false,{fz:fz,fh:top2-fz,rw:x1-x0+1.2});const nm=Math.max(2,Math.round((x1-x0)/0.9));
             for(let k=1;k<nm;k++){const xx=x0+0.22+(x1-x0-0.44)*k/nm;box(Bf.paint,xx-0.03,xx+0.03,wy0,wy1,d-0.07,d-0.02,fr);}
             box(Bf.paint,x0+0.22,x1-0.22,(wy0+wy1)/2+0.25,(wy0+wy1)/2+0.31,d-0.07,d-0.02,fr);
-            for(const [xs,nn,sgn] of [[x0,NL,1],[x1,NR,-1]]){quad(Bf.glass,[W(xs,wy0,0.12),W(xs,wy0,d-0.12),W(xs,wy1,d-0.12),W(xs,wy1,0.12)],nn,col('#15191d'),[[0,0],[1,0],[1,1],[0,1]],lit(fz*7+xs));}
+            for(const [xs,nn,sgn] of [[x0,NL,1],[x1,NR,-1]]){GA=[3,3,0.3,lit(fz*7+xs),0.5,0.5,2.5,3];quad(Bf.glass,[W(xs,wy0,0.12),W(xs,wy0,d-0.12),W(xs,wy1,d-0.12),W(xs,wy1,0.12)],nn,col('#15191d'),[[0,0],[1,0],[1,1],[0,1]],lit(fz*7+xs));GA=null;}
             fz=top2;}}
         // flat panels: posters, lettering, signs
         for(const Pn of (G.panels||[])){const x0=u0+Pn.x0,x1=u0+Pn.x1,d=Pn.d??0.06;
           if(Pn.text){const sl=M.signSlot(Pn.text,Pn.col,Pn.fg);box(Bf.paint,x0,x1,Pn.y0,Pn.y1,0,d-0.005,col(Pn.col||'#ffffff'));quad(Bf.sign,[W(x0,Pn.y0,d),W(x1,Pn.y0,d),W(x1,Pn.y1,d),W(x0,Pn.y1,d)],NF,[1,1,1],[[sl[0],sl[1]],[sl[2],sl[1]],[sl[2],sl[3]],[sl[0],sl[3]]]);}
-          else if(Pn.glass)glassAt(x0,x1,Pn.y0,Pn.y1,d,0.3,false);
+          else if(Pn.glass)glassAt(x0,x1,Pn.y0,Pn.y1,d,0.3,false,{fz:Math.max(0,Pn.y0-0.8),fh:Pn.y1-Pn.y0+1.2});
           else box(Bf.paint,x0,x1,Pn.y0,Pn.y1,0,d,col(Pn.col||'#333333'));}
         if(G.canopy){const Cn=G.canopy;box(Bf.paint,u0+(Cn.x0??0),u0+(Cn.x1??(u1-u0)),Cn.y,Cn.y+(Cn.h||0.5),0,Cn.d||2.0,col(Cn.col||'#7a2a22'));}}
     }
@@ -5354,9 +5545,9 @@ OW.ldnFacades=function(specs,o){const M=OW.ldnFacadeMats(),groundAt=o.groundAt;
   }
   const grp=new T.Group();
   const mesh=(B,mat,attr)=>{if(!B.P.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(B.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(B.N,3));
-    g.setAttribute('color',new T.Float32BufferAttribute(B.C,3));g.setAttribute('uv',new T.Float32BufferAttribute(B.U,2));if(attr)g.setAttribute(attr,new T.Float32BufferAttribute(B.X,1));
+    g.setAttribute('color',new T.Float32BufferAttribute(B.C,3));g.setAttribute('uv',new T.Float32BufferAttribute(B.U,2));if(attr)g.setAttribute(attr,new T.Float32BufferAttribute(B.X,1));if(B.R){g.setAttribute('aR',new T.Float32BufferAttribute(B.R,4));g.setAttribute('aS',new T.Float32BufferAttribute(B.S,4));}
     const m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;grp.add(m);};
-  mesh(Bf.wall,M.wall,'aM');mesh(Bf.trim,M.trim);mesh(Bf.paint,M.paint);mesh(Bf.glass,M.glass,'aE');mesh(Bf.roof,M.roof);mesh(Bf.sign,M.sign);
+  mesh(Bf.wall,M.wall,'aM');mesh(Bf.trim,M.trim);mesh(Bf.paint,M.paint);mesh(Bf.glass,M.glass);mesh(Bf.roof,M.roof);mesh(Bf.sign,M.sign);
   grp.userData.tris=Object.values(Bf).reduce((s,B)=>s+B.P.length/9,0);return grp;};
 // ===================== trees: generated hero trees near, baked impostors far =====================
 // One hero per species is built at height 1: bark tubes plus alpha leaf cards whose normals point out of the crown (a
@@ -5874,8 +6065,8 @@ OW.player=function(ch,ter,opts){opts=Object.assign({start:[0,0],walk:1.6,run:4.6
 // the palette, softens the sun and thickens the haze; rain adds falling streaks round the camera and makes roads,
 // pavements and roofs dark and glossy (OW.ldnWetU) with a slow drying after it stops. OW.weather.set('rain'|...).
 OW.ldnWeather=function(){const K=OW.skyParts,sm=K.sm,R=OW.renderer;const W={state:'clear',cloud:0.4,over:0,rain:0,target:{cloud:0.4,over:0,rain:0}};
-  Object.assign(sm.uniforms,{uT:OW.uTime,uCloud:{value:0.4},uOver:{value:0},uNightS:{value:0}});
-  sm.fragmentShader=`uniform vec3 top,mid,hor,gnd,sunCol,sunDir;uniform float glow,uT,uCloud,uOver,uNightS;varying vec3 vDir;
+  Object.assign(sm.uniforms,{uT:OW.uTime,uCloud:{value:0.4},uOver:{value:0},uNightS:{value:0},uDesat:{value:0}});
+  sm.fragmentShader=`uniform vec3 top,mid,hor,gnd,sunCol,sunDir;uniform float glow,uT,uCloud,uOver,uNightS,uDesat;varying vec3 vDir;
 float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float s=0.0,a=0.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=0.5;}return s;}
@@ -5891,6 +6082,7 @@ if(h>0.0){vec2 p=d.xz/(h+0.06)*1.6+vec2(uT*0.004,uT*0.0016);float n=fbm(p)+0.5*f
   cl=mix(cl,sunCol*0.9+vec3(0.12),pow(s,6.0)*0.6*glow*(1.0-uOver));cl=mix(cl,hor*0.9,smoothstep(0.25,0.0,h)*0.6);cl*=mix(1.0,0.12,uNightS);
   c=mix(c,cl,cov*smoothstep(0.0,0.08,h));disc*=1.0-cov;}
 c+=sunCol*disc;
+c=mix(c,vec3(dot(c,vec3(0.2126,0.7152,0.0722)))*vec3(1.0,0.985,0.96),uDesat);
 gl_FragColor=vec4(c,1.0);
 #include <tonemapping_fragment>
 #include <encodings_fragment>
@@ -5900,8 +6092,12 @@ gl_FragColor=vec4(c,1.0);
   const band=new T.Mesh(new T.CylinderGeometry(90,90,26,48,1,true),new T.MeshBasicMaterial({color:0x2a2d33,side:T.BackSide,fog:false}));band.position.y=2;envScene.add(band);
   const gnd=new T.Mesh(new T.CircleGeometry(95,32).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x3a3a3c,fog:false}));gnd.position.y=-10;envScene.add(gnd);
   const pm=new T.PMREMGenerator(R);let envRT=null,lastEnv={h:-9,o:-9,c:-9};
-  const renderEnv=()=>{const bandC=new T.Color().copy(OW.scene.fog.color).multiplyScalar(0.42);band.material.color.copy(bandC);gnd.material.color.copy(bandC).multiplyScalar(0.8);
-    const old=envRT;envRT=pm.fromScene(envScene,0.02,0.1,200);OW.scene.environment=envRT.texture;if(old)old.dispose();lastEnv={h:OW.hour,o:W.over,c:W.cloud};};
+  const renderEnv=()=>{// the city round the horizon: shaded in the fog colour, plus sunlit stone and brick by day (warm bounce light:
+    // street canyons are lit as much by the buildings opposite as by the sky)
+    const day=OW.sun?Math.max(0,Math.min(1,OW.sun.intensity/1.3))*Math.max(0,Math.min(1,OW.lightDir.y*3))*(1-(OW.night||0)):0;
+    const bandC=new T.Color().copy(OW.scene.fog.color).multiplyScalar(0.42*(1-day*0.5)).add(new T.Color(0.5,0.44,0.36).multiplyScalar(0.55*day));band.material.color.copy(bandC);
+    gnd.material.color.copy(OW.scene.fog.color).multiplyScalar(0.34*(1-day*0.5)).add(new T.Color(0.32,0.3,0.27).multiplyScalar(0.6*day));
+    const old=envRT;sm.uniforms.uDesat.value=0.5;envRT=pm.fromScene(envScene,0.02,0.1,200);sm.uniforms.uDesat.value=0;OW.scene.environment=envRT.texture;if(old)old.dispose();lastEnv={h:OW.hour,o:W.over,c:W.cloud};};
   // ---- rain: streaks in a 50 m box that follows the camera (world-anchored, wrapped in the vertex shader)
   const N=OW.QUALITY==='low'?2500:6000,off=new Float32Array(N*4*3),cor=new Float32Array(N*4*2),I=[];const r0=OW.rng(77);
   for(let i=0;i<N;i++){const x=r0()*50,y=r0()*30,z=r0()*50;for(let k=0;k<4;k++){off.set([x,y,z],(i*4+k)*3);cor.set([k&1?0.5:-0.5,k>1?1:0],(i*4+k)*2);}const o=i*4;I.push(o,o+1,o+3,o,o+3,o+2);}
@@ -5953,7 +6149,7 @@ const STRAND={"street":"Strand","centreline":[[37.51,-20.91],[63.4,-55.61],[188.
 OW.init(document.getElementById('c'));
 // London light: a cooler, softer palette than the skill's default (lower sun, more haze), and the sun path of 51.5 N
 OW.PAL.forEach(k=>{if(k.t===19.7){k.mid=0x8a7c9c;k.top=0x2c3a72;}if(k.t===20.6){k.mid=0x343a6c;}k.fd*=1.15;if(k.t>=9&&k.t<=16.5){k.hor=0xd6e2ea;k.fog=0xc9d6df;k.mid=0x6ea6d8;}});
-OW.sky({lat:51.5}).shadows({near:52,far:520}).postFX({bloom:0.3,sat:1.02,vignette:0.22});
+OW.sky({lat:51.5}).shadows({near:52,far:520}).postFX({bloom:0.3,sat:1.0,vignette:0.22,wb:[1.035,1.0,0.95]});
 OW.camera.far=12000;OW.camera.updateProjectionMatrix();OW.scene.fog.density=0.00018;
 const lbar=document.getElementById('lbar'),lst=document.getElementById('lst'),loadEl=document.getElementById('load');
 const fmtMB=b=>(b/1048576).toFixed(1)+' MB';

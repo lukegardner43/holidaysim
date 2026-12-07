@@ -46,24 +46,32 @@ OW.ldnLabels=(()=>{const cv=document.createElement('canvas');cv.width=2048;cv.he
     flush(){if(dirty){tex.needsUpdate=true;dirty=false;}}};})();
 OW.ldnNightU={value:0};OW.ldnWetU={value:0};OW.ldnBuiltTex=null;
 // ---- materials (shared by every tile)
-OW.ldnMats=function(){if(OW._ldnMats)return OW._ldnMats;const TX=OW.ldnTextures();
+OW.ldnMats=function(){if(OW._ldnMats)return OW._ldnMats;const TX=OW.ldnTextures(),PB=OW.ldnPBR();
   const SKY=OW.skyParts?OW.skyParts.sm.uniforms:{top:{value:new T.Color(0x6a9ad0)},hor:{value:new T.Color(0xc8dcee)},gnd:{value:new T.Color(0x807060)}};
   const shopCols=OW.LSTY.shopCols.map(c=>OW.lin(c));
-  const wallMat=new T.MeshStandardMaterial({vertexColors:true,roughness:0.9});
+  const wallMat=new T.MeshStandardMaterial({vertexColors:true,roughness:0.9});if(PB.ok)wallMat.defines.LDN_PBR='';
   const U={uNight:OW.ldnNightU,uWet:OW.ldnWetU,uZen:SKY.top,uHor:SKY.hor,uGnd:SKY.gnd,tPl:{value:TX.plaster},tSl:{value:TX.slate},tAtlas:{value:OW.ldnLabels.tex},uShop:{value:shopCols},
-    tBuilt:{value:null},uTiles:{value:new T.Vector4(0,0,1,1)}};
+    tBuilt:{value:null},uTiles:{value:new T.Vector4(0,0,1,1)}};if(PB.ok)Object.assign(U,PB.U);else U.uPBR={value:0};
   OW.ldnWallU=U;
   const VS_HEAD='attribute vec4 aW;\nattribute vec4 aB;\nattribute vec4 aC;\nattribute float aT;\nuniform sampler2D tBuilt;\nuniform vec4 uTiles;\nvarying vec4 vW;\nvarying vec4 vB;\nvarying vec4 vC;\nvarying vec2 vF;\nvarying vec3 vWP;\nvarying vec3 vWN;\n';
   const VS_BODY='#include <project_vertex>\nvW=aW;vB=aB;vC=aC;vF=uv;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);\n'+
     '#ifdef LDN_FAR\n{float ti=mod(aT,1024.0),tj=floor(aT/1024.0);if(texture2D(tBuilt,(vec2(ti,tj)+0.5)/uTiles.zw).r>0.5)gl_Position=vec4(0.0,0.0,-2.0,1.0);}\n#endif\n';
-  const FS_HEAD=`uniform float uNight,uWet;uniform vec3 uZen,uHor,uGnd;uniform vec3 uShop[12];uniform sampler2D tPl,tSl,tAtlas;
+  const FS_HEAD=PB.glsl+`uniform float uPBR;
+vec3 palb(vec2 uv,float l){
+#ifdef LDN_PBR
+return mix(vec3(1.0),pbrAlb(uv,l),uPBR);
+#else
+return vec3(1.0);
+#endif
+}
+uniform float uNight,uWet;uniform vec3 uZen,uHor,uGnd;uniform vec3 uShop[12];uniform sampler2D tPl,tSl,tAtlas;
 varying vec4 vW;varying vec4 vB;varying vec4 vC;varying vec2 vF;varying vec3 vWP;varying vec3 vWN;
 float h31(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 s2l(vec3 c){return c*c*(0.3+0.7*c);}
 `;
   const FS_COL=`#include <color_fragment>
-float wRo=0.88,wFl=0.0;vec3 wEm=vec3(0.0);
+float wRo=0.88,wFl=0.0;vec3 wEm=vec3(0.0);float pL=-1.0,pK=0.0;vec2 pUV=vec2(0.0);
 {vec3 tint=diffuseColor.rgb;float u=vF.x,v=vF.y,seed=floor(vW.x+0.5),f0=vW.y,top=vW.z,L=vW.w;
 float door=floor(vB.x+0.5),flags=floor(vB.y+0.5),sty=floor(vB.z+0.5),ns=floor(vB.w+0.5),shop=floor(vC.x+0.5),slot=floor(vC.y+0.5),gf=vC.z,par=vC.w;
 float hs=fract(sin(seed*12.9898)*43758.5453),hs2=fract(hs*91.7+0.31),roofl=top-par;
@@ -81,25 +89,43 @@ else if(sty<7.5){st=3.6;bay=1.7;ww=1.38;wh=1.85;sil=0.9;bars=3.0;rec=0.12;frame=
 else if(sty<8.5){st=5.5;bay=6.0;ww=2.6;wh=1.0;sil=3.4;bars=3.0;rec=0.06;frame=vec3(0.45);}
 else{st=max(top-f0,1.0);bay=2.6;ww=0.95;wh=1.25;sil=0.45;bars=2.0;rec=0.45;}
 vec3 col=tint;float far=smoothstep(0.01,0.035,fw);
-if(sty<1.5){vec2 bp=vec2(u,v)/vec2(0.225,0.075);float row=floor(bp.y);bp.x+=mod(row,2.0)*0.5;vec2 cl=floor(bp),fb=fract(bp);
+if(sty<1.5){
+#ifdef LDN_PBR
+pL=sty<0.5?0.0:1.0;pK=1.0;pUV=vec2(u+seed*3.7,v)/(sty<0.5?2.0:1.4);col=tint*palb(pUV,pL)*(0.84+0.22*big)*(0.9+0.15*pl.g);wRo=0.9;
+#else
+vec2 bp=vec2(u,v)/vec2(0.225,0.075);float row=floor(bp.y);bp.x+=mod(row,2.0)*0.5;vec2 cl=floor(bp),fb=fract(bp);
   float bv=h21(cl+seed*7.0),bv2=h21(cl*1.37+seed);vec3 bc=tint*(0.66+0.6*bv)*(1.0-0.35*step(0.93,h21(cl*1.7+3.0)));bc=mix(bc,vec3(dot(bc,vec3(0.33)))*vec3(0.95,0.95,1.0),step(0.8,bv2)*0.5);bc=mix(bc,bc*vec3(1.2,0.85,0.7),step(0.92,bv2)*0.6);float mort=max(step(fb.y,0.13),step(fb.x,0.045));
   col=mix(mix(bc,vec3(0.6,0.58,0.54)*(0.75+0.3*pl.g),mort),tint*0.93,far);col*=(0.82+0.3*pl.g)*(0.84+0.22*big);wRo=0.9;
+#endif
+
   if(mod(floor(flags/64.0),2.0)>0.5){float aw2=9.0,ax2=mod(u,aw2)-aw2*0.5,ah=min(top-1.6,5.2),ar=aw2*0.36;bool inA=abs(ax2)<ar&&(v<ah-ar||length(vec2(ax2,v-(ah-ar)))<ar);
     bool ring=abs(ax2)<ar+0.36&&(v<ah-ar||length(vec2(ax2,v-(ah-ar)))<ar+0.36);float fill=h21(vec2(floor(u/aw2),seed));
     if(inA){col=fill<0.5?vec3(0.035,0.03,0.028)*(1.0+0.6*smoothstep(0.0,ah,v)):tint*0.55*(0.8+0.3*pl.g);if(fill>=0.5&&v<2.6&&abs(ax2)<1.4){col=vec3(0.1,0.11,0.12);wEm=vec3(1.0,0.8,0.55)*uNight*0.8;}wRo=0.95;}
     else if(ring)col*=0.78;}}
-else if(sty<2.5){col=tint*(0.86+0.16*pl.g);wRo=0.82;if(v<f0+gf&&v>f0&&fract((v-f0)/0.42)<0.07)col*=0.68;}
-else if(sty<3.5){vec2 sp=vec2(u,v)/vec2(0.76,0.38);sp.x+=mod(floor(sp.y),2.0)*0.5;vec2 sf=fract(sp);float j=max(step(sf.y,0.04),step(sf.x,0.02));
+else if(sty<2.5){pL=3.0;pK=0.45;pUV=vec2(u+seed,v)/2.0;col=tint*(0.86+0.16*pl.g)*palb(pUV,pL);wRo=0.82;if(v<f0+gf&&v>f0&&fract((v-f0)/0.42)<0.07)col*=0.68;}
+else if(sty<3.5){
+#ifdef LDN_PBR
+pL=2.0;pK=0.75;pUV=vec2(u+seed*2.3,v)/2.4;col=tint*(0.86+0.16*pl.g)*palb(pUV,pL);
+#else
+vec2 sp=vec2(u,v)/vec2(0.76,0.38);sp.x+=mod(floor(sp.y),2.0)*0.5;vec2 sf=fract(sp);float j=max(step(sf.y,0.04),step(sf.x,0.02));
   col=tint*(0.86+0.16*pl.g)*(0.92+0.12*h21(floor(sp)+seed));col=mix(col,col*0.86,j*(1.0-far));
+#endif
+
   if(v<f0+gf&&v>f0){float rj=fract((v-f0)/0.46);col*=rj<0.1?0.6:1.0;}
   col=mix(col,col*0.45,smoothstep(0.55,0.85,grime)*0.6*smoothstep(0.0,0.3,pl.r));wRo=0.85;}
 else if(sty<4.5){col=tint;}
-else if(sty<5.5){col=tint*(0.84+0.2*pl.g)*(0.95+0.05*sin(v*41.0));float jx=fract(u/bay),jy=fract((v-f0)/st);if(jx<0.012||jy<0.02)col*=0.72;col=mix(col,col*0.6,smoothstep(0.6,0.9,grime)*0.5);wRo=0.92;}
+else if(sty<5.5){pL=4.0;pK=0.8;pUV=vec2(u+seed,v)/1.5;col=tint*(0.84+0.2*pl.g)*(0.95+0.05*sin(v*41.0))*palb(pUV,pL);float jx=fract(u/bay),jy=fract((v-f0)/st);if(jx<0.012||jy<0.02)col*=0.72;col=mix(col,col*0.6,smoothstep(0.6,0.9,grime)*0.5);wRo=0.92;}
 else if(sty<6.5){vec2 bp=vec2(u,v)/vec2(0.225,0.075);bp.x+=mod(floor(bp.y),2.0)*0.5;vec2 fb=fract(bp);float mort=max(step(fb.y,0.12),step(fb.x,0.04));
   col=mix(tint*(0.9+0.15*h21(floor(bp)+seed)),tint*1.08,mort*0.8);col=mix(col,tint,far);col*=0.9+0.12*pl.g;}
-else if(sty<7.5){col=tint*(0.86+0.16*pl.g);}
+else if(sty<7.5){pL=2.0;pK=0.4;pUV=vec2(u+seed,v)/2.4;col=tint*(0.86+0.16*pl.g)*palb(pUV,pL);}
 else if(sty<8.5){col=tint*(0.78+0.22*(0.5+0.5*sin(u*41.9)))*(0.85+0.2*pl.g);wRo=0.55;}
-else{col=tint*s2l(texture2D(tSl,vec2(u,v)/1.2).rgb)*2.1;wRo=0.7;}
+else{
+#ifdef LDN_PBR
+pL=5.0;pK=1.0;pUV=vec2(u,v)/3.0;col=tint*palb(pUV,pL)*0.95;
+#else
+col=tint*s2l(texture2D(tSl,vec2(u,v)/1.2).rgb)*2.1;
+#endif
+wRo=0.7;}
 if(sty>3.5&&sty<4.5){
   float fl=floor((v-f0)/st),fv=(v-f0)-fl*st,mw=1.5,pu=fract(u/mw)*mw;vec3 Rf=reflect(-V,n);float fres=0.1+0.9*pow(1.0-max(dot(V,n),0.0),4.0);
   vec3 sky=mix(uHor,uZen,smoothstep(0.0,0.6,Rf.y));float cb=smoothstep(0.16,0.0,Rf.y+0.05*sin(Rf.x*31.0+seed)+0.03*sin(Rf.z*57.0));sky=mix(sky,uGnd*0.45+tint*0.12,cb*0.85);
@@ -169,10 +195,10 @@ diffuseColor.rgb=col;}`;
   wallMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=VS_HEAD+sh.vertexShader.replace('#include <project_vertex>',VS_BODY);
     sh.fragmentShader=FS_HEAD+sh.fragmentShader.replace('#include <color_fragment>',FS_COL)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=wRo;')
-      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normal,wFl));')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n#ifdef LDN_PBR\nif(pL>-0.5&&wFl<0.25&&uPBR>0.5){vec3 pnr=pbrNR(pUV,pL);normal=pbrPerturb(-vViewPosition,normal,pUV,pnr.xy,pK);roughnessFactor=mix(roughnessFactor,roughnessFactor*(0.75+0.5*pnr.z),0.6);}\n#endif')
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=wEm*1.9;');};
-  wallMat.customProgramCacheKey=()=>'ldnFacade1';
-  const wallFar=wallMat.clone();wallFar.onBeforeCompile=sh=>{wallMat.onBeforeCompile(sh);sh.vertexShader='#define LDN_FAR\n'+sh.vertexShader;};wallFar.customProgramCacheKey=()=>'ldnFacade1F';
+  wallMat.customProgramCacheKey=()=>'ldnFacade2';
+  const wallFar=wallMat.clone();Object.assign(wallFar.defines,wallMat.defines);wallFar.onBeforeCompile=sh=>{wallMat.onBeforeCompile(sh);sh.vertexShader='#define LDN_FAR\n'+sh.vertexShader;};wallFar.customProgramCacheKey=()=>'ldnFacade2F';
   // roofs: the skill's roof shader, plus lead, gravel membrane and copper
   const roofMat=new T.MeshStandardMaterial({vertexColors:true,roughness:0.8});
   const RVS='attribute float aK;\nattribute float aT;\nuniform sampler2D tBuilt;\nuniform vec4 uTiles;\nvarying float vK;\nvarying vec2 vF;\nvarying vec3 vWP;\n';

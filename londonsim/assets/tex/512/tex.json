@@ -1,0 +1,104 @@
+{
+ "size": 512,
+ "layers": [
+  {
+   "name": "stock",
+   "src": "yellow_brick",
+   "size_m": 2.0,
+   "mean": [
+    0.3985,
+    0.2733,
+    0.1703
+   ],
+   "rough": 0.84
+  },
+  {
+   "name": "redbrick",
+   "src": "red_brick",
+   "size_m": 1.4,
+   "mean": [
+    0.2764,
+    0.1378,
+    0.0854
+   ],
+   "rough": 0.923
+  },
+  {
+   "name": "portland",
+   "src": "sandstone_blocks_08",
+   "size_m": 3.0,
+   "mean": [
+    0.3771,
+    0.2891,
+    0.1764
+   ],
+   "rough": 0.506
+  },
+  {
+   "name": "stucco",
+   "src": "white_stucco",
+   "size_m": 2.0,
+   "mean": [
+    0.68,
+    0.6511,
+    0.6292
+   ],
+   "rough": 0.881
+  },
+  {
+   "name": "concrete",
+   "src": "concrete_wall_001",
+   "size_m": 1.5,
+   "mean": [
+    0.2896,
+    0.2732,
+    0.2422
+   ],
+   "rough": 0.42
+  },
+  {
+   "name": "slate",
+   "src": "roof_slates_03",
+   "size_m": 3.0,
+   "mean": [
+    0.1693,
+    0.1628,
+    0.1434
+   ],
+   "rough": 1.0
+  },
+  {
+   "name": "asphalt",
+   "src": "asphalt_07",
+   "size_m": 2.5,
+   "mean": [
+    0.0948,
+    0.0687,
+    0.0496
+   ],
+   "rough": 0.913
+  },
+  {
+   "name": "flags",
+   "src": "concrete_tiles_02",
+   "size_m": 1.825,
+   "mean": [
+    0.138,
+    0.1253,
+    0.1092
+   ],
+   "rough": 0.939
+  },
+  {
+   "name": "granite",
+   "src": "granite_tile_04",
+   "size_m": 2.0,
+   "mean": [
+    0.1662,
+    0.1305,
+    0.0944
+   ],
+   "rough": 0.77
+  }
+ ]
+}
