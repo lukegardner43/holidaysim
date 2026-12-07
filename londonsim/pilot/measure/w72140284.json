@@ -1,0 +1,36 @@
+{
+ "src": "near side 526",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "render",
+   "col": "#cdb27a",
+   "trim": "#e2d6b8",
+   "frame": "#f3f1ea",
+   "floors": 7,
+   "gh": 4.6,
+   "fh": 3.2,
+   "top": 24.0,
+   "bays": 4,
+   "bayw": 0.42,
+   "win": "2/2",
+   "sur": "band",
+   "cornice": true,
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "Pret A Manger",
+      0,
+      1,
+      "#7a1f2b",
+      "#ffffff"
+     ]
+    ]
+   }
+  }
+ ]
+}

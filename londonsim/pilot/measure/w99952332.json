@@ -1,0 +1,36 @@
+{
+ "src": "side north 665",
+ "name": "Lyceum Tavern",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "render",
+   "col": "#ece3cf",
+   "trim": "#f1ead9",
+   "frame": "#f3f1ea",
+   "floors": 3,
+   "gh": 4.0,
+   "fh": 3.2,
+   "top": 11.6,
+   "bays": 2,
+   "bayw": 0.45,
+   "win": "2/2",
+   "cornice": true,
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "LYCEUM TAVERN",
+      0,
+      1,
+      "#3a2416",
+      "#d8b25a"
+     ]
+    ]
+   }
+  }
+ ]
+}

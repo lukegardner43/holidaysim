@@ -1,0 +1,59 @@
+{
+ "src": "side north 428/446",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "stock",
+   "col": "#a88f6c",
+   "trim": "#e6dfd0",
+   "frame": "#f3f1ea",
+   "floors": 5,
+   "gh": 4.5,
+   "fh": 3.2,
+   "top": 17.3,
+   "bays": 6,
+   "bayw": 0.42,
+   "win": "2/2",
+   "bal": [
+    2
+   ],
+   "bands": [
+    0
+   ],
+   "cornice": true,
+   "cd": 0.35,
+   "mansard": {
+    "h": 3.0,
+    "set": 1.2,
+    "col": "#5a6068"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "vodafone",
+      0,
+      0.28,
+      "#e60000",
+      "#ffffff"
+     ],
+     [
+      "",
+      0.3,
+      0.64,
+      "#ecebe6"
+     ],
+     [
+      "",
+      0.66,
+      1,
+      "#ecebe6"
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,118 @@
+{
+ "src": "north_08",
+ "segs": [
+  {
+   "frac": [
+    0,
+    0.53
+   ],
+   "mat": "render",
+   "col": "#ebe7dc",
+   "trim": "#ebe7dc",
+   "floors": 1,
+   "gh": 4.5,
+   "top": 15.5,
+   "bays": 0,
+   "cornice": false,
+   "panels": [
+    {
+     "f": [
+      0.03,
+      0.97
+     ],
+     "y0": 13.7,
+     "y1": 15.2,
+     "text": "ADELPHI",
+     "col": "#ebe7dc",
+     "fg": "#1a1a1a"
+    },
+    {
+     "f": [
+      0.42,
+      0.86
+     ],
+     "y0": 7.6,
+     "y1": 13.0,
+     "col": "#2a3f9a"
+    },
+    {
+     "f": [
+      0.02,
+      0.11
+     ],
+     "y0": 5.0,
+     "y1": 12.2,
+     "col": "#b0283a"
+    },
+    {
+     "f": [
+      0.22,
+      0.75
+     ],
+     "y0": 4.1,
+     "y1": 6.2,
+     "glass": true
+    }
+   ],
+   "canopy": {
+    "y": 3.1,
+    "h": 0.55,
+    "d": 2.2,
+    "col": "#c8551f"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "ADELPHI THEATRE",
+      0,
+      1,
+      "#1a1a1a",
+      "#e8c66a"
+     ]
+    ]
+   }
+  },
+  {
+   "frac": [
+    0.53,
+    1
+   ],
+   "mat": "stucco",
+   "col": "#e8e1cf",
+   "trim": "#efe9dc",
+   "frame": "#f1efe8",
+   "floors": 4,
+   "gh": 4.5,
+   "fh": 3.3,
+   "top": 15.3,
+   "bays": 3,
+   "bayw": 0.42,
+   "win": "2/2",
+   "pil": true,
+   "bal": [
+    1,
+    2
+   ],
+   "balus": true,
+   "cornice": true,
+   "floor": {
+    "3": {
+     "head": "arch"
+    }
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "",
+      0,
+      1,
+      "#1f4a32",
+      "#e8c66a"
+     ]
+    ]
+   }
+  }
+ ]
+}

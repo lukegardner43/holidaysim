@@ -1,0 +1,101 @@
+{
+ "src": "side north 638/653/665",
+ "segs": [
+  {
+   "frac": [
+    0,
+    0.8
+   ],
+   "mat": "stucco",
+   "col": "#f1f0ea",
+   "trim": "#f6f5f0",
+   "frame": "#f4f4f2",
+   "floors": 5,
+   "gh": 4.4,
+   "fh": 3.2,
+   "top": 17.6,
+   "bays": 7,
+   "bayw": 0.45,
+   "win": "2/2",
+   "sur": "band",
+   "floor": {
+    "1": {
+     "sur": "pediment",
+     "winh": 0.66
+    }
+   },
+   "bands": [
+    0,
+    1
+   ],
+   "cornice": true,
+   "cd": 0.6,
+   "mansard": {
+    "h": 3.2,
+    "set": 1.2,
+    "col": "#5f656c"
+   },
+   "canopy": {
+    "y": 3.2,
+    "h": 0.5,
+    "d": 1.5,
+    "col": "#1fa3b0"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "Frankie & Benny's",
+      0,
+      0.5,
+      "#2b2b2b"
+     ],
+     [
+      "Britannia",
+      0.5,
+      1,
+      "#2b2b2b"
+     ]
+    ]
+   }
+  },
+  {
+   "frac": [
+    0.8,
+    1
+   ],
+   "mat": "stucco",
+   "col": "#f1f0ea",
+   "trim": "#f6f5f0",
+   "frame": "#f4f4f2",
+   "floors": 4,
+   "gh": 4.4,
+   "fh": 3.3,
+   "top": 15.2,
+   "bays": 3,
+   "bayw": 0.5,
+   "win": "2/2",
+   "head": "arch",
+   "bands": [
+    0
+   ],
+   "cornice": true,
+   "mansard": {
+    "h": 3.0,
+    "set": 1.2,
+    "col": "#5f656c"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "",
+      0,
+      1,
+      "#1f5a3a"
+     ]
+    ]
+   }
+  }
+ ]
+}

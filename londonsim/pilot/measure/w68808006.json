@@ -1,0 +1,63 @@
+{
+ "src": "near side 375",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "redbrick",
+   "col": "#8a4535",
+   "trim": "#dcd3c2",
+   "frame": "#f3f1ea",
+   "floors": 5,
+   "gh": 4.8,
+   "fh": 3.3,
+   "top": 19.0,
+   "bays": 7,
+   "bayw": 0.45,
+   "win": "6/6",
+   "sur": "band",
+   "floor": {
+    "1": {
+     "head": "arch",
+     "sur": "arch"
+    }
+   },
+   "bal": [
+    1
+   ],
+   "baltype": "iron",
+   "bands": [
+    0,
+    1,
+    3
+   ],
+   "cornice": true,
+   "cd": 0.5,
+   "mansard": {
+    "h": 3.0,
+    "set": 1.4,
+    "col": "#6b5a4c"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "BURGER KING",
+      0,
+      0.6,
+      "#2a1a12",
+      "#ffffff"
+     ],
+     [
+      "",
+      0.62,
+      1,
+      "#2a1a12"
+     ]
+    ]
+   }
+  }
+ ]
+}

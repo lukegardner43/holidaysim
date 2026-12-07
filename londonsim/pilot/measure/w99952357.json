@@ -1,0 +1,53 @@
+{
+ "src": "side north 520/547",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "portland",
+   "col": "#e4dccb",
+   "trim": "#e9e2d3",
+   "frame": "#f2f2f0",
+   "floors": 8,
+   "gh": 4.6,
+   "fh": 3.1,
+   "top": 26.3,
+   "bays": 5,
+   "bayw": 0.42,
+   "win": "2/2",
+   "sur": "band",
+   "bands": [
+    1,
+    2
+   ],
+   "cornice": true,
+   "cd": 0.6,
+   "ch": 0.7,
+   "mansard": {
+    "h": 3.0,
+    "set": 1.0,
+    "col": "#5a6068"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "MOUNTAIN WAREHOUSE",
+      0,
+      0.6,
+      "#1e2a2a",
+      "#ffffff"
+     ],
+     [
+      "",
+      0.62,
+      1,
+      "#1e2a2a"
+     ]
+    ]
+   }
+  }
+ ]
+}

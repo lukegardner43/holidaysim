@@ -1,0 +1,73 @@
+{
+ "src": "side north 446/459",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "stucco",
+   "col": "#ebe5d6",
+   "trim": "#f1ece0",
+   "frame": "#f3f1ea",
+   "floors": 4,
+   "gh": 4.6,
+   "fh": 3.1,
+   "top": 14.2,
+   "bays": 5,
+   "bayw": 0.45,
+   "win": "2/2",
+   "sur": "band",
+   "floor": {
+    "1": {
+     "head": "arch",
+     "winh": 0.78
+    }
+   },
+   "balus": true,
+   "cornice": true,
+   "cd": 0.55,
+   "panels": [
+    {
+     "f": [
+      0.56,
+      0.74
+     ],
+     "y0": 5.6,
+     "y1": 9.2,
+     "col": "#5b2c83"
+    },
+    {
+     "f": [
+      0.1,
+      0.9
+     ],
+     "y0": 3.35,
+     "y1": 4.05,
+     "text": "VAUDEVILLE",
+     "col": "#1d3d8f",
+     "fg": "#ffffff",
+     "d": 0.5
+    }
+   ],
+   "canopy": {
+    "y": 3.0,
+    "h": 0.35,
+    "d": 1.6,
+    "col": "#1d3d8f"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "SIX",
+      0,
+      1,
+      "#2a1a3e",
+      "#f0d9ff"
+     ]
+    ]
+   }
+  }
+ ]
+}

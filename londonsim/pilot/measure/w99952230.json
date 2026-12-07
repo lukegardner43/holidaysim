@@ -1,0 +1,51 @@
+{
+ "src": "side north 665/677",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "portland",
+   "col": "#cbbfa8",
+   "trim": "#d6ccb7",
+   "frame": "#f3f1ea",
+   "floors": 5,
+   "gh": 4.4,
+   "fh": 3.3,
+   "top": 18.6,
+   "bays": 3,
+   "bayw": 0.48,
+   "win": "2/2",
+   "head": "arch",
+   "sur": "arch",
+   "bal": [
+    1
+   ],
+   "baltype": "stone",
+   "bands": [
+    0,
+    2
+   ],
+   "cornice": true,
+   "cd": 0.5,
+   "mansard": {
+    "h": 2.6,
+    "set": 1.4,
+    "col": "#5a6068"
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "COLE & STEEN",
+      0,
+      1,
+      "#1e1e1e",
+      "#f2f2f2"
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "src": "near side 653",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "portland",
+   "col": "#ddd4c2",
+   "trim": "#e3dbcb",
+   "frame": "#2a3036",
+   "floors": 7,
+   "gh": 4.4,
+   "fh": 3.2,
+   "top": 23.6,
+   "bays": 6,
+   "bayw": 0.45,
+   "win": "case",
+   "bal": [
+    3
+   ],
+   "baltype": "iron",
+   "bands": [
+    0
+   ],
+   "cornice": true,
+   "mansard": {
+    "h": 2.8,
+    "set": 1.8,
+    "col": "#d5cdbb",
+    "dormers": false
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "Tesco Express",
+      0,
+      0.5,
+      "#ffffff",
+      "#00539f"
+     ],
+     [
+      "",
+      0.52,
+      1,
+      "#2a2a2a"
+     ]
+    ]
+   }
+  }
+ ]
+}

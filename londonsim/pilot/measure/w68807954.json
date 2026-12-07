@@ -1,0 +1,35 @@
+{
+ "src": "side south 225",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "concrete",
+   "col": "#b3ada2",
+   "trim": "#bdb7ac",
+   "frame": "#3a3e42",
+   "floors": 8,
+   "gh": 4.5,
+   "fh": 3.2,
+   "top": 27.4,
+   "bays": 2,
+   "bayw": 0.62,
+   "win": "plate",
+   "cornice": false,
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "McDonald's",
+      0,
+      1,
+      "#2b2b2b",
+      "#ffc72c"
+     ]
+    ]
+   }
+  }
+ ]
+}

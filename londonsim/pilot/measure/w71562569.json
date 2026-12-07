@@ -1,0 +1,36 @@
+{
+ "src": "near side 269/291",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "portland",
+   "col": "#d8d1c3",
+   "trim": "#dfd8cb",
+   "frame": "#3c4246",
+   "floors": 8,
+   "gh": 4.6,
+   "fh": 3.25,
+   "top": 27.4,
+   "bays": 4,
+   "bayw": 0.5,
+   "win": "case",
+   "rec": 0.32,
+   "cornice": false,
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "NatWest",
+      0,
+      1,
+      "#5a287d",
+      "#ffffff"
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "src": "side north 459/477",
+ "segs": [
+  {
+   "frac": [
+    0,
+    0.4
+   ],
+   "mat": "stucco",
+   "col": "#efe8d8",
+   "trim": "#f4efe4",
+   "frame": "#f3f1ea",
+   "floors": 5,
+   "gh": 4.0,
+   "fh": 3.0,
+   "top": 16.4,
+   "bays": 2,
+   "bayw": 0.5,
+   "win": "2/2",
+   "sur": "band",
+   "floor": {
+    "4": {
+     "head": "arch"
+    }
+   },
+   "cornice": true,
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "",
+      0,
+      1,
+      "#1f5fa8"
+     ]
+    ]
+   }
+  },
+  {
+   "frac": [
+    0.4,
+    1
+   ],
+   "mat": "portland",
+   "col": "#d6cdbb",
+   "trim": "#ddd5c4",
+   "frame": "#7a7f80",
+   "floors": 5,
+   "gh": 4.3,
+   "fh": 3.2,
+   "top": 17.3,
+   "bays": 3,
+   "bayw": 0.72,
+   "win": "case",
+   "cornice": false,
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "STANLEY GIBBONS",
+      0,
+      1,
+      "#1f4f8f",
+      "#ffffff"
+     ]
+    ]
+   }
+  }
+ ]
+}

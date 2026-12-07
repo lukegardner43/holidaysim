@@ -1,0 +1,49 @@
+{
+ "src": "side north 677",
+ "name": "The Wellington",
+ "segs": [
+  {
+   "frac": [
+    0,
+    1
+   ],
+   "mat": "redbrick",
+   "col": "#a3523a",
+   "trim": "#e2d8c6",
+   "frame": "#f3f1ea",
+   "floors": 5,
+   "gh": 4.4,
+   "fh": 3.2,
+   "top": 18.2,
+   "bays": 2,
+   "bayw": 0.5,
+   "win": "2/2",
+   "head": "arch",
+   "bands": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "cornice": true,
+   "mansard": {
+    "h": 3.0,
+    "set": 1.6,
+    "col": "#7a3a2a",
+    "dormers": false
+   },
+   "ground": {
+    "kind": "shop",
+    "units": [
+     [
+      "THE WELLINGTON",
+      0,
+      1,
+      "#1f2a22",
+      "#d8b25a"
+     ]
+    ]
+   }
+  }
+ ]
+}
