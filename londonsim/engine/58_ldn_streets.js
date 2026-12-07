@@ -11,17 +11,25 @@
 //    brick viaducts with arches, railings round the squares, walls and hedges.
 // OW.ldnStreets(tile, data) -> {group, roadMask, streetAt(x,z)}. Masks are 1 m rasters: 1 carriageway, 2 pavement.
 OW.LCOV={'.':0,r:1,g:2,f:3,p:4,c:5,k:6,i:7,b:8};
-OW.ldnStreetMats=function(){if(OW._ldnSM)return OW._ldnSM;const TX=OW.ldnTextures(),U=OW.ldnMats().U,wet=OW.ldnWetU,night=OW.ldnNightU;
+OW.ldnStreetMats=function(){if(OW._ldnSM)return OW._ldnSM;const TX=OW.ldnTextures(),U=OW.ldnMats().U,wet=OW.ldnWetU,night=OW.ldnNightU,PB=OW.ldnPBR(),PU=PB.ok?PB.U:{uPBR:{value:0}},DEF=PB.ok?{LDN_PBR:''}:{};
+  // photo layers (54_ldn_pbr.js): asphalt, concrete flags, granite; a normal from the layer, perturbed in view space
+  const PNRM=(uv,k)=>PB.ok?'normal=pbrPerturb(-vViewPosition,normal,'+uv+',sNR.xy,'+k+');':'';
   const s2l='vec3 s2l(vec3 c){return c*c*(0.3+0.7*c);}\n';
   const wpVS=sh=>{sh.vertexShader='varying vec3 vWP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');};
   // ground with the cover raster (a per-tile texture, so each tile gets its own material sharing one program)
   const ground=new T.MeshStandardMaterial({roughness:0.95,color:0xffffff});
-  ground.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tCov:ground.userData.tCov,uO:ground.userData.uO,tGr:{value:TX.grass},tFl:{value:TX.flags},tAs:{value:TX.asph},tGv:{value:TX.gravel},tDi:{value:TX.dirt},uWet:wet});wpVS(sh);
-    sh.fragmentShader='uniform sampler2D tCov,tGr,tFl,tAs,tGv,tDi;uniform vec2 uO;uniform float uWet;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-float gRo=0.95;{vec2 w=vWP.xz,j=1.7*vec2(sin(w.x*0.83+sin(w.y*1.31)*1.7),cos(w.y*0.77+sin(w.x*1.13)*1.9));
+  ground.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tCov:ground.userData.tCov,uO:ground.userData.uO,tGr:{value:TX.grass},tFl:{value:TX.flags},tAs:{value:TX.asph},tGv:{value:TX.gravel},tDi:{value:TX.dirt},uWet:wet,uNight:night},PU);wpVS(sh);
+    sh.fragmentShader=PB.glsl+'uniform float uPBR,uNight;\nuniform sampler2D tCov,tGr,tFl,tAs,tGv,tDi;uniform vec2 uO;uniform float uWet;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float gRo=0.95;vec3 gNL=vec3(0.0);{vec2 w=vWP.xz,j=1.7*vec2(sin(w.x*0.83+sin(w.y*1.31)*1.7),cos(w.y*0.77+sin(w.x*1.13)*1.9));
 float id=floor(texture2D(tCov,(w-uO+j)/400.0).r*255.0+0.5);vec3 gr=s2l(texture2D(tGr,w/3.0).rgb)*1.25,c;
 float n=texture2D(tDi,w*0.037).g;
-if(id<0.5){c=mix(s2l(texture2D(tFl,w/2.4).rgb)*0.62,s2l(texture2D(tAs,w/6.0).rgb)*0.85,smoothstep(0.4,0.6,n));gRo=0.9;}
+if(id<0.5){
+#ifdef LDN_PBR
+c=mix(vec3(0.2,0.195,0.185)*pbrAlb(w/1.825,7.0),vec3(0.095,0.093,0.09)*pbrAlb(w/2.5,6.0),smoothstep(0.4,0.6,n));
+#else
+c=mix(s2l(texture2D(tFl,w/2.4).rgb)*0.62,s2l(texture2D(tAs,w/6.0).rgb)*0.85,smoothstep(0.4,0.6,n));
+#endif
+gRo=0.9;}
 else if(id<1.5){c=mix(gr*0.9,s2l(texture2D(tDi,w/4.0).rgb)*0.8,smoothstep(0.55,0.75,n)*0.6);}
 else if(id<2.5){c=gr*(0.92+0.16*n);}
 else if(id<3.5){c=mix(gr*0.6,s2l(texture2D(tDi,w/4.0).rgb)*0.7,0.35);}
@@ -30,35 +38,57 @@ else if(id<5.5){c=s2l(texture2D(tDi,w/4.0).rgb)*0.9;}
 else if(id<6.5){c=s2l(texture2D(tGv,w/2.0).rgb)*0.55;}
 else if(id<7.5){c=s2l(texture2D(tAs,w/6.0).rgb)*0.95;gRo=0.88;}
 else{c=vec3(0.75,0.68,0.5)*(0.85+0.2*n);}
-diffuseColor.rgb=c;gRo=mix(gRo,0.35,uWet*step(id,0.5)+uWet*step(6.5,id)*step(id,7.5));}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=gRo;');};
-  ground.customProgramCacheKey=()=>'ldnGround';
+gNL=c*uNight*vec3(0.95,0.86,0.72)*(id<0.5||(id>6.5&&id<7.5)?0.45:0.1);diffuseColor.rgb=c;gRo=mix(gRo,0.35,uWet*step(id,0.5)+uWet*step(6.5,id)*step(id,7.5));}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=gRo;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gNL;');};
+  ground.customProgramCacheKey=()=>'ldnGround2';Object.assign(ground.defines,DEF);
   // asphalt: world-space texture, tyre polish, patches; wet = dark and glossy
-  const asph=new T.MeshStandardMaterial({roughness:0.9,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-  asph.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tAs:{value:TX.asph},tDi:{value:TX.dirt},uWet:wet,uNight:night});wpVS(sh);
-    sh.fragmentShader='uniform sampler2D tAs,tDi;uniform float uWet,uNight;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-float aRo;{vec2 w=vWP.xz;float n=texture2D(tDi,w*0.021).g,p=texture2D(tDi,w*0.11+0.3).g;vec3 c=s2l(texture2D(tAs,w/6.0).rgb)*0.78;c*=0.86+0.24*n;c=mix(c,c*0.7,step(0.72,p)*0.6);
-float pud=smoothstep(0.55,0.75,texture2D(tDi,w*0.05+0.7).g);c*=1.0-0.45*uWet;aRo=mix(0.9,mix(0.32,0.05,pud),uWet);diffuseColor.rgb=c;}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=aRo;');};
-  asph.customProgramCacheKey=()=>'ldnAsph';
-  const pave=new T.MeshStandardMaterial({roughness:0.85,normalMap:TX.flagsN,normalScale:new T.Vector2(0.5,0.5)});
-  pave.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tFl:{value:TX.flags},tDi:{value:TX.dirt},uWet:wet});wpVS(sh);
-    sh.fragmentShader='uniform sampler2D tFl,tDi;uniform float uWet;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-float pRo;{vec2 w=vWP.xz;vec3 c=s2l(texture2D(tFl,w/2.4).rgb)*0.82;float n=texture2D(tDi,w*0.03).g;c*=0.88+0.2*n;c*=1.0-0.35*uWet;pRo=mix(0.85,0.3,uWet);diffuseColor.rgb=c;}`)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=pRo;').replace('#include <normal_fragment_maps>','vec3 mapN=texture2D(normalMap,vWP.xz/2.4).xyz*2.0-1.0;mapN.xy*=normalScale;normal=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);');};
-  pave.customProgramCacheKey=()=>'ldnPave';
+  const asph=new T.MeshStandardMaterial({roughness:0.9,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});Object.assign(asph.defines,DEF);
+  asph.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tAs:{value:TX.asph},tDi:{value:TX.dirt},uWet:wet,uNight:night},PU);wpVS(sh);
+    sh.fragmentShader=PB.glsl+'uniform float uPBR;\nuniform sampler2D tAs,tDi;uniform float uWet,uNight;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float aRo;vec3 sNR=vec3(0.5,0.5,0.9),sNL=vec3(0.0);{vec2 w=vWP.xz;float n=texture2D(tDi,w*0.021).g,p=texture2D(tDi,w*0.11+0.3).g;
+#ifdef LDN_PBR
+vec3 c=vec3(0.1,0.098,0.094)*mix(vec3(1.0),pbrAlb(w/2.5,6.0),uPBR);sNR=mix(sNR,pbrNR(w/2.5,6.0),uPBR);
+#else
+vec3 c=s2l(texture2D(tAs,w/6.0).rgb)*0.78;
+#endif
+c*=0.84+0.28*n;c=mix(c,c*0.72,step(0.72,p)*0.6);c=mix(c,c*1.18,smoothstep(0.62,0.8,texture2D(tDi,w*0.013+0.5).g)*0.5);
+float pud=smoothstep(0.55,0.75,texture2D(tDi,w*0.05+0.7).g);c*=1.0-0.45*uWet;sNL=c*uNight*vec3(0.95,0.86,0.72)*(0.45+0.35*n);aRo=mix(0.82+0.15*sNR.z,mix(0.32,0.05,pud),uWet);diffuseColor.rgb=c;}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=aRo;').replace('#include <normal_fragment_maps>',PNRM('vWP.xz/2.5','0.9*(1.0-uWet*0.7)')).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sNL;');};
+  asph.customProgramCacheKey=()=>'ldnAsph2';
+  const pave=PB.ok?new T.MeshStandardMaterial({roughness:0.85}):new T.MeshStandardMaterial({roughness:0.85,normalMap:TX.flagsN,normalScale:new T.Vector2(0.5,0.5)});Object.assign(pave.defines,DEF);
+  pave.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tFl:{value:TX.flags},tDi:{value:TX.dirt},uWet:wet,uNight:night},PU);wpVS(sh);
+    sh.fragmentShader=PB.glsl+'uniform float uPBR,uNight;\nuniform sampler2D tFl,tDi;uniform float uWet;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float pRo;vec3 sNR=vec3(0.5,0.5,0.9),sNL=vec3(0.0);{vec2 w=vWP.xz;
+#ifdef LDN_PBR
+vec3 c=vec3(0.2,0.196,0.188)*mix(vec3(1.0),mix(vec3(1.0),pbrAlb(w/1.825,7.0),0.85),uPBR);sNR=mix(sNR,pbrNR(w/1.825,7.0),uPBR);
+#else
+vec3 c=s2l(texture2D(tFl,w/2.4).rgb)*0.82;
+#endif
+float n=texture2D(tDi,w*0.03).g;c*=0.84+0.26*n;c*=1.0-0.12*smoothstep(0.6,0.85,texture2D(tDi,w*0.17+0.2).g);c*=1.0-0.35*uWet;pRo=mix(0.78+0.2*sNR.z,0.3,uWet);sNL=c*uNight*vec3(1.0,0.85,0.66)*(0.4+0.3*n);diffuseColor.rgb=c;}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sNL;')
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=pRo;').replace('#include <normal_fragment_maps>',PB.ok?PNRM('vWP.xz/1.825','1.0'):'vec3 mapN=texture2D(normalMap,vWP.xz/2.4).xyz*2.0-1.0;mapN.xy*=normalScale;normal=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);');};
+  pave.customProgramCacheKey=()=>'ldnPave2';
   const kerbT=TX.kerb.clone();kerbT.needsUpdate=true;
   const kerb=new T.MeshStandardMaterial({map:kerbT,color:0xc8c6c0,roughness:0.75});
+  if(PB.ok){kerb.map=null;kerb.color.setRGB(0.26,0.255,0.25);Object.assign(kerb.defines,DEF);
+    kerb.onBeforeCompile=sh=>{Object.assign(sh.uniforms,PU);sh.vertexShader='varying vec3 vWP;\nvarying vec3 vWN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
+      sh.fragmentShader=PB.glsl+'uniform float uPBR;\nvarying vec3 vWP;\nvarying vec3 vWN;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+vec3 sNR;vec2 kUV;{vec3 wn=abs(normalize(vWN));kUV=wn.y>0.7?vWP.xz:(wn.x>wn.z?vWP.zy:vWP.xy);kUV/=1.0;diffuseColor.rgb*=mix(vec3(1.0),pbrAlb(kUV,8.0),uPBR);sNR=mix(vec3(0.5,0.5,0.9),pbrNR(kUV,8.0),uPBR);}`)
+        .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=0.55+0.35*sNR.z;').replace('#include <normal_fragment_maps>','normal=pbrPerturb(-vViewPosition,normal,kUV,sNR.xy,0.7);');};
+    kerb.customProgramCacheKey=()=>'ldnKerb2';}
   // markings on ribbons: aR = (w, class, oneway, flags: 1 red route, 2/4 bus lane fwd/back), aJ = (junction dist, crossing du, crossing type, 0)
   const mark=new T.MeshStandardMaterial({roughness:0.6,alphaTest:0.5,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});mark.alphaToCoverage=!!(OW.post&&OW.Q.msaa);
-  mark.onBeforeCompile=sh=>{sh.uniforms.tAs={value:TX.asph};sh.uniforms.uWet=wet;
+  Object.assign(mark.defines,DEF);mark.onBeforeCompile=sh=>{sh.uniforms.tAs={value:TX.asph};sh.uniforms.uWet=wet;sh.uniforms.uNight=night;Object.assign(sh.uniforms,PU);
     sh.vertexShader='attribute vec4 aR;\nattribute vec4 aJ;\nvarying vec4 vR;\nvarying vec4 vJ;\nvarying vec2 vF;\nvarying vec3 vWP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvR=aR;vJ=aJ;vF=uv;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader='uniform sampler2D tAs;uniform float uWet;varying vec4 vR;varying vec4 vJ;varying vec2 vF;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-float mRo=0.55;{float u=vF.x,v=vF.y,av=abs(v),w=vR.x,hw=w*0.5,cls=floor(vR.y+0.5),ow=floor(vR.z+0.5),fl=floor(vR.w+0.5),ed=vJ.x,du=vJ.y,ct=floor(vJ.z+0.5),adu=abs(du);
+    sh.fragmentShader=PB.glsl+'uniform float uPBR,uNight;\nuniform sampler2D tAs;uniform float uWet;varying vec4 vR;varying vec4 vJ;varying vec2 vF;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float mRo=0.55,bus=0.0;vec3 sNR=vec3(0.5,0.5,0.9),ASP=vec3(1.0),mNL=vec3(0.0);
+#ifdef LDN_PBR
+ASP=mix(vec3(1.0),pbrAlb(vWP.xz/2.5,6.0),uPBR);sNR=mix(sNR,pbrNR(vWP.xz/2.5,6.0),uPBR);
+#endif
+{float u=vF.x,v=vF.y,av=abs(v),w=vR.x,hw=w*0.5,cls=floor(vR.y+0.5),ow=floor(vR.z+0.5),fl=floor(vR.w+0.5),ed=vJ.x,du=vJ.y,ct=floor(vJ.z+0.5),adu=abs(du);
 float red=mod(fl,2.0),busF=mod(floor(fl/2.0),2.0),busB=mod(floor(fl/4.0),2.0);
 vec3 white=vec3(0.86),yel=vec3(0.86,0.66,0.08),rr=vec3(0.62,0.05,0.04);vec3 c=white;float m=0.0;
 float wear=0.75+0.25*texture2D(tAs,vWP.xz/1.3).g;
 // bus lanes: the nearside lane in each direction, red surface with a solid white line
-if(busF>0.5&&v<-(hw-3.1)&&ed>2.0&&adu>2.5){c=vec3(0.36,0.07,0.06)*(0.85+0.15*wear);m=1.0;mRo=0.85;if(abs(v+(hw-3.1))<0.13)c=white;}
-if(busB>0.5&&v>(hw-3.1)&&ed>2.0&&adu>2.5){c=vec3(0.36,0.07,0.06)*(0.85+0.15*wear);m=1.0;mRo=0.85;if(abs(v-(hw-3.1))<0.13)c=white;}
+if(busF>0.5&&v<-(hw-3.1)&&ed>2.0&&adu>2.5){c=vec3(0.2,0.042,0.036)*(0.85+0.15*wear);bus=1.0;m=1.0;mRo=0.85;if(abs(v+(hw-3.1))<0.13)c=white;}
+if(busB>0.5&&v>(hw-3.1)&&ed>2.0&&adu>2.5){c=vec3(0.2,0.042,0.036)*(0.85+0.15*wear);bus=1.0;m=1.0;mRo=0.85;if(abs(v-(hw-3.1))<0.13)c=white;}
 // centre line (hazard dashes near junctions and crossings), lane lines on wide roads
 if(ow<0.5&&w>=5.4&&ed>max(w*0.5,4.5)+1.0&&!(ct>0.5&&adu<2.2)){float near=ed<w+12.0||(ct>0.5&&adu<14.0)?1.0:0.0;float d=near>0.5?step(fract(u/4.5),0.66):step(fract(u/9.0),0.33);
   if(av<0.06&&d>0.5){c=white;m=1.0;}}
@@ -72,15 +102,15 @@ if(ct==1.0){if(adu<1.4&&av<hw-0.15){if(fract(v/1.2+0.5)<0.5){c=white;m=1.0;}else
   else if(adu>=1.4&&adu<13.0){float t=fract(u/1.5);float zz=abs(t-0.5)*2.0;float zlat=hw-0.45+(zz-0.5)*0.5;if(abs(av-zlat)<0.06||(ow<0.5&&abs(v-(zz-0.5)*0.5*sign(du))<0.06)){c=white;m=1.0;}}}
 if(ct==2.0){if(abs(adu-1.6)<0.09&&fract(v/0.45)<0.45&&av<hw-0.2){c=white;m=1.0;}
   if(adu>2.9&&adu<3.2&&((du<0.0&&v<0.1)||(du>0.0&&v>-0.1))&&av<hw-0.15){c=white;m=1.0;}}
-c*=wear;c*=1.0-0.3*uWet;diffuseColor=vec4(c,m);}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mRo,0.2,uWet);');};
-  mark.customProgramCacheKey=()=>'ldnMark';
+c*=wear;c*=mix(vec3(1.0),ASP,bus>0.5&&c.g<0.2?1.0:0.4);c*=1.0-0.3*uWet;diffuseColor=vec4(c,m);mNL=c*uNight*vec3(0.95,0.86,0.72)*0.45;}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=mNL;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mRo,0.2,uWet);').replace('#include <normal_fragment_maps>',PNRM('vWP.xz/2.5','0.8*(1.0-uWet*0.7)'));};
+  mark.customProgramCacheKey=()=>'ldnMark2';
   const path=new T.MeshStandardMaterial({roughness:0.9,alphaTest:0.5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});path.alphaToCoverage=!!(OW.post&&OW.Q.msaa);
-  path.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tAs:{value:TX.asph},tSe:{value:TX.setts},tGv:{value:TX.gravel},tDi:{value:TX.dirt},tFl:{value:TX.flags},uWet:wet});
+  path.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tAs:{value:TX.asph},tSe:{value:TX.setts},tGv:{value:TX.gravel},tDi:{value:TX.dirt},tFl:{value:TX.flags},uWet:wet,uNight:night});
     sh.vertexShader='attribute vec2 aP;\nvarying vec2 vP;\nvarying vec2 vF;\nvarying vec3 vWP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvP=aP;vF=uv;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader='uniform sampler2D tAs,tSe,tGv,tDi,tFl;uniform float uWet;varying vec2 vP;varying vec2 vF;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-{float k=floor(vP.y+0.5),hw=vP.x*0.5,av=abs(vF.y);vec2 w=vWP.xz;vec3 c;float nz=texture2D(tDi,w*0.08).g;
+    sh.fragmentShader='uniform sampler2D tAs,tSe,tGv,tDi,tFl;uniform float uWet,uNight;varying vec2 vP;varying vec2 vF;varying vec3 vWP;\n'+s2l+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+vec3 pNL=vec3(0.0);{float k=floor(vP.y+0.5),hw=vP.x*0.5,av=abs(vF.y);vec2 w=vWP.xz;vec3 c;float nz=texture2D(tDi,w*0.08).g;
 if(k<0.5)c=s2l(texture2D(tAs,w/6.0).rgb)*0.85;else if(k<1.5)c=s2l(texture2D(tFl,w/2.4).rgb)*0.9;else if(k<2.5)c=s2l(texture2D(tGv,w/3.0).rgb)*0.85;else if(k<3.5)c=s2l(texture2D(tDi,w/4.0).rgb);else{c=s2l(texture2D(tSe,w/1.6).rgb)*0.8;if(fract(vF.x/0.32)<0.1)c*=0.55;}
-float edge=av-hw+(nz-0.5)*0.35;c*=1.0-0.3*uWet;diffuseColor=vec4(c,1.0-smoothstep(-0.05,0.2,edge));}`);};
+float edge=av-hw+(nz-0.5)*0.35;c*=1.0-0.3*uWet;diffuseColor=vec4(c,1.0-smoothstep(-0.05,0.2,edge));pNL=c*uNight*vec3(0.95,0.86,0.72)*0.3;}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=pNL;');};
   path.customProgramCacheKey=()=>'ldnPath';
   const stoneT=TX.stone.clone();stoneT.needsUpdate=true;stoneT.repeat.set(1/2.4,1/2.4);
   const bridge=new T.MeshStandardMaterial({map:stoneT,color:0xbab4aa,roughness:0.85});
@@ -125,7 +155,7 @@ OW.ldnStreets=function(ti,tj,D){const L=OW.L,TL=L.T,tx=ti*TL,tz=tj*TL,M=OW.ldnSt
     const ct=new T.DataTexture(cov,100,100,T.RedFormat,T.UnsignedByteType);ct.minFilter=ct.magFilter=T.NearestFilter;ct.flipY=false;ct.needsUpdate=true;
     const gm=M.ground.clone();gm.userData.tCov={value:ct};gm.userData.uO={value:new T.Vector2(tx,tz)};gm.onBeforeCompile=sh=>{sh.uniforms.tCov=gm.userData.tCov;sh.uniforms.uO=gm.userData.uO;M.ground.onBeforeCompile.call(gm,sh);};
     // the shared hook reads ground.userData: point it at this tile's uniforms during compile
-    gm.onBeforeCompile=sh=>{const keep=M.ground.userData;M.ground.userData=gm.userData;M.ground.onBeforeCompile(sh);M.ground.userData=keep;};gm.customProgramCacheKey=()=>'ldnGround';
+    gm.onBeforeCompile=sh=>{const keep=M.ground.userData;M.ground.userData=gm.userData;M.ground.onBeforeCompile(sh);M.ground.userData=keep;};gm.customProgramCacheKey=()=>'ldnGround2';Object.assign(gm.defines,M.ground.defines);
     add(g,gm,false,'ground');grp.userData.disposeTex=[ct];}
   // ---- carriageway and pavement
   if(D.C)add(OW._ldnDrape(D.C,tx,tz,0.03,5),M.asph,false,'carriageway');

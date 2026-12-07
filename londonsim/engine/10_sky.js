@@ -3,18 +3,18 @@
 // stars and a moon. OW.setTime(hour) blends the palette keyframes below and moves the lights; OW.night is 0 by day
 // and 1 at night (use it for window and lamp glow). Sun path: rises in the east (+x), crosses the south (+z), sets west.
 OW.PAL=[
-  {t:0,   top:0x040914,mid:0x0a1428,hor:0x18284a,gnd:0x0b0f18,sun:0x9fb4ff,si:0.3, hs:0x40508a,hg:0x141418,hi:0.45,fog:0x16223a,fd:0.00030,ex:1.0, glow:0x000000},
-  {t:5.6, top:0x050b18,mid:0x0e1832,hor:0x2a2a50,gnd:0x0b0f18,sun:0x9fb4ff,si:0.3, hs:0x40508a,hg:0x141418,hi:0.45,fog:0x1e2440,fd:0.00030,ex:1.0, glow:0x000000},
+  {t:0,   top:0x040914,mid:0x0a1428,hor:0x18284a,gnd:0x0b0f18,sun:0xa8b4d8,si:0.2, hs:0x3c4058,hg:0x1c1814,hi:0.38,fog:0x16223a,fd:0.00030,ex:1.0, glow:0x000000},
+  {t:5.6, top:0x050b18,mid:0x0e1832,hor:0x2a2a50,gnd:0x0b0f18,sun:0xa8b4d8,si:0.2, hs:0x3c4058,hg:0x1c1814,hi:0.38,fog:0x1e2440,fd:0.00030,ex:1.0, glow:0x000000},
   {t:6.5, top:0x1a2c60,mid:0x5a4a80,hor:0xf09a78,gnd:0x3a3036,sun:0xffb890,si:0.5, hs:0x8a8ab0,hg:0x5a4a40,hi:0.45,fog:0xc08878,fd:0.00034,ex:1.05,glow:0xff9a60},
   {t:7.6, top:0x2a64b0,mid:0x86b4e0,hor:0xffd4a8,gnd:0x8a7a60,sun:0xffd8a8,si:1.0, hs:0xb8d4f0,hg:0xb09070,hi:0.45,fog:0xe8c8a8,fd:0.00026,ex:1.05,glow:0xffc080},
-  {t:9.3, top:0x1d62b8,mid:0x58a6e6,hor:0xcfe8f6,gnd:0xa89878,sun:0xfff2dc,si:1.3, hs:0xcfe6ff,hg:0xc8ad85,hi:0.42,fog:0xc0dcee,fd:0.00020,ex:1.03,glow:0xfff0c0},
-  {t:12.5,top:0x1656ae,mid:0x3c9ae0,hor:0xc0e6fc,gnd:0xb0a080,sun:0xfffaf0,si:1.4, hs:0xd0e8ff,hg:0xd0b48a,hi:0.42,fog:0xb8daf0,fd:0.00018,ex:1.02,glow:0xfff4d0},
-  {t:16.5,top:0x1a5aae,mid:0x48a0e0,hor:0xd4eaf4,gnd:0xb0a080,sun:0xfff0d6,si:1.35,hs:0xd0e6ff,hg:0xd0b48a,hi:0.42,fog:0xc8e0ec,fd:0.00020,ex:1.03,glow:0xfff0c0},
+  {t:9.3, top:0x2a6ab8,mid:0x68ade4,hor:0xcfe8f6,gnd:0xa89878,sun:0xfff2dc,si:1.3, hs:0xcfe6ff,hg:0xc8ad85,hi:0.42,fog:0xc0dcee,fd:0.00020,ex:1.03,glow:0xfff0c0},
+  {t:12.5,top:0x2462b0,mid:0x58a6e0,hor:0xc0e6fc,gnd:0xb0a080,sun:0xfffaf0,si:1.4, hs:0xd0e8ff,hg:0xd0b48a,hi:0.42,fog:0xb8daf0,fd:0.00018,ex:1.02,glow:0xfff4d0},
+  {t:16.5,top:0x2864b0,mid:0x60a8e0,hor:0xd4eaf4,gnd:0xb0a080,sun:0xfff0d6,si:1.35,hs:0xd0e6ff,hg:0xd0b48a,hi:0.42,fog:0xc8e0ec,fd:0.00020,ex:1.03,glow:0xfff0c0},
   {t:18.4,top:0x2a58a0,mid:0x80a8cc,hor:0xffcc88,gnd:0x9a8060,sun:0xffc88a,si:1.2, hs:0xc8ccdc,hg:0xb89878,hi:0.45,fog:0xf0c890,fd:0.00026,ex:1.08,glow:0xffa040},
   {t:19.7,top:0x2c3470,mid:0xb46a8c,hor:0xffa058,gnd:0x6a5048,sun:0xffa870,si:0.75,hs:0xa89ab8,hg:0x8a6858,hi:0.42,fog:0xe0a080,fd:0.00034,ex:1.1, glow:0xff6020},
   {t:20.6,top:0x10183e,mid:0x3a3070,hor:0xb8605a,gnd:0x2a2028,sun:0x9a88ff,si:0.35,hs:0x5a5890,hg:0x2a2028,hi:0.42,fog:0x4a3a5a,fd:0.00034,ex:1.05,glow:0xc04030},
-  {t:21.5,top:0x040914,mid:0x0a1428,hor:0x18284a,gnd:0x0b0f18,sun:0x9fb4ff,si:0.3, hs:0x40508a,hg:0x141418,hi:0.45,fog:0x16223a,fd:0.00030,ex:1.0, glow:0x000000},
-  {t:24,  top:0x040914,mid:0x0a1428,hor:0x18284a,gnd:0x0b0f18,sun:0x9fb4ff,si:0.3, hs:0x40508a,hg:0x141418,hi:0.45,fog:0x16223a,fd:0.00030,ex:1.0, glow:0x000000}];
+  {t:21.5,top:0x040914,mid:0x0a1428,hor:0x18284a,gnd:0x0b0f18,sun:0xa8b4d8,si:0.2, hs:0x3c4058,hg:0x1c1814,hi:0.38,fog:0x16223a,fd:0.00030,ex:1.0, glow:0x000000},
+  {t:24,  top:0x040914,mid:0x0a1428,hor:0x18284a,gnd:0x0b0f18,sun:0xa8b4d8,si:0.2, hs:0x3c4058,hg:0x1c1814,hi:0.38,fog:0x16223a,fd:0.00030,ex:1.0, glow:0x000000}];
 OW.hour=10;OW.night=0;OW.lightDir=new T.Vector3(0,1,0);   // lightDir: toward the sun (or the moon at night)
 OW.sky=function(opts){opts=opts||{};const S=OW.scene;
   const sm=new T.ShaderMaterial({uniforms:{top:{value:new T.Color()},mid:{value:new T.Color()},hor:{value:new T.Color()},gnd:{value:new T.Color()},sunDir:{value:new T.Vector3(0,1,0)},sunCol:{value:new T.Color()},glow:{value:1}},

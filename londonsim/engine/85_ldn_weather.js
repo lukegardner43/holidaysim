@@ -5,8 +5,8 @@
 // the palette, softens the sun and thickens the haze; rain adds falling streaks round the camera and makes roads,
 // pavements and roofs dark and glossy (OW.ldnWetU) with a slow drying after it stops. OW.weather.set('rain'|...).
 OW.ldnWeather=function(){const K=OW.skyParts,sm=K.sm,R=OW.renderer;const W={state:'clear',cloud:0.4,over:0,rain:0,target:{cloud:0.4,over:0,rain:0}};
-  Object.assign(sm.uniforms,{uT:OW.uTime,uCloud:{value:0.4},uOver:{value:0},uNightS:{value:0}});
-  sm.fragmentShader=`uniform vec3 top,mid,hor,gnd,sunCol,sunDir;uniform float glow,uT,uCloud,uOver,uNightS;varying vec3 vDir;
+  Object.assign(sm.uniforms,{uT:OW.uTime,uCloud:{value:0.4},uOver:{value:0},uNightS:{value:0},uDesat:{value:0}});
+  sm.fragmentShader=`uniform vec3 top,mid,hor,gnd,sunCol,sunDir;uniform float glow,uT,uCloud,uOver,uNightS,uDesat;varying vec3 vDir;
 float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float s=0.0,a=0.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=0.5;}return s;}
@@ -22,6 +22,7 @@ if(h>0.0){vec2 p=d.xz/(h+0.06)*1.6+vec2(uT*0.004,uT*0.0016);float n=fbm(p)+0.5*f
   cl=mix(cl,sunCol*0.9+vec3(0.12),pow(s,6.0)*0.6*glow*(1.0-uOver));cl=mix(cl,hor*0.9,smoothstep(0.25,0.0,h)*0.6);cl*=mix(1.0,0.12,uNightS);
   c=mix(c,cl,cov*smoothstep(0.0,0.08,h));disc*=1.0-cov;}
 c+=sunCol*disc;
+c=mix(c,vec3(dot(c,vec3(0.2126,0.7152,0.0722)))*vec3(1.0,0.985,0.96),uDesat);
 gl_FragColor=vec4(c,1.0);
 #include <tonemapping_fragment>
 #include <encodings_fragment>
@@ -31,8 +32,12 @@ gl_FragColor=vec4(c,1.0);
   const band=new T.Mesh(new T.CylinderGeometry(90,90,26,48,1,true),new T.MeshBasicMaterial({color:0x2a2d33,side:T.BackSide,fog:false}));band.position.y=2;envScene.add(band);
   const gnd=new T.Mesh(new T.CircleGeometry(95,32).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x3a3a3c,fog:false}));gnd.position.y=-10;envScene.add(gnd);
   const pm=new T.PMREMGenerator(R);let envRT=null,lastEnv={h:-9,o:-9,c:-9};
-  const renderEnv=()=>{const bandC=new T.Color().copy(OW.scene.fog.color).multiplyScalar(0.42);band.material.color.copy(bandC);gnd.material.color.copy(bandC).multiplyScalar(0.8);
-    const old=envRT;envRT=pm.fromScene(envScene,0.02,0.1,200);OW.scene.environment=envRT.texture;if(old)old.dispose();lastEnv={h:OW.hour,o:W.over,c:W.cloud};};
+  const renderEnv=()=>{// the city round the horizon: shaded in the fog colour, plus sunlit stone and brick by day (warm bounce light:
+    // street canyons are lit as much by the buildings opposite as by the sky)
+    const day=OW.sun?Math.max(0,Math.min(1,OW.sun.intensity/1.3))*Math.max(0,Math.min(1,OW.lightDir.y*3))*(1-(OW.night||0)):0;
+    const bandC=new T.Color().copy(OW.scene.fog.color).multiplyScalar(0.42*(1-day*0.5)).add(new T.Color(0.5,0.44,0.36).multiplyScalar(0.55*day));band.material.color.copy(bandC);
+    gnd.material.color.copy(OW.scene.fog.color).multiplyScalar(0.34*(1-day*0.5)).add(new T.Color(0.32,0.3,0.27).multiplyScalar(0.6*day));
+    const old=envRT;sm.uniforms.uDesat.value=0.5;envRT=pm.fromScene(envScene,0.02,0.1,200);sm.uniforms.uDesat.value=0;OW.scene.environment=envRT.texture;if(old)old.dispose();lastEnv={h:OW.hour,o:W.over,c:W.cloud};};
   // ---- rain: streaks in a 50 m box that follows the camera (world-anchored, wrapped in the vertex shader)
   const N=OW.QUALITY==='low'?2500:6000,off=new Float32Array(N*4*3),cor=new Float32Array(N*4*2),I=[];const r0=OW.rng(77);
   for(let i=0;i<N;i++){const x=r0()*50,y=r0()*30,z=r0()*50;for(let k=0;k<4;k++){off.set([x,y,z],(i*4+k)*3);cor.set([k&1?0.5:-0.5,k>1?1:0],(i*4+k)*2);}const o=i*4;I.push(o,o+1,o+3,o,o+3,o+2);}
